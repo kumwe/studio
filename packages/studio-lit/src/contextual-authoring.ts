@@ -267,6 +267,9 @@ export class KumweStudioContextualElement extends LitElement {
     .contextual-workspace:is([data-presentation='maximized'], [data-presentation='fullscreen'])
       kumwe-studio {
       --studio-workspace-height: 100%;
+      /* Only the tab strip sizes the surrounding row beyond its minimum.
+         Keep long panels scrolling inside the assigned editor height. */
+      contain: size;
     }
 
     .contextual-inspector {
