@@ -11,7 +11,8 @@
   "packageManager": "npm@11.9.0",
   "workspaces": [
     "packages/*",
-    "examples/*"
+    "examples/*",
+    "scripts/lint"
   ],
   "scripts": {
     "build": "tsc -b && npm run build:packages:minify && npm run build:enhancements && npm run build:browser && npm run build --workspace @kumwe/studio-reference-host && npm run build:static-host && npm run build:packages:minify",
@@ -82,8 +83,7 @@
     "lightningcss": "1.33.0",
     "playwright-core": "1.65.2",
     "prettier": "3.10.1",
-    "typescript": "6.0.3",
-    "typescript-eslint": "8.74.0",
+    "typescript": "7.0.2",
     "vite": "8.4.1",
     "vitest": "5.1.2"
   }
