@@ -1,6 +1,6 @@
 import eslint from '@eslint/js';
 import globals from 'globals';
-import tseslint from 'typescript-eslint';
+import tseslint from './scripts/lint/typescript-eslint.mjs';
 
 export default tseslint.config(
   {
