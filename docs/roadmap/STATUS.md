@@ -31,10 +31,15 @@ release history.
 
 The [`0.1.0-beta.12` publication run](https://github.com/kumwe/studio/actions/runs/48962838888/job/150595773536)
 passed candidate qualification and stopped at npm authentication before any package was uploaded. All eight
-packages remain on `0.1.0-beta.11` on npm. The next coordinated beta supersedes the unpublished version and
-includes its host-field canvas rendering, insertion focus and pattern export fixes alongside the mobile
-workspace and hosted field control fixes. Downstream hosts should keep their published pins until that
-complete family is available and verified.
+packages remain on `0.1.0-beta.11` on npm.
+
+The [generated `0.1.0-beta.13` family](https://github.com/kumwe/studio/pull/90) supersedes the unpublished
+`0.1.0-beta.12` source version. Hosts upgrading from `0.1.0-beta.11` need both sets of changes. The
+[canvas and export changes](https://github.com/kumwe/studio/pull/88) cover host fields, insertion focus
+and pattern round trips. The [editor changes](https://github.com/kumwe/studio/pull/89) keep controls
+reachable on small screens and enforce field adapter permissions without populating untouched strings.
+Keep downstream pins at the published family until all eight packages, the matching browser archive and
+its checksum are available and verified.
 
 Delivered, repository-verified increments are recorded in [`CHANGELOG.md`](../../CHANGELOG.md) and in the
 implementation board below. A changelog entry means the behaviour exists and passes the check lane on a
