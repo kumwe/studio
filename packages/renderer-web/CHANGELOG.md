@@ -1,5 +1,14 @@
 # @kumwe/studio-renderer-web
 
+## 0.1.0-beta.14
+
+### Patch Changes
+
+- Updated dependencies [[`f92bf9c`](https://github.com/kumwe/studio/commit/f92bf9c05141cbcfdc5ba4d6713f5635d6af0842)]:
+  - @kumwe/studio-rich-text@0.1.0-beta.14
+  - @kumwe/studio-core@0.1.0-beta.14
+  - @kumwe/studio-protocol@0.1.0-beta.14
+
 ## 0.1.0-beta.13
 
 ### Patch Changes
