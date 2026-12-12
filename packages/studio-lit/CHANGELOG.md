@@ -1,5 +1,25 @@
 # @kumwe/studio
 
+## 0.1.0-beta.13
+
+### Patch Changes
+
+- [#89](https://github.com/kumwe/studio/pull/89) [`f5ca161`](https://github.com/kumwe/studio/commit/f5ca161bacff352be1b1d46df5997d82e0edc5bc) Thanks [@Llewellynvdm](https://github.com/Llewellynvdm)! - Keep Outline and Inspector controls reachable on narrow screens. Wrapped mode tabs now have their
+  own space above the editing area, so the status footer no longer intercepts taps.
+
+- [#89](https://github.com/kumwe/studio/pull/89) [`b5ee3f7`](https://github.com/kumwe/studio/commit/b5ee3f75c69306b6d23b5cab8ecbde8704479bc8) Thanks [@Llewellynvdm](https://github.com/Llewellynvdm)! - Let admitted extension controls edit missing string fields without adding values to untouched
+  Entries. Respect each hosted adapter's declared field kinds and ignore stale control callbacks.
+
+- [#89](https://github.com/kumwe/studio/pull/89) [`f079412`](https://github.com/kumwe/studio/commit/f079412bf3b7b0a2f069913b1f102b88a695a8b1) Thanks [@Llewellynvdm](https://github.com/Llewellynvdm)! - Keep a hosted field adapter inspectable when its required capability is absent. Its precompiled
+  extension control is available only when the adapter declares a capability and the host grants it.
+- Updated dependencies []:
+  - @kumwe/studio-core@0.1.0-beta.13
+  - @kumwe/studio-media@0.1.0-beta.13
+  - @kumwe/studio-preview@0.1.0-beta.13
+  - @kumwe/studio-protocol@0.1.0-beta.13
+  - @kumwe/studio-renderer-web@0.1.0-beta.13
+  - @kumwe/studio-rich-text@0.1.0-beta.13
+
 ## 0.1.0-beta.12
 
 ### Patch Changes
