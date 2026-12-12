@@ -220,7 +220,7 @@ cd studio-evidence-review
 git checkout --detach <candidate-40-character-sha>
 test "$(git rev-parse HEAD)" = "<candidate-40-character-sha>"
 test "$(node -p 'process.versions.node.split(".")[0]')" = "24"
-test "$(npm --version)" = "11.9.0"
+test "$(npm --version)" = "11.21.3"
 npm ci
 ./node_modules/.bin/playwright install --with-deps chromium
 node scripts/create-evidence-bundle.mjs \

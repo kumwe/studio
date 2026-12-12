@@ -8,8 +8,8 @@ const ready = {
   dependenciesInstalled: true,
   isShallowRepository: false,
   nodeVersion: '24.19.0',
-  npmVersion: '11.9.0',
-  packageManager: 'npm@11.9.0',
+  npmVersion: '11.21.3',
+  packageManager: 'npm@11.21.3',
   phpVersion: '8.1.0',
 };
 
@@ -30,7 +30,7 @@ test('reports every actionable environment mismatch together', () => {
     }),
     [
       'Node 24 is required; found 25.0.0.',
-      'npm 11.9.0 is required; found 12.0.0.',
+      'npm 11.21.3 is required; found 12.0.0.',
       'PHP 8.1 or newer is required for browser/PHP qualification; found 8.0.30.',
       'A full Git history is required; unshallow the repository before working.',
       'Locked dependencies are absent; run npm ci.',

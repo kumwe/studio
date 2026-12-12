@@ -258,18 +258,9 @@ jobs:
       - name: Generate approved local package tarball digests
         run: npm run release:artifacts
 
-      - name: Verify npm authentication
-        run: |
-          set -euo pipefail
-          test -n "$NODE_AUTH_TOKEN"
-          npm whoami
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-
       - name: Publish or recover the RC quarantine family
         run: npm run release:publish-stage
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: 'true'
           PROMOTION_CHANNEL: rc
           PROMOTION_EXPECTED_SHA: ${{ inputs.expected_main_sha }}
@@ -396,19 +387,10 @@ jobs:
       - name: Generate approved local package tarball digests
         run: npm run release:artifacts
 
-      # Registry credentials are intentionally unavailable to plan and prepare.
-      - name: Verify npm authentication
-        run: |
-          set -euo pipefail
-          test -n "$NODE_AUTH_TOKEN"
-          npm whoami
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-
+      # npm exchanges the job OIDC identity for each publish and dist-tag operation.
       - name: Publish missing approved tarballs to a non-channel staging tag
         run: npm run release:publish
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: 'true'
           PROMOTION_CHANNEL: ${{ inputs.channel }}
           PROMOTION_EXPECTED_VERSION: ${{ needs.plan.outputs.target_version }}
@@ -435,7 +417,6 @@ jobs:
       - name: Reconcile the channel distribution tag
         run: npm run release:reconcile-tag
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           PROMOTION_CHANNEL: ${{ inputs.channel }}
           STUDIO_EXPECTED_MAIN_SHA: ${{ inputs.expected_main_sha }}
           STUDIO_EXPECTED_RELEASE_VERSION: ${{ needs.plan.outputs.target_version }}
@@ -547,5 +528,3 @@ jobs:
 
       - name: Clean or report retained non-channel staging tags after complete success
         run: npm run release:cleanup-staging
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

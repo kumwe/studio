@@ -368,7 +368,7 @@ test('environment assertions cover the matrix and keep unsupported variants non-
     browser: 'Chromium-141.0.7390.37',
     host: 'generic-reference-host',
     nodeMajor: 24,
-    npm: '11.9.0',
+    npm: '11.21.3',
     os: 'linux-x64',
   });
 });
@@ -1138,10 +1138,12 @@ test('workflow evidence boundaries remain immutable and input-safe', async () =>
   assert.match(releaseWorkflow, /working-directory: \.release-controller/u);
   assert.match(releaseWorkflow, /STUDIO_PUBLISH_ROOT: \.\./u);
   const publishJob = releaseWorkflow.split('\n  publish:')[1];
+  const controller = publishJob.indexOf(
+    'name: Revalidate RC with the exact current-main controller',
+  );
   assert.ok(
-    publishJob.indexOf('name: Revalidate RC with the exact current-main controller') <
-      publishJob.indexOf('name: Verify npm authentication'),
-    'current-main controller must run before registry authentication',
+    controller >= 0 && controller < publishJob.indexOf('run: npm run release:publish\n'),
+    'current-main controller must run before registry publication',
   );
   const publication = publishJob.split(
     'name: Publish missing approved tarballs to a non-channel staging tag',
@@ -1152,8 +1154,8 @@ test('workflow evidence boundaries remain immutable and input-safe', async () =>
   assert.match(releaseWorkflow, /NPM_CONFIG_PROVENANCE: 'true'/u);
   assert.doesNotMatch(
     releaseWorkflow.split('\n  stage:')[0],
-    /NPM_TOKEN|NODE_AUTH_TOKEN/u,
-    'plan and preparation must never receive npm credentials',
+    /NPM_TOKEN|NODE_AUTH_TOKEN|id-token: write/u,
+    'plan and preparation must never receive npm credentials or publishing permissions',
   );
   const stageJob = releaseWorkflow.split('\n  stage:')[1].split('\n  publish:')[0];
   assert.match(stageJob, /environment: studio-rc/u);
@@ -1166,7 +1168,11 @@ test('workflow evidence boundaries remain immutable and input-safe', async () =>
     'utf8',
   );
   assert.match(setupAction, /actions\/setup-node@[a-f0-9]{40}/u);
-  assert.match(setupAction, /npm install --global npm@11\.9\.0/u);
+  const { packageManager } = JSON.parse(await readFile(`${repositoryRoot}/package.json`, 'utf8'));
+  assert.equal(packageManager, 'npm@11.21.3');
+  assert.ok(setupAction.includes(`run: npm install --global ${packageManager}\n`));
+  assert.match(setupAction, /package-manager-cache: false/u);
+  assert.doesNotMatch(setupAction, /^\s+(?:cache:|registry-url:)|NODE_AUTH_TOKEN|NPM_TOKEN/mu);
   assert.match(setupAction, /npm ci/u);
   assert.match(setupAction, /working-directory: \$\{\{ inputs\.working-directory \}\}/u);
   assert.match(setupAction, /playwright install --with-deps chromium/u);
@@ -1293,7 +1299,7 @@ async function createBundleFixture(t) {
     environment: {
       browser: 'Chromium-141.0.0.0',
       node: '24.6.0',
-      npm: '11.9.0',
+      npm: '11.21.3',
       os: 'linux-x64',
       packageVersions: { '@kumwe/studio-core': '1.0.0' },
     },
@@ -1513,7 +1519,7 @@ async function createReleaseGateFixture(t) {
     environment: {
       browser: 'Chromium-141.0.0.0',
       node: '24.6.0',
-      npm: '11.9.0',
+      npm: '11.21.3',
       os: 'linux-x64',
       packageVersions,
     },

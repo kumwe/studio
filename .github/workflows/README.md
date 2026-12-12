@@ -61,9 +61,9 @@ Actions-screen synopsis.
 
 Every source that can reach a registry runs the same `npm run qualify:candidate` gate: the complete repository
 check, PHP 8.1+ reference lint/unit suite, and locked-Chromium Playwright suite. The beta train installs PHP and
-Chromium and runs this gate only after its plan selects `publish`, before artifacts or credentials. Governed
+Chromium and runs this gate only after its plan selects `publish`, before packing or publishing. Governed
 promotion runs it after generated metadata mutations, after protected approval on the exact RC quarantine
-source, and again on the exact official publication source before artifacts or credentials. RC publication
+source, and again on the exact official publication source before packing or publishing. RC publication
 uses the current `main` checkout only as the release controller and Gate A verifier; dependency setup and the
 candidate gate run in the immutable candidate checkout. Stable publication runs the gate in the merged stable
 metadata source.
@@ -73,12 +73,14 @@ the exact stable publication tree, while accepted manual, external, target-host,
 bound to the immutable RC candidate in `.qualified-candidate`. The gate verifier must authorize the stable
 metadata-only transform. The rerun neither manufactures nor replaces that independently reviewed evidence.
 
-The beta workflow reads `NPM_TOKEN` from a repository Actions secret or an organization Actions secret whose
-access includes `kumwe/studio`; it has no environment boundary, so an environment-only secret cannot reach it.
-The protected RC/stable stage and official-publish jobs instead read the secret from `studio-rc` or
-`studio-stable`. Actions variables do not satisfy a `secrets.NPM_TOKEN` lookup. Before authentication the
-publishing jobs pack all eight packages once, retain those
-exact `.tgz` files, and record their integrity and shasum. Every publish rechecks the exact current `main`,
+The publishing jobs use GitHub Actions OIDC with `id-token: write`. Configure
+[npm trusted publishing](../../CONTRIBUTING.md#npm-trusted-publishing) on all eight packages with both
+`npm publish` and `npm dist-tag` permissions. Beta uses `version-packages.yml` with no environment.
+`release.yml` uses the protected `studio-rc` and `studio-stable` environments for the respective channels.
+The npm CLI obtains short-lived credentials for registry writes. No npm token secret is needed.
+
+Publishing jobs pack all eight packages once, retain those exact `.tgz` files, and record their integrity
+and shasum. Every publish rechecks the exact current `main`,
 immutable ancestry, release claims, eight manifests/internal pins/lockfile, latest gate records and STATUS, and
 bundle authenticity. Missing packages upload directly from the retained tarballs under a version-scoped
 `studio-stage-*` tag. An already-present registry version is skipped only when its bits equal the approved local
@@ -89,7 +91,7 @@ version-scoped dist-tag `DELETE`, the workflow re-reads the exact tag and report
 still identifies the verified release; mismatches and unverified failures remain fatal. The beta lane rechecks
 the live `main` SHA immediately before moving `beta`, so rerunning a superseded push cannot roll the channel
 back. Beta never assigns `latest`; it removes only legacy prerelease `latest` drift and preserves a stable
-`latest`. Partial publication and token-rotation retries are idempotent. Re-dispatch with the same immutable
+`latest`. After correcting a trusted publisher setting or a partial upload, retry with the same immutable
 candidate and evidence and the exact current `main` SHA; a superseded candidate, revoked gate, stale input,
 conflicting staging tag, or malformed existing release fails closed.
 
@@ -99,18 +101,11 @@ environment overrides it, in both `studio-rc` and `studio-stable`). Use a fine-g
 only when the tag targets the exact running `main` commit or when the exact historical tag already exists. The
 privileged token is read only by the final Git tag/release step, after package, provenance, and channel proof.
 
-| Administrative operation   | Required `NPM_TOKEN` location                                                       | Credential boundary                                                                |
-| -------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Beta publish or recovery   | Repository Actions secret, or organization Actions secret granted to `kumwe/studio` | Merged-`main` beta publish job; variables and environment-only secrets do not work |
-| RC quarantine/publication  | Protected `studio-rc` environment secret                                            | Approved RC stage/publication jobs only                                            |
-| Stable publication         | Protected `studio-stable` environment secret                                        | Approved stable publication job only                                               |
-| Pull request / preparation | None                                                                                | Never expose npm credentials to PR, versioning, or promotion-preparation jobs      |
-
 Administrators must protect the `studio-rc` and `studio-stable` environments with required reviewers and a
 `main`-only deployment policy. The workflow declaration names those boundaries; repository settings enforce
 the human authorization. They must also configure a default-branch protection rule or ruleset for `main` that
 requires pull-request review and the repository CI checks before governed RC/stable operation. Workflow YAML
-cannot create either repository rule. `NPM_TOKEN` needs publish and dist-tag rights for the `@kumwe` scope.
+cannot create either repository rule.
 
 Today all 15 product requirements remain active, Gate A is not assessed, and Gate B is blocked. The workflow
 therefore refuses RC preparation and quarantine as well as official `rc` and stable publication. Sample status,
