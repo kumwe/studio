@@ -13,7 +13,7 @@ const workflows = new Map([
 ]);
 const workflowRoot = fileURLToPath(new URL('../../.github/workflows/', import.meta.url));
 const packageFile = fileURLToPath(new URL('../../package.json', import.meta.url));
-const pinnedPhpSetup = 'shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240';
+const pinnedPhpSetup = 'shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962';
 
 test('official channel reconciliation requires the exact live main ref', async () => {
   const expected = 'a'.repeat(40);
