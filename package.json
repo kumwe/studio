@@ -67,7 +67,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@changesets/changelog-github": "2.0.0",
+    "@changesets/changelog-github": "2.0.1",
     "@changesets/cli": "3.1.0",
     "@cyclonedx/cyclonedx-library": "10.5.1",
     "@eslint/js": "10.0.1",
@@ -82,9 +82,9 @@
     "happy-dom": "21.0.4",
     "lightningcss": "1.33.0",
     "playwright-core": "1.65.2",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "typescript": "7.0.2",
-    "vite": "8.4.1",
+    "vite": "8.4.2",
     "vitest": "5.1.2"
   }
 }
