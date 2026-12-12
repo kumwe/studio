@@ -197,8 +197,99 @@ async function renderType(
     case CORE_PRODUCTION_BLOCK_TYPES.table:
       return table(node, state);
     default:
-      return `<p role="status">Unsupported Studio block ${escapeHtml(node.type)}</p>`;
+      return (
+        localField(node, state) ??
+        `<p role="status">Unsupported Studio block ${escapeHtml(node.type)}</p>`
+      );
   }
+}
+
+const FIELD_CHARACTER_LIMIT = 100_000;
+// One Unicode code point occupies at most two UTF-16 code units.
+const FIELD_CODE_UNIT_LIMIT = FIELD_CHARACTER_LIMIT * 2;
+
+/** An inert authoring projection. Only trusted context can opt in a field type. */
+function localField(node: Readonly<BlueprintNode>, state: RenderState): string | undefined {
+  const field = state.context.localFields?.find(
+    ({ type, version }) => type === node.type && version === node.version,
+  );
+  if (field === undefined) return undefined;
+  const value = (): unknown => bindingValue(node, 'value', state);
+  let text = '';
+  switch (field.valueType) {
+    case 'text':
+    case 'date':
+    case 'date-time':
+      text = stringValue(value());
+      break;
+    case 'boolean': {
+      const item = value();
+      if (typeof item === 'boolean') text = String(item);
+      break;
+    }
+    case 'integer': {
+      const item = value();
+      if (Number.isSafeInteger(item)) text = String(item);
+      break;
+    }
+    case 'decimal': {
+      const item = value();
+      text = Number.isFinite(item) ? String(item) : stringValue(item);
+      break;
+    }
+    case 'media':
+    case 'resource': {
+      const item = value();
+      text = stringValue(item);
+      if (isRecord(item)) {
+        for (const key of ['label', 'alt', 'title', 'id']) {
+          if (Object.hasOwn(item, key) && typeof item[key] === 'string') {
+            text = item[key];
+            break;
+          }
+        }
+      }
+      break;
+    }
+    case 'rich-text':
+      text = localRichText(value());
+      break;
+    default:
+      return undefined;
+  }
+  const element = field.valueType === 'rich-text' ? 'article' : 'p';
+  const bounded =
+    text.length > FIELD_CHARACTER_LIMIT
+      ? Array.from(text.slice(0, FIELD_CODE_UNIT_LIMIT)).slice(0, FIELD_CHARACTER_LIMIT).join('')
+      : text;
+  return `<${element} data-studio-part="value">${escapeHtml(bounded)}</${element}>`;
+}
+
+/** Follow only text and content. Bound traversal even for malformed resolver output. */
+function localRichText(value: unknown): string {
+  let text = '';
+  let remaining = 100_000;
+  function visit(item: unknown, depth: number): void {
+    remaining -= 1;
+    if (typeof item === 'string') {
+      text += item.slice(0, FIELD_CODE_UNIT_LIMIT - text.length);
+      return;
+    }
+    if (isRecord(item)) {
+      if (Object.hasOwn(item, 'text')) {
+        text += stringValue(item.text).slice(0, FIELD_CODE_UNIT_LIMIT - text.length);
+      }
+      if (!Object.hasOwn(item, 'content')) return;
+      item = item.content;
+    }
+    if (depth === 128 || !Array.isArray(item)) return;
+    for (const child of item) {
+      if (remaining === 0 || text.length >= FIELD_CODE_UNIT_LIMIT) break;
+      visit(child, depth + 1);
+    }
+  }
+  visit(value, 0);
+  return text;
 }
 
 async function layout(

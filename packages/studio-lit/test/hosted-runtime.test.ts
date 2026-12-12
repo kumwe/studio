@@ -902,6 +902,69 @@ describe('hosted browser runtime', () => {
     runtime.dispose();
   });
 
+  it('renders only admitted value leaves on the hosted local page as the Entry changes', async () => {
+    const scenario = coreLayoutScenario();
+    const port = scenario.block.ports[0];
+    const child = scenario.session.state.blueprint.roots[0]?.slots.content?.[0];
+    if (port === undefined || child === undefined) throw new Error('Missing host field fixture.');
+    scenario.block.propertySchema.properties = {};
+    port.valueType = 'text';
+    port.required = false;
+    child.bindings.value = {
+      source: { kind: 'entry-field', fieldPath: ['name'] },
+      onError: 'error',
+      onNull: 'empty',
+      transforms: [],
+    };
+    const runtime = await mountCoreLayoutScenario(scenario, hostedTarget());
+    await runtime.element.updateComplete;
+    const shell = runtime.element.blueprintElement;
+    if (shell === undefined) throw new Error('Missing hosted Blueprint shell.');
+    const page = async (): Promise<ShadowRoot> => {
+      await runtime.element.updateComplete;
+      await shell.updateComplete;
+      await shell.canvasReady;
+      const root = shell.shadowRoot?.querySelector('.local-canvas-host')?.shadowRoot;
+      if (root == null) throw new Error('Missing hosted local canvas.');
+      return root;
+    };
+    const bound =
+      '[data-studio-node="section-1"] [data-studio-node="price-1"] [data-studio-part="value"]';
+    const canvas = await page();
+    expect(canvas.querySelector(bound)?.textContent).toBe('Trail Backpack');
+    expect(
+      canvas.querySelector('[data-studio-node="price-root"] [data-studio-part="value"]')
+        ?.textContent,
+    ).toBe('');
+    expect(canvas.querySelectorAll('[data-studio-node]')).toHaveLength(3);
+
+    runtime.element.setMode('content');
+    runtime.element.setEntryValue(['name'], '<img src="/private"> & edited');
+    const edited = await page();
+    expect(edited.querySelector(bound)?.textContent).toBe('<img src="/private"> & edited');
+    expect(edited.querySelector('img')).toBeNull();
+    expect(scenario.session.state.entry.values.name).toBe('Trail Backpack');
+    runtime.dispose();
+  });
+
+  it('keeps a custom property-bearing host block unsupported even with one text port', async () => {
+    const scenario = coreLayoutScenario();
+    const port = scenario.block.ports[0];
+    if (port === undefined) throw new Error('Missing value port.');
+    port.valueType = 'text';
+    const runtime = await mountCoreLayoutScenario(scenario, hostedTarget());
+    await runtime.element.updateComplete;
+    const shell = runtime.element.blueprintElement;
+    if (shell === undefined) throw new Error('Missing hosted Blueprint shell.');
+    await shell.updateComplete;
+    await shell.canvasReady;
+    const root = shell.shadowRoot?.querySelector('.local-canvas-host')?.shadowRoot;
+    expect(root?.querySelector('[data-studio-node="price-1"]')?.textContent).toContain(
+      'Unsupported Studio block',
+    );
+    runtime.dispose();
+  });
+
   it('inserts and moves a host block into a target-extended section through the shell', async () => {
     const scenario = coreLayoutScenario();
     const runtime = await mountCoreLayoutScenario(scenario, hostedTarget());

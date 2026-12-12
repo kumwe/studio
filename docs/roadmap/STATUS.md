@@ -1,9 +1,9 @@
 # Programme status
 
-**Publication inventory checked:** 2026-09-12
+**Publication inventory checked:** 2026-12-12
 
-Implementation and gate evidence below retain their recorded baselines. This publication refresh does not
-change product-requirement states or accept new qualification evidence.
+The inventory distinguishes the published family, the working tree and the downstream host baseline.
+Product-requirement states and gate evidence retain their recorded decisions.
 
 This file distinguishes repository-verified implementation from accepted evidence and published release
 coordinates. A runtime increment may be complete and green in the repository while its programme package,
@@ -12,22 +12,22 @@ release history.
 
 ## Current position
 
-| Item                              | Status                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Programme phase                   | The configuration-driven browser deployment, isolated local defaults, exact hosted HTTP transport, contextual start/save coordinator, prebuilt browser archive, and reference PHP security boundary are repository-verified at `38a96472ff4a5e1aa1fb92ed5451dc0fd112cf48`. Product completion still requires the remaining composed authoring UI, extension lifecycle journey, preview staging protocol, qualified Producer realization and Producer-backed Kumwe App adapter, complete `authoring-web` journey, and external qualification              |
-| Gate A                            | Not assessed; the implemented draft contract corpus has no accepted Gate A evidence bundle                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| Gate B                            | Blocked on formal Gate A plus the remaining host, accessibility, performance, recovery, release-material, evidence, and independent-review qualification                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Published Studio packages         | All eight npm `beta` coordinates are `0.1.0-beta.4`. The [coordinated GitHub prerelease](https://github.com/kumwe/studio/releases/tag/studio-v0.1.0-beta.4), published 2026-09-07, resolves to `ec8a448f674166562178f36e3ee65a68563c7087` and includes the browser archive and detached checksum. This inventory is an observed publication fact, not independent gate acceptance.                                                                                                                                                                       |
-| Declared conformance profiles     | The current [release record](../../studio-release.json) carries no profile claims. The complete fixed Version 2 set requires all product requirements and profile assertion sets to be repository-executable before a new RC is prepared.                                                                                                                                                                                                                                                                                                                |
-| Version 2 qualification target    | One fixed nine-profile RC/stable surface plus the integrated contextual journey in `STUDIO-PROD-015`. Official RC publication remains blocked until the target authoring profile is executable and all required evidence is reproduced and accepted                                                                                                                                                                                                                                                                                                      |
-| Version 3 targets                 | `engine-dart`, `renderer-flutter`, and `authoring-flutter`; their Dart/Flutter work does not block Version 2                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Release channel                   | Governed beta development. The current coordinated source record is `0.1.0-beta.4`; only generated versioning changes manifests, lockfile, changelogs, prerelease state or release-record copies. The `rc` and stable channels remain blocked.                                                                                                                                                                                                                                                                                                           |
-| Supported production hosts        | None                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Supported protocol version        | None; runtime uses draft wire `0.1.0-draft.2`, while the first supported contract release candidate is produced by `M2-08`                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| Earliest durable host integration | After Gate A                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Current authoritative activity    | Finish the Studio-side composed authoring UI and protocol gaps against the landed configuration-first boundary: all three save outcomes, presentation continuity, declarative extension block/field-adapter lifecycle, preview-draft staging, external-media/status UX, and the complete `authoring-web` journey. Then deliberately re-pin and prove that exact release through Kumwe Producer before binding Producer to Kumwe App PHP application services, with no production Node.js/npm, and obtain external/manual evidence and independent review |
-| Historical verification baseline  | `38a96472ff4a5e1aa1fb92ed5451dc0fd112cf48` passes `npm run verify` for the configuration-driven browser/PHP increment: 1,290 Vitest tests, 179 script tests, 18 PHP reference tests, and 19 Playwright journeys. It is the published coordinated `0.1.0-beta.2` development family with no profile, host-support, gate, RC, or production-support claim. Gate A remains **Not assessed** and Gate B remains **Blocked**                                                                                                                                  |
-| Candidate package coordinate      | None. The published `0.1.0-beta.4` family is a development release. The next eligible candidate for this semantic base is `0.1.0-rc.2`, subject to the complete implementation and profile guards in CONTRIBUTING.md.                                                                                                                                                                                                                                                                                                                                    |
+| Item                              | Status                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Programme phase                   | Contextual authoring is implemented across the browser runtime, reference PHP host and a downstream App Content integration. Qualification still needs extension lifecycle coverage, live preview staging, the integrated acceptance journey and independent evidence.                                                                                                                                                  |
+| Gate A                            | Not assessed; the implemented draft contract corpus has no accepted Gate A evidence bundle                                                                                                                                                                                                                                                                                                                              |
+| Gate B                            | Blocked on formal Gate A plus the remaining host, accessibility, performance, recovery, release-material, evidence, and independent-review qualification                                                                                                                                                                                                                                                                |
+| Published Studio packages         | All eight npm `beta` tags resolve to `0.1.0-beta.11`. The [coordinated release tag](https://github.com/kumwe/studio/releases/tag/studio-v0.1.0-beta.11) points to `6b1068000ee21044db2136c51a24aec2f8506506`. Later source changes still need a coordinated publication and downstream pin.                                                                                                                             |
+| Declared conformance profiles     | The current [release record](../../studio-release.json) carries no profile claims. The complete fixed Version 2 set requires all product requirements and profile assertion sets to be repository-executable before a new RC is prepared.                                                                                                                                                                               |
+| Version 2 qualification target    | One fixed nine-profile RC/stable surface plus the integrated contextual journey in `STUDIO-PROD-015`. Official RC publication remains blocked until the target authoring profile is executable and all required evidence is reproduced and accepted                                                                                                                                                                     |
+| Version 3 targets                 | `engine-dart`, `renderer-flutter`, and `authoring-flutter`; their Dart/Flutter work does not block Version 2                                                                                                                                                                                                                                                                                                            |
+| Release channel                   | Governed beta development. [The source release record](../../studio-release.json) tracks the generated family. Only generated versioning changes coordinated versions, lockfiles, package changelogs and prerelease state. RC and stable remain blocked.                                                                                                                                                                |
+| Supported production hosts        | None                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Supported protocol version        | None; runtime uses draft wire `0.1.0-draft.2`, while the first supported contract release candidate is produced by `M2-08`                                                                                                                                                                                                                                                                                              |
+| Earliest durable host integration | After Gate A                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Current authoritative activity    | Qualify hosted layout and field editing through the matching Producer and App pins. Complete extension lifecycle, live-draft preview and media recovery, then replay the integrated authoring journey and obtain independent review.                                                                                                                                                                                    |
+| Historical verification baseline  | `38a96472ff4a5e1aa1fb92ed5451dc0fd112cf48` passes `npm run verify` for the configuration-driven browser/PHP increment: 1,290 Vitest tests, 179 script tests, 18 PHP reference tests, and 19 Playwright journeys. It is the published coordinated `0.1.0-beta.2` development family with no profile, host-support, gate, RC, or production-support claim. Gate A remains **Not assessed** and Gate B remains **Blocked** |
+| Candidate package coordinate      | None. The beta family is a development release. The next eligible candidate for this semantic base is `0.1.0-rc.2`, subject to the complete implementation and profile guards in CONTRIBUTING.md.                                                                                                                                                                                                                       |
 
 Delivered, repository-verified increments are recorded in [`CHANGELOG.md`](../../CHANGELOG.md) and in the
 implementation board below. A changelog entry means the behaviour exists and passes the check lane on a
@@ -56,23 +56,23 @@ conformance evidence.
 
 <!-- studio-product-implementation:start -->
 
-| Requirement       | Runtime state | Current proof or blocker                                                                                                                                                                                         |
-| ----------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `STUDIO-PROD-001` | `active`      | Generic PHP/browser resolve, list, and contextual start are verified; the real Kumwe App create/edit entry point and completed contextual UI remain                                                              |
-| `STUDIO-PROD-002` | `active`      | Hosted blank/from-type start and blank standalone defaults are implemented; the completed interactive reusable-type creation journey remains                                                                     |
-| `STUDIO-PROD-003` | `active`      | Coordinated Model/Blueprint/Entry state and policy checks are implemented; the finished one-canvas layout, typed-field, and Entry-value UI remains                                                               |
-| `STUDIO-PROD-004` | `active`      | Separate coordinated artifacts and no-Entry-value type payloads are contracted; all type-save UI and real host persistence paths remain                                                                          |
-| `STUDIO-PROD-005` | `active`      | Exact hosted snapshots are validated before exposure and generic PHP reopen is verified; reusable-type version replay through Kumwe App remains                                                                  |
-| `STUDIO-PROD-006` | `active`      | Plan, item-save, new-version, and new-type operations are exact host contracts; the complete three-outcome confirmation UI and real-host transactions remain                                                     |
-| `STUDIO-PROD-007` | `active`      | Resource and deterministic return context are preserved by the coordinator; full inline/minimized/maximized/fullscreen continuity remains                                                                        |
-| `STUDIO-PROD-008` | `active`      | Generic deployment and target resolution are implemented; the complete extension-declared target UI journey and Kumwe App contribution admission remain                                                          |
-| `STUDIO-PROD-009` | `active`      | Hosted catalog admission is exact and owner-aware; executable block/field-adapter/pattern disable, upgrade, unresolved, and migration journey remains                                                            |
-| `STUDIO-PROD-010` | `active`      | Exact operation-map/single-endpoint transport plus PHP session/CSRF/token enforcement is verified; qualified Producer wire realization plus real Kumwe App application-service replay and preview staging remain |
-| `STUDIO-PROD-011` | `active`      | Deterministic prebuilt ESM archive, static HTML mounting, two PHP-hosted mounts, and zero runtime Node/npm are verified; official publication and independent deployed-host/public-render proof remain           |
-| `STUDIO-PROD-012` | `active`      | Configless local JSON import/download and direct hosted resolve/start/save/reopen work without fallback; the complete no-handoff product journey remains                                                         |
-| `STUDIO-PROD-013` | `active`      | Existing controls pass automated accessibility checks; complete keyboard/non-drag, touch, AT, RTL, zoom, reflow, and presentation-state qualification remains                                                    |
-| `STUDIO-PROD-014` | `active`      | Beta, unsupported-host, no-profile, and fail-closed capability labels are truthful; the completed surface and external release material still require verification                                               |
-| `STUDIO-PROD-015` | `active`      | Local/hosted multi-mount and real PHP hostile-path subsets are executable; the complete fourteen-step integrated acceptance journey has not landed                                                               |
+| Requirement       | Runtime state | Current proof or blocker                                                                                                                                              |
+| ----------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `STUDIO-PROD-001` | `active`      | App Content New and Edit mount Studio in place. Packaged-host startup and extension-declared launch still need integrated proof.                                      |
+| `STUDIO-PROD-002` | `active`      | The hosted chooser supports blank and reusable-type starts. Full authoring-web acceptance across both paths remains.                                                  |
+| `STUDIO-PROD-003` | `active`      | One page coordinates Model, Blueprint and Entry edits. Admitted host field leaves render locally in source. Verify the matching released assets in App.               |
+| `STUDIO-PROD-004` | `active`      | App separates item and reusable saves and excludes Entry values from the type. Independent cross-artifact replay remains.                                             |
+| `STUDIO-PROD-005` | `active`      | Hosted snapshots enforce exact locks. App hydrates accepted item and type revisions. Cross-version upgrade and recovery proof remains.                                |
+| `STUDIO-PROD-006` | `active`      | Hosted confirmation and reconciliation support the three save outcomes. App implements separate planned transactions. Integrated conflict and recovery proof remains. |
+| `STUDIO-PROD-007` | `active`      | Inline, minimized, maximized and fullscreen preserve the contextual session. Complete keyboard, focus and return-context qualification remains.                       |
+| `STUDIO-PROD-008` | `active`      | Studio resolves declared targets. App implements a core Content target. Extension-owned launch and resource authority still require end-to-end proof.                 |
+| `STUDIO-PROD-009` | `active`      | Hosted catalog locks and target-extended slots are enforced. Complete adapter, pattern and migration lifecycle coverage remains.                                      |
+| `STUDIO-PROD-010` | `active`      | Producer-backed App PHP operations and accepted-revision preview exist. Live draft staging and coordinated profile replay remain.                                     |
+| `STUDIO-PROD-011` | `active`      | Coordinated beta browser assets and PHP-hosted mounts exist. Independent deployed-host and public-render proof remains.                                               |
+| `STUDIO-PROD-012` | `active`      | Standalone import and download coexist with a hosted runtime. Prove a successful packaged PHP session alongside independent local editing.                            |
+| `STUDIO-PROD-013` | `active`      | Existing controls pass automated accessibility checks; complete keyboard/non-drag, touch, AT, RTL, zoom, reflow, and presentation-state qualification remains         |
+| `STUDIO-PROD-014` | `active`      | Beta, unsupported-host, no-profile, and fail-closed capability labels are truthful; the completed surface and external release material still require verification    |
+| `STUDIO-PROD-015` | `active`      | Local/hosted multi-mount and real PHP hostile-path subsets are executable; the complete fourteen-step integrated acceptance journey has not landed                    |
 
 <!-- studio-product-implementation:end -->
 
@@ -149,41 +149,32 @@ contextual launch, separate-but-coordinated Model/Blueprint/Entry state, exact h
 presentation continuity, trusted contributions, PHP host authority, zero production Node.js/npm, and one
 executable end-to-end journey.
 
-Kumwe Producer and Kumwe App remain real external dependencies, but this repository ships no Producer- or
-Kumwe App-specific code. Producer must deliberately vendor and digest-verify one exact published Studio family,
-release/schema/corpus closure, conformance vectors, and prebuilt assets, then replay the required corpora in
-PHP. Kumwe App consumes that exact Studio release through the resulting exact Producer release and binds its
-real authority, storage, PHP HTTP, and Twig/KIS delivery services behind Producer. A workspace snapshot,
-provisional host-private target shape, partial Producer source pin, or TypeScript testbed cannot satisfy that
-commitment. The App keeps current editors only as transitional fallback while contextual Studio coverage is
-incomplete.
+The [App Content integration baseline](https://github.com/kumwe/app/blob/b415c33b1e046ffac02a796179f12c38b49913f1/docs/studio-composition-authoring.md)
+documents its Producer-backed operations, transaction and deployment boundaries, and outstanding work
+on Studio `0.1.0-beta.9`. The coordinated Studio `0.1.0-beta.11` release adds target-extended layouts.
+The local field projection is a subsequent source change. These milestones have separate evidence.
+
+The [hosted runtime tests](../../packages/studio-lit/test/hosted-runtime.test.ts) cover slot admission,
+insert and move commands, and an Entry-bound host field on the same canvas. The
+[renderer tests](../../packages/renderer-web/test/local-fields.test.ts) cover the nine field value
+types and the unsupported-block fallback. Neither test qualifies a deployed copy of the integration.
 
 ## Next dependency-ordered actions
 
-The candidate tree now contains the Studio-side configuration-driven browser runtime rather than only
-contracts: all eight packages, 45 first-party blocks, ten patterns, Editor.js behind a private canonical
-adapter, isolated local defaults, exact hosted transport, contextual start/save coordination, bounded
-media/resource services, a deterministic prebuilt browser archive, a PHP emitter/security reference, and real
-browser-to-PHP qualification. Repository checks prove that implementation snapshot; they do not publish it,
-qualify Kumwe App, accept a profile, or make an RC claim. The remaining actions are:
-
-1. Finish the composed Studio authoring surface: one continuous layout/field/value experience, all three save
-   confirmations and reconciliations, inline/minimized/maximized/fullscreen continuity, extension lifecycle
-   UX, preview-draft staging, and the remaining external-media/status controls.
-2. Complete selector-neutral `authoring-web` assertions and the exact `STUDIO-PROD-015` integrated journey,
-   including extension disable/upgrade/migration, keyboard/pointer/explicit-control equivalence,
-   conflict/recovery, media/resource failure, touch, RTL, 400% zoom/reflow, reduced motion, and manual
-   assistive-technology evidence.
-3. Review the coordinated beta prerelease change and, only through an exact-SHA governed recovery run, reconcile
-   the missing `studio-v0.1.0-beta.2` GitHub prerelease/tag and approved browser archive/checksum. Do not create
-   or move that tag manually. Node.js and npm remain contributor/build/release inputs only; the archive and PHP
-   integration must never require a production JavaScript server or client-side package installation.
-4. Deliberately re-pin that exact beta record, schemas, corpus/vectors, authoring archive, and enhancement
-   runtime in Producer; verify every digest and replay the canonical, renderer-web, and rich-text corpora in
-   PHP. Publish that Producer increment, atomically pin it in Kumwe App, implement the published operation map
-   through real App PHP application services and PHP HTTP endpoints, emit one bounded deployment per content
-   mount, and replay host, preview, media, target, contribution, binding, property-schema, renderer, conflict,
-   authentication, and authorization behavior through the real Producer/App PHP/Twig stack.
+1. Qualify the coordinated beta through the governed release workflow. Check the published package
+   tags, browser archive and checksum against the intended commit. A generated version PR is pending
+   work until publication succeeds.
+2. Pin the exact family, schemas, vectors, authoring archive and enhancement runtime in Producer.
+   Verify each digest and replay the canonical, renderer-web and rich-text corpora in PHP. Pin the
+   resulting Producer release and matching browser assets together in App. Verify authored layouts,
+   field edits, all save outcomes and reopen on each supported database. Keep Node.js and npm confined
+   to build, contributor and release environments.
+3. Finish extension-owned targeting, the field-adapter, pattern and migration lifecycle, live-draft
+   preview staging and media failure recovery. Preserve the distinction between an authoring canvas
+   and a host-authorized preview.
+4. Complete selector-neutral `authoring-web` assertions and the `STUDIO-PROD-015` integrated journey
+   from a clean package, including a successful second mount, conflict recovery, keyboard and pointer
+   parity, touch, RTL, 400% zoom and reflow, reduced motion and assistive-technology evidence.
 5. Replay the applicable profiles in an independent host/renderer and resolve the recorded Editor.js
    distribution-license decision before claiming an affected integrated release.
 6. Activate the reviewed external reviewer authority, generate candidate-bound bundles, obtain independent

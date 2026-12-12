@@ -42,6 +42,7 @@ Editor.js adapter, governed safe-markup/scoped-style controls, and semantic rend
 | [0036](0036-public-local-canvas.md)                  | Public standalone mounting owns the canonical local canvas         | Proposed |
 | [0037](0037-page-builder-workspace-composition.md)   | The authoring workspace is a structure panel beside a live page    | Proposed |
 | [0038](0038-host-extended-core-layout-revision.md)   | A host-extended core layout family has its own derived revision    | Proposed |
+| [0039](0039-local-field-rendering.md)                | Render admitted value fields on the local canvas                   | Proposed |
 
 ¹ The bounded behavior remains valid, but its interpretation as the complete product target is partially
 superseded by [ADR 0035](0035-contextual-unified-content-authoring.md).

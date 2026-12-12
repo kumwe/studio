@@ -52,3 +52,11 @@ coverage includes rendered content, escaping, independent mounts, Entry-bound va
 import/export, selection, insertion cancellation/legacy compatibility, and the compiled distribution
 under restrictive CSP with zero runtime network. This increment does not claim complete canvas UX,
 qualified hosted preview, conformance profiles, or Gate A/B acceptance.
+
+## Local pattern round trips
+
+Applying a starter pattern writes its `studio.pattern/source` coordinates to the inserted roots. The
+former zero-byte extension limit let authors insert a pattern and then rejected their own project on
+download. Local interchange now admits only exact built-in root coordinates under a bounded Blueprint
+budget. It preserves that information across edits without enabling plugin dependencies. Round-trip
+tests cover every built-in pattern and reject foreign or malformed metadata.

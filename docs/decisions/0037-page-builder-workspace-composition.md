@@ -146,6 +146,8 @@ operations planned by `planColumnsInsertion` in `@kumwe/studio-core`: one `studi
 step; the structure rows of those stacks read `Stack, column n of N`. The same three insertions are command
 palette entries. The standalone and reference hosts honour `position` (clamped into the collection), execute
 `operations` as one batch and select what they inserted through `selectNode()`; the shell completes a
-synchronous host's insertion as it does its own (selection, focus on the new row, one announcement by name,
-the canvas sheet on a narrow layout). A host that ignores them keeps end-of-slot placement and, for a column
+synchronous host's insertion as it does its own. The shell selects the new block and announces its name
+once. Insertions, including patterns, focus the new row in a wide layout. A narrow layout hides the
+Outline when it returns to the canvas sheet, so focus moves to the visible stage or the selected
+structural button. The active sheet switch remains a fallback when the preview is closed. A host that ignores them keeps end-of-slot placement and, for a column
 card, inserts the single columns block. The shell-side half of Decision 6 is S6.

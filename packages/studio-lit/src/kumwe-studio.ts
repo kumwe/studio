@@ -1525,6 +1525,16 @@ export class KumweStudioElement extends LitElement {
       return;
     }
     this.#pendingFocusNodeId = undefined;
+    // The Outline is hidden while the Canvas sheet is active. Target the
+    // visible stage, its structural equivalent or the active sheet switch.
+    if (this.activePane === 'canvas' && this.#sheetsActive()) {
+      const target =
+        this.shadowRoot?.querySelector<HTMLElement>('.preview-stage') ??
+        this.shadowRoot?.querySelector<HTMLElement>('.canvas-chip[aria-pressed="true"]') ??
+        this.shadowRoot?.querySelector<HTMLElement>('.pane-switcher button[aria-pressed="true"]');
+      target?.focus();
+      return;
+    }
     this.#focusOutlineEntry(nodeId);
   }
 
@@ -3217,6 +3227,7 @@ export class KumweStudioElement extends LitElement {
       const first = command.payload.idMap[pattern.roots[0]?.id ?? ''];
       if (first !== undefined) {
         this.#selectNode(first);
+        this.activePane = 'canvas';
         this.#pendingFocusNodeId = first;
       }
       this.#announce('studio.shell/announce-pattern-applied', {

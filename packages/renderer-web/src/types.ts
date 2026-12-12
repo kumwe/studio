@@ -63,6 +63,12 @@ export interface StudioWebRenderContext {
   /** Explicit trusted authority for local host-generated media previews; default is false. */
   allowBlobMedia?: boolean;
   cspNonce?: string;
+  /** Trusted per-mount field coordinates for local authoring only (ADR 0039). */
+  localFields?: readonly {
+    readonly type: BlueprintNode['type'];
+    readonly version: BlueprintNode['version'];
+    readonly valueType: string;
+  }[];
   locale?: string;
   resolveBinding?: (node: Readonly<BlueprintNode>, port: string) => unknown;
   resolveMedia?: (

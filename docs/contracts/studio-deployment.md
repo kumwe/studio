@@ -125,6 +125,14 @@ authority, performs no request, and does not alter the configured routes, contri
 identity. A session that enables preview MUST continue to bind the host preview channel; when that binding
 is absent or fails, the shell shows the textual preview state and MUST NOT substitute the local canvas.
 
+For local editing the hosted mount derives `localFields` only from admitted definitions that the started
+target lists in `coreLayout.acceptedChildTypes`. Each field must be a leaf with a closed, empty object
+property schema, no slots and exactly one non-multiple `value` port. A required target dependency and
+exact session lock precede this projection. Type, version and declared port value type are sufficient
+within that generation. The semantic renderer uses the existing local
+binding resolver and the current detached Entry. Empty fields keep a selectable outline. This changes
+neither slot eligibility nor the handling of authoritative preview.
+
 The low-level shell accepts an explicit trusted browser `localCanvasContext` for local projection and exposes
 `canvasReady` for render settlement. Raw HTML is not an input. Ordinary palette insertion works without a host
 event listener: `studio-insert-request` is cancelable; an adapter taking ownership must prevent its default
@@ -139,8 +147,9 @@ executes `operations` as one batch, refusing any operation that is not an `inser
 and then selects the inserted block (the composite's root for `operations`) through the public `selectNode()`
 seam; the reference host does the same. A synchronous listener that already changes the command session is not
 followed by a second insertion: the shell completes that insertion as it does its own, so the one block the
-listener added is selected, its row takes focus, the insertion is announced once by name and a narrow layout
-returns to the canvas sheet. An adapter that calls `preventDefault()` owns that feedback for its asynchronous
+listener added is selected and the insertion is announced once by name. On wide layouts the new row
+takes focus. On narrow layouts inserting a block, columns or a pattern returns to the canvas sheet
+and focuses its stage, the selected structural button or the active sheet switch, in that order. An adapter that calls `preventDefault()` owns that feedback for its asynchronous
 insertion. Carrying a palette entry onto the measured canvas dispatches the same `insert-node` command at a
 geometry-ranked destination drawn only from the semantically valid set; it does not dispatch
 `studio-insert-request`, and a cancelled carry dispatches nothing. These browser APIs do not change the
@@ -157,6 +166,12 @@ Import MUST validate contract versions, schema shape, limits, block/contribution
 invariants before replacing any current draft. It MUST NOT execute code or trust authority, endpoints, tokens,
 permissions, actor identities, or host revisions found in an imported file. Download is not a durable save,
 publication, workflow transition, or proof that a host will accept the intent.
+
+Local project import and download preserve the `studio.pattern/source` coordinates that the core
+pattern command adds to each inserted root. Only an exact built-in pattern id, version and revision
+on a matching root block type and version are admitted. Node extension payloads share a 1 MiB limit.
+Additional keys, unknown coordinates, and other Blueprint, Model and Entry extension data remain
+excluded. This marker can survive edits and moves but grants no plugin or execution authority.
 
 ## Hosted launch
 

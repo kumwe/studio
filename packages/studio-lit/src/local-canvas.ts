@@ -81,7 +81,7 @@ const EDITOR_CSS = `
 .canvas-page{display:flow-root;min-block-size:320px;padding:24px;box-sizing:border-box;overflow-wrap:anywhere}
 .canvas-page :is(h1,h2,h3,h4,h5,h6){line-height:1.2}
 .canvas-page [data-studio-layout]:empty{min-block-size:4rem;outline:1px dashed #c5cad2;outline-offset:-1px}
-.canvas-page :is(h1,h2,h3,h4,h5,h6):empty{min-block-size:1.2em;outline:1px dashed #c5cad2}
+.canvas-page :is(h1,h2,h3,h4,h5,h6,[data-studio-part=value]):empty{min-block-size:1.2em;outline:1px dashed #c5cad2}
 .canvas-page [data-studio-block]{position:relative}
 .canvas-page img{max-inline-size:100%;block-size:auto}
 .canvas-page [data-studio-part=action]{display:inline-block;padding:.7em 1.2em;border:1px solid currentColor;border-radius:.3rem;text-decoration:none}

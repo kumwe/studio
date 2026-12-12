@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createCoreProductionPatterns } from '@kumwe/studio-core';
 import type {
   AuthoringSaveIntent,
   AuthoringSessionSnapshot,
@@ -111,6 +112,62 @@ describe('standalone local Studio runtime', () => {
 
     mounted.dispose();
     expect(target.childElementCount).toBe(0);
+  });
+
+  it.each(createCoreProductionPatterns())(
+    'reopens a local project after applying $id',
+    async ({ id, revision, version }) => {
+      const first = createStudioStandaloneRuntime();
+      document.body.append(first);
+      const shell = await ready(first);
+      shell.shadowRoot
+        ?.querySelector<HTMLButtonElement>(`button.pattern-apply[data-pattern-id="${id}"]`)
+        ?.click();
+      await ready(first);
+      const json = first.exportProjectJson();
+      const second = createStudioStandaloneRuntime();
+      second.importProjectJson(json);
+      document.body.append(second);
+      await ready(second);
+      expect(second.project.state.blueprint.roots[0]?.extensions).toEqual({
+        'studio.pattern/source': { id, revision, version },
+      });
+      expect(second.exportProjectJson()).toBe(json);
+    },
+  );
+
+  it('refuses extra, mismatched and forged pattern metadata without replacing the project', async () => {
+    const element = createStudioStandaloneRuntime();
+    document.body.append(element);
+    const shell = await ready(element);
+    shell.shadowRoot
+      ?.querySelector<HTMLButtonElement>(
+        'button.pattern-apply[data-pattern-id="studio.pattern/hero"]',
+      )
+      ?.click();
+    await ready(element);
+    const original = element.exportProjectJson();
+    const project = parseStudioStandaloneProject(original);
+    const node = project.state.blueprint.roots[0];
+    const source = node?.extensions?.['studio.pattern/source'];
+    if (
+      node === undefined ||
+      source === null ||
+      typeof source !== 'object' ||
+      Array.isArray(source)
+    ) {
+      throw new Error('Missing built-in pattern source.');
+    }
+    for (const extensions of [
+      { 'org.example/other': true },
+      { 'studio.pattern/source': source, 'org.example/other': true },
+      { 'studio.pattern/source': { ...source, revision: 'unknown' } },
+      { 'studio.pattern/source': { ...source, extra: 'untrusted' } },
+    ] as const) {
+      node.extensions = extensions;
+      expect(() => element.importProjectJson(project)).toThrow(/exact built-in pattern root/u);
+    }
+    expect(element.exportProjectJson()).toBe(original);
   });
 
   it('keeps multiple mounts isolated and allocates deterministic local nodes', async () => {

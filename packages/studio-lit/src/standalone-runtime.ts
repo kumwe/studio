@@ -2,6 +2,7 @@ import { css, html, LitElement, type CSSResult, type TemplateResult } from 'lit'
 import {
   BlockRegistry,
   CORE_PRODUCTION_BLOCK_TYPES,
+  StudioCommandError,
   assertBlueprintWithinSessionPolicy,
   assertEntryWithinSessionPolicy,
   assertModelWithinSessionPolicy,
@@ -93,6 +94,13 @@ const LOCAL_STUDIO_LIMITS: Readonly<StudioLimits> = Object.freeze({
   maxRichTextBytes: 1_048_576,
   maxRichTextDepth: 32,
   maxSlotsPerNode: 20,
+});
+
+// Applying a built-in pattern records its locked source on each inserted root.
+// Reserve space for these coordinates while keeping other extension data out.
+const LOCAL_PATTERN_LIMITS: Readonly<StudioLimits> = Object.freeze({
+  ...LOCAL_STUDIO_LIMITS,
+  maxExtensionBytes: 1_048_576,
 });
 
 export interface StudioStandaloneDownload {
@@ -789,7 +797,7 @@ function standaloneConfiguration(
         ports: [],
         protocolVersions: [STUDIO_WIRE_PROTOCOL_VERSION],
       },
-      limits: structuredClone(LOCAL_STUDIO_LIMITS),
+      limits: structuredClone(LOCAL_PATTERN_LIMITS),
       locale: {
         direction: standaloneDirection(locale),
         fallbacks: locale.toLowerCase() === 'en' ? [] : ['en'],
@@ -859,7 +867,43 @@ function assertProjectSize(value: string): void {
 }
 
 function assertStandaloneSessionPolicy(project: AuthoringSessionSnapshot): void {
-  assertBlueprintWithinSessionPolicy(project.state.blueprint, LOCAL_STUDIO_LIMITS);
+  const blueprint = project.state.blueprint;
+  assertBlueprintWithinSessionPolicy(blueprint, LOCAL_PATTERN_LIMITS);
+  if (Object.keys(blueprint.extensions ?? {}).length > 0) {
+    throw new StudioCommandError(
+      'resource-limit',
+      'A local Blueprint cannot carry document extensions.',
+    );
+  }
+  const patterns = createCoreProductionPatterns();
+  const pending = [...blueprint.roots];
+  while (pending.length > 0) {
+    const node = pending.pop();
+    if (node === undefined) continue;
+    for (const children of Object.values(node.slots)) pending.push(...children);
+    const extensions = node.extensions;
+    if (extensions === undefined || Object.keys(extensions).length === 0) continue;
+    const source = extensions['studio.pattern/source'];
+    if (
+      Object.keys(extensions).length !== 1 ||
+      source === null ||
+      typeof source !== 'object' ||
+      Array.isArray(source) ||
+      Object.keys(source).length !== 3 ||
+      !patterns.some(
+        (pattern) =>
+          pattern.id === source.id &&
+          pattern.version === source.version &&
+          pattern.revision === source.revision &&
+          pattern.roots.some((root) => root.type === node.type && root.version === node.version),
+      )
+    ) {
+      throw new StudioCommandError(
+        'resource-limit',
+        'Local node extensions must identify an exact built-in pattern root.',
+      );
+    }
+  }
   assertEntryWithinSessionPolicy(project.state.entry, LOCAL_STUDIO_LIMITS);
   assertModelWithinSessionPolicy(project.state.model, LOCAL_STUDIO_LIMITS);
 }
