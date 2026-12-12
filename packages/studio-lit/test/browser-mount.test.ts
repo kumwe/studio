@@ -12,7 +12,7 @@ import {
   mountStudio,
   mountStudioFromConfigElement,
   parseStudioDeploymentConfiguration,
-  type KumweStudioStandaloneElement,
+  KumweStudioStandaloneElement,
   type StudioDeploymentRuntimeResolver,
 } from '../src/index.js';
 
@@ -52,8 +52,8 @@ describe('Studio browser mounting', () => {
     expect(second.target).toBe(secondTarget);
     expect(first.element.tagName.toLowerCase()).toBe('kumwe-studio-standalone');
     expect(second.element.tagName.toLowerCase()).toBe('kumwe-studio-standalone');
-    const firstRuntime = first.element as KumweStudioStandaloneElement;
-    const secondRuntime = second.element as KumweStudioStandaloneElement;
+    const firstRuntime = standaloneRuntime(first.element);
+    const secondRuntime = standaloneRuntime(second.element);
     const changed = JSON.parse(firstRuntime.exportProjectJson()) as {
       state: { blueprint: { label: { defaultMessage: string } } };
     };
@@ -118,7 +118,7 @@ describe('Studio browser mounting', () => {
     } satisfies StudioDeploymentConfiguration;
 
     const handle = await mountStudio(mountTarget, configuration);
-    const runtime = handle.element as KumweStudioStandaloneElement;
+    const runtime = standaloneRuntime(handle.element);
     await runtime.updateComplete;
 
     expect(runtime.lang).toBe('ar-EG');
@@ -630,6 +630,13 @@ describe('Studio browser mounting', () => {
     expect(later.children).toHaveLength(0);
   });
 });
+
+function standaloneRuntime(element: HTMLElement): KumweStudioStandaloneElement {
+  if (!(element instanceof KumweStudioStandaloneElement)) {
+    throw new TypeError('Expected a mounted standalone Studio element.');
+  }
+  return element;
+}
 
 function deployment(instanceId: string, mount: string): StudioStandaloneDeploymentConfiguration {
   return {
