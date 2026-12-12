@@ -121,8 +121,9 @@ select and verify the same family throughout a deployment.
 
 For build-time evaluation, `npm install --save-exact @kumwe/studio@beta` resolves the current
 beta to an exact dependency. Production hosts serve prebuilt assets and use their qualified release
-pin. Producer 0.3.0 deliberately implements Studio `0.1.0-beta.3`; selecting a newer Studio family
-requires the reviewed re-pin and host verification described in the [Core integration playbook](docs/integration/kumwe-app.md).
+pin. [App 2.0 RC1](https://github.com/kumwe/app/releases/tag/v2.0.0-rc.1) uses Studio `0.1.0-beta.14`
+with Producer `0.9.0`. To reproduce that host, select those exact versions. The [App integration
+playbook](docs/integration/kumwe-app.md) explains how to verify a new pair before adoption.
 
 ## Embed Studio
 

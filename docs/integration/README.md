@@ -30,8 +30,8 @@ Start with:
 
 Studio designs the host-neutral authoring, wire, rendering, and release contracts. [Kumwe
 Producer](https://github.com/kumwe/producer) is the separate PHP realization layer whose contract is to consume
-one exact Studio release and make it usable inside a PHP host. Kumwe App will consume Studio **through
-Producer** and supply the authoritative application services, policy, persistence, workflow, publication, and
+one exact Studio release and make it usable inside a PHP host. Kumwe App consumes Studio **through
+Producer** and supplies the authoritative application services, policy, persistence, workflow, publication, and
 public delivery behind it.
 
 That relationship does not make Producer a Studio dependency. No Studio package imports Producer, recognizes
@@ -58,11 +58,12 @@ from one coordinated release:
 | Coordinated `studio-release.json`                                               | Pin one exact eight-package family, protocol version, corpus digest, and `browserArtifacts` locator set as a single unit. `authoringArchive.archiveStem` locates the content-hashed `browser-module` archive through approved release metadata; deferred `enhancementRuntime` resolves from `@kumwe/studio-renderer-web` under `packageBasePath: "dist/browser/"`. Never combine files from different Studio releases. |
 | `browserArtifacts.manifest.name` (`studio-assets.json`) and its prebuilt assets | Resolve the manifest only through the release record, then verify every recorded byte size, content hash, SRI value, budget, minification assertion, and release identity before exposing the authoring archive or `enhancement-runtime` to a host. Production only serves those prebuilt files.                                                                                                                       |
 
-[Producer 0.3.0](https://github.com/kumwe/producer/releases/tag/v0.3.0) implements the exact Studio
-`0.1.0-beta.3` contract, with 55 schemas, 301 corpus members, browser assets and PHP wire, renderer and
-deployment helpers. Its [host agreement](https://github.com/kumwe/producer/blob/main/docs/host-agreement.md)
-and package checks define that implementation boundary. Qualification of an integrated host remains a
-separate requirement; the Studio PHP example does not establish Producer or Core deployment evidence.
+[Producer 0.9.0](https://github.com/kumwe/producer/releases/tag/v0.9.0) pins the eight Studio
+`0.1.0-beta.14` packages. The [release input](https://github.com/kumwe/producer/blob/c304b2befbb2c694a00b6fdab8a0cb36aa724ed1/resources/studio-contract/PIN.json)
+binds 55 schemas, 307 testkit corpus members and the prebuilt browser assets. Its
+[host agreement](https://github.com/kumwe/producer/blob/c304b2befbb2c694a00b6fdab8a0cb36aa724ed1/docs/host-agreement.md)
+defines the PHP boundary. See the [downstream integration record](../roadmap/STATUS.md#downstream-integration-commitments)
+for the checks performed by App RC1 and the remaining qualification work.
 
 A Studio contract change reaches Producer only through an explicit Producer change that deliberately replaces
 that complete pin, verifies all vendored digests, replays the PHP corpus, and records the new coordinated
@@ -72,7 +73,7 @@ complete verified pin, or unavailable when no such Producer release exists yet.
 
 ## One integration path
 
-Every host follows this sequence. PHP hosts may use Producer to realize it; Kumwe App will do so and keep its
+Every host follows this sequence. PHP hosts may use Producer to realize it; Kumwe App does so and keeps its
 PHP application services and PHP HTTP endpoints authoritative behind Producer.
 
 1. Pin one exact eight-package family and verify `studio-release.json` plus its corpus digest. When using

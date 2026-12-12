@@ -16,14 +16,15 @@ They do not authorize a direct Studio-to-App wire implementation or a second Stu
 first-party composition does not constrain generic hosts: another PHP host may also use Producer, and any host
 may implement the public Studio contract directly.
 
-This playbook reflects the current Kumwe App direction: Joomla Framework DI/events, Laminas/Mezzio delivery,
+Kumwe App uses Laminas ServiceManager and EventManager, Mezzio delivery,
 Doctrine DBAL, Twig server rendering, the manifest-pinned Studio enhancement runtime, immutable versioned definitions, signed and
 trusted extensions, owner-aware contributions, immutable runtime generations, strict public/admin/portal
 boundaries, recovery isolation, revision/workflow/translation support, and bounded KIS customization.
 
-The target default is Studio opened directly for the exact managed-content resource being created or edited,
-with layout, fields, bindings, and values available in one continuous authoring journey. The sole product
-authority is the [Studio product contract](../product-contract.md); this playbook maps
+[App 2.0 RC1](https://github.com/kumwe/app/blob/94c80023cf4f4309ed41e3b8def4517a41b10969/docs/studio-composition-authoring.md)
+opens Studio from Content when an author creates or edits an item. Authors can work with layout, fields
+and values in that session. The canvas reflects local edits. Server preview requires a saved revision.
+The sole product authority is the [Studio product contract](../product-contract.md); this playbook maps
 `STUDIO-PROD-001`–`015` to Kumwe App without redefining them.
 
 ## Studio integration input
@@ -42,8 +43,10 @@ input is digest-verified; a Studio contract change becomes available to Kumwe Ap
 Producer re-pin updates the complete set and passes that PHP replay. Studio workspace files, floating ranges,
 and an automatic partial refresh are not valid Producer inputs.
 
-Producer 0.3.0 vendors the complete `0.1.0-beta.3` release
-input (55 schemas, 301 corpus members, the browser-asset manifest with its SRI values) and adds a
+[Producer 0.9.0](https://github.com/kumwe/producer/blob/c304b2befbb2c694a00b6fdab8a0cb36aa724ed1/resources/studio-contract/PIN.json)
+provides the exact Studio `0.1.0-beta.14` contract used in
+[App RC1](https://github.com/kumwe/app/blob/94c80023cf4f4309ed41e3b8def4517a41b10969/resources/studio-contract/PIN.json),
+including 55 schemas, 307 corpus members, the browser-asset manifest and its integrity values. It supplies a
 `Deployment` layer — a browser-asset locator for the npm package layout, a `studio-deployment` emitter
 proven against the pinned schema and release, the manifest policies widened only by exact origins, and
 same-origin fetch admission — so a PHP host emits the per-mount configuration without re-implementing the
