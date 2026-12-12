@@ -199,7 +199,8 @@ export async function mountStudioHosted(
       admitted.fieldAdapters
         .filter(
           (entry) =>
-            entry.requiredCapability === undefined ||
+            // A declaration without a capability stays inspectable only (ADR 0021).
+            entry.requiredCapability !== undefined &&
             configuration.session.hostCapabilities.capabilities.some(
               (capability) => capability.id === entry.requiredCapability,
             ),

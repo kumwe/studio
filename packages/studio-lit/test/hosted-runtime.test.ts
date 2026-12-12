@@ -831,6 +831,49 @@ describe('hosted browser runtime', () => {
     runtime.dispose();
   });
 
+  it.each(['undeclared', 'unavailable'] as const)(
+    'keeps an admitted field adapter inspectable but inert when its capability is %s',
+    async (reason) => {
+      const session = structuredClone(fixture);
+      const configured = deploymentWithContributions(session);
+      const field = configured.contributions?.payloads.find(
+        (entry) => entry.kind === 'field-adapter',
+      );
+      if (field === undefined) throw new Error('Missing field-adapter fixture.');
+      if (reason === 'undeclared') {
+        delete field.requiredCapability;
+      } else {
+        field.requiredCapability = 'org.example.capability/unavailable';
+      }
+      const runtime = await mountStudioHosted(hostedTarget(), configured, {
+        adapter: {
+          currentTimeMilliseconds: () => 0,
+          fetchImplementation: createBrowserAuthoringServer(session).fetch,
+        },
+        identifiers: deterministicIdentifiers(),
+        authoringControlRegistry: new StudioAuthoringControlRegistry({
+          extensionControls: [
+            {
+              control: field.control,
+              mount() {
+                throw new Error('An inspect-only field adapter must never run.');
+              },
+            },
+          ],
+        }),
+      });
+      expect(runtime.admittedContributions.fieldAdapters).toEqual([field]);
+      const registry = runtime.element.authoringControlRegistry;
+      if (registry === undefined) throw new Error('Missing hosted control registry.');
+      expect(registry.supports('studio.control/money')).toBe(true);
+      expect(registry.supports(field.control)).toBe(false);
+      await expect(
+        registry.mount(field.control, { holder: document.createElement('div'), value: undefined }),
+      ).rejects.toThrow(/Unknown Studio authoring control/u);
+      runtime.dispose();
+    },
+  );
+
   it('rejects cross-owner contribution collisions without publishing partial browser state', async () => {
     const session = structuredClone(fixture);
     const configured = deploymentWithContributions(session);
