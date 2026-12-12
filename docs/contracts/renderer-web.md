@@ -51,6 +51,22 @@ only when it replays the same corpus.
 - Root and slot traversal is deterministic. Async host binding or media resolution cannot reorder the
   returned HTML, scoped CSS, or trusted enhancement jobs relative to Blueprint document order.
 
+## Local field projection
+
+The optional trusted `localFields` render context is only for local authoring. It carries exact admitted
+type and version pairs and each field's `valueType`. First-party blocks keep their normal renderer.
+Without a matching pair or for an unsupported value type, the existing unsupported-block status remains.
+No Blueprint property, binding or type name can grant this projection.
+
+Resolve only the `value` port. Render `text`, `date` and `date-time` strings as text, booleans as
+`true` or `false`, safe integers as digits, and decimal strings or finite numbers as text. For `media`
+and `resource`, use the string or the first string member in the order `label`, `alt`, `title`, `id`.
+For `rich-text`, concatenate text from strings, arrays and the `text` and `content` of nodes. Ignore
+markup, attributes and marks. Absent or incompatible values yield empty text. Escape the first 100,000
+Unicode code points in a `data-studio-part="value"` paragraph, or an article for rich text. Emit no
+links, media requests, enhancement jobs or additional style bytes. Public rendering and standalone
+mounts supply no such context.
+
 ## Normative conformance corpus
 
 The JSON vectors in `schemas/conformance/renderer-web` are the language-neutral rendering contract,

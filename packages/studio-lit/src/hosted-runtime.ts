@@ -231,7 +231,10 @@ export async function mountStudioHosted(
       // context for a session that never enabled preview; a configured preview
       // failure still cannot select this path, and no host authority changes.
       element.localCanvasContext = Object.freeze({
-        renderContext: Object.freeze({ locale: configuration.session.locale.resolved }),
+        renderContext: Object.freeze({
+          locale: configuration.session.locale.resolved,
+          localFields: localCanvasFields(hostSession.session.snapshot.target.coreLayout, admitted),
+        }),
       });
       element.viewports = STUDIO_LOCAL_CANVAS_VIEWPORTS.map((viewport) => ({ ...viewport }));
     }
@@ -749,6 +752,36 @@ function assertCoreLayoutAdmission(
       );
     }
   }
+}
+
+/** Only exact, policy-locked value leaves from this target enter the local renderer. */
+function localCanvasFields(
+  layout: AuthoringTargetCoreLayout | undefined,
+  admitted: AdmittedBrowserContributions,
+) {
+  const children = new Set(layout?.acceptedChildTypes);
+  return Object.freeze(
+    admitted.blockDefinitions.flatMap(({ type, version, slots, ports, propertySchema }) => {
+      const port = ports[0];
+      const properties = propertySchema.properties;
+      if (
+        !children.has(type) ||
+        slots.length !== 0 ||
+        ports.length !== 1 ||
+        port?.id !== 'value' ||
+        port.multiple ||
+        propertySchema.type !== 'object' ||
+        propertySchema.additionalProperties !== false ||
+        properties === null ||
+        typeof properties !== 'object' ||
+        Array.isArray(properties) ||
+        Object.keys(properties).length !== 0
+      ) {
+        return [];
+      }
+      return [Object.freeze({ type, version, valueType: port.valueType })];
+    }),
+  );
 }
 
 function compileContributionRuntime(

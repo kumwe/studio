@@ -205,9 +205,9 @@ test('small-screen sheets preserve a rendered page and expose the same typed con
   await studio
     .getByRole('complementary', { name: 'Block palette' })
     .getByRole('button', { name: 'Heading', exact: true })
-    .click();
-  // A completed insertion brings the user back to the page instead of hiding the result.
-  await showWorkspacePane(studio, 'Canvas');
+    .press('Enter');
+  // The sheet changes automatically. The hidden Outline cannot receive keyboard focus.
+  await expect(studio.getByRole('group', { name: 'Page canvas', exact: true })).toBeFocused();
   const canvas = studio.locator('.local-canvas-host');
   await expect(canvas).toBeVisible();
   await showWorkspacePane(studio, 'Outline');
@@ -224,4 +224,21 @@ test('small-screen sheets preserve a rendered page and expose the same typed con
     body: await page.screenshot({ fullPage: true }),
     contentType: 'image/png',
   });
+});
+
+test('applying a pattern with the keyboard returns focus to the small-screen canvas', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 380, height: 844 });
+  const studio = await openPublicStudio(page);
+  await showWorkspacePane(studio, 'Blocks');
+  await studio
+    .locator('button.pattern-apply[data-pattern-id="studio.pattern/hero"]')
+    .press('Enter');
+  await expect(studio.getByRole('group', { name: 'Page canvas', exact: true })).toBeFocused();
+  await expect(
+    studio
+      .locator('.local-canvas-host')
+      .getByRole('heading', { name: 'Build something meaningful' }),
+  ).toBeVisible();
 });

@@ -104,6 +104,13 @@ test('hosted Studio validates and inserts a host block inside a target-extended 
   await expect.poll(() => diagnosticCodes(studio)).toEqual([]);
   await expect(shell.locator('section.panel.diagnostics')).toHaveAttribute('data-empty', 'true');
 
+  const canvas = shell.locator('.local-canvas-host');
+  const field = canvas.locator('[data-studio-node="name-1"] [data-studio-part="value"]');
+  await expect(field).toHaveText('Trail Backpack');
+  await expect(canvas.locator('[data-studio-node="price-1"]')).toContainText(
+    'Unsupported Studio block',
+  );
+
   await shell.locator('button.outline-entry[data-node-id="section-1"]').click();
   await shell.locator('.command-palette-toggle').click();
   await shell
@@ -111,7 +118,12 @@ test('hosted Studio validates and inserts a host block inside a target-extended 
     .click();
   await expect
     .poll(() => sectionChildTypes(studio))
-    .toEqual(['org.example.catalog/price', 'org.example.catalog/price']);
+    .toEqual([
+      'org.example.catalog/price',
+      'org.example.catalog/name',
+      'org.example.catalog/price',
+    ]);
+  await expect(field).toHaveText('Trail Backpack');
   // The section accepts the inserted host block. The only finding is the new node's own unbound
   // required price port, which the author binds next; no slot rejects the type.
   await expect
@@ -135,10 +147,21 @@ function coreLayoutHost(): {
     ...structuredClone(priceFixture),
     owner: structuredClone(session.target.owner),
   };
-  session.target.contributionDependencies = [
-    { id: block.type, kind: 'block-definition', required: true, versions: block.version },
-  ];
-  session.target.coreLayout = { acceptedChildTypes: [block.type] };
+  const field: BlockDefinition = {
+    ...structuredClone(block),
+    type: 'org.example.catalog/name',
+    revision: 'name-r1',
+    label: { key: 'org.example.catalog/name', defaultMessage: 'Product name' },
+    propertySchema: { ...block.propertySchema, properties: {} },
+    ports: block.ports.map((port) => ({ ...port, valueType: 'text' })),
+  };
+  session.target.contributionDependencies = [block, field].map(({ type, version }) => ({
+    id: type,
+    kind: 'block-definition',
+    required: true,
+    versions: version,
+  }));
+  session.target.coreLayout = { acceptedChildTypes: [block.type, field.type] };
   const [section] = createCoreLayoutBlockDefinitions(session.target.coreLayout);
   if (section === undefined) throw new Error('The layout factory returns the section first.');
   const priceNode: BlueprintNode = {
@@ -157,13 +180,26 @@ function coreLayoutHost(): {
     type: block.type,
     version: block.version,
   };
+  const nameNode: BlueprintNode = {
+    ...priceNode,
+    id: 'name-1',
+    type: field.type,
+    bindings: {
+      value: {
+        source: { kind: 'entry-field', fieldPath: ['name'] },
+        onNull: 'empty',
+        onError: 'error',
+        transforms: [],
+      },
+    },
+  };
   session.state.blueprint.roots = [
     {
       authoring: { mode: 'structural' },
       bindings: {},
       id: 'section-1',
       properties: {},
-      slots: { content: [priceNode] },
+      slots: { content: [priceNode, nameNode] },
       type: section.type,
       version: section.version,
     },
@@ -171,6 +207,7 @@ function coreLayoutHost(): {
   const locks = [
     { revision: section.revision, type: section.type, version: section.version },
     { revision: block.revision, type: block.type, version: block.version },
+    { revision: field.revision, type: field.type, version: field.version },
   ];
   session.state.blueprint.dependencyLock.blocks = structuredClone(locks);
 
@@ -210,7 +247,10 @@ function coreLayoutHost(): {
     sessionGeneration: session.sessionGeneration,
     sessionId: session.sessionId,
   };
-  configuration.contributions = { generation: session.contributionGeneration, payloads: [block] };
+  configuration.contributions = {
+    generation: session.contributionGeneration,
+    payloads: [block, field],
+  };
   configuration.transport = {
     ...configuration.transport,
     authentication: {

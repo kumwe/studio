@@ -39,7 +39,8 @@ test('the workspace reflows at 320 CSS px without losing core functions', async 
   await shell
     .getByRole('complementary', { name: 'Block palette' })
     .getByRole('button', { name: 'Section' })
-    .click();
+    .press('Enter');
+  await expect(shell.locator('.preview-stage')).toBeFocused();
   await expect(page.locator('.preview-surface [data-studio-block="section"]')).toHaveCount(1);
 
   // The outline region remains reachable and its entry takes focus.
