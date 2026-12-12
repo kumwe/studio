@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openBlocks } from '../support/shell.js';
+import { openBlocks, showPane } from '../support/shell.js';
 
 test.setTimeout(60_000);
 
@@ -271,4 +271,62 @@ test('the real contextual shell completes every standalone host-authoring outcom
   const recovered = await observe(studio);
   expect(recovered.entryValues.summary).toBe('newer unsaved value');
   expect(recovered.dirty.entry).toBe(false);
+});
+
+test.describe('small-screen contextual workspace', () => {
+  test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
+
+  test('wrapped controls stay above the footer in every presentation', async ({ page }) => {
+    const studio = await openContextualReference(page);
+    await studio.getByRole('tab', { name: 'Blueprint' }).tap();
+    const shell = studio.locator('kumwe-studio');
+    await showPane(shell, 'Blocks');
+    await shell
+      .getByRole('complementary', { name: 'Block palette' })
+      .getByRole('button', { name: 'Section', exact: true })
+      .tap();
+    const selection = (await observe(studio)).selection;
+    expect(selection).toHaveLength(1);
+    const actions = await studio.locator('.contextual-presentations').boundingBox();
+    const save = await studio.locator('.contextual-save-actions').boundingBox();
+    if (actions === null || save === null) throw new Error('Missing header actions.');
+    expect(save.y).toBeGreaterThan(actions.y);
+    for (const presentation of ['maximized', 'fullscreen', 'minimized', 'inline']) {
+      await studio
+        .locator(`.contextual-presentation-button[data-presentation="${presentation}"]`)
+        .tap();
+      await expect(studio.locator('.contextual-workspace')).toHaveAttribute(
+        'data-presentation',
+        presentation,
+      );
+      expect((await observe(studio)).selection).toEqual(selection);
+      if (presentation === 'minimized') {
+        await expect(shell).toBeHidden();
+        await expect(studio.locator('.contextual-status')).toBeVisible();
+        continue;
+      }
+      if (presentation === 'fullscreen') {
+        // A second row of tabs increases the body's intrinsic minimum.
+        await page.setViewportSize({ width: 320, height: 640 });
+        const tabs = studio.getByRole('tab');
+        const first = await tabs.first().boundingBox();
+        const last = await tabs.last().boundingBox();
+        if (first === null || last === null) throw new Error('Missing mode tabs.');
+        expect(last.y).toBeGreaterThan(first.y);
+      }
+      await showPane(shell, 'Inspector');
+      const workspace = await shell.locator('.workspace').boundingBox();
+      const footer = await studio.locator('.contextual-status').boundingBox();
+      if (workspace === null || footer === null) throw new Error('Missing workspace or footer.');
+      expect(workspace.y + workspace.height, presentation).toBeLessThanOrEqual(footer.y + 1);
+      const details = shell.locator('details.inspector-advanced');
+      const summary = details.locator('summary');
+      await summary.tap();
+      await expect(details).toHaveAttribute('open', '');
+      await summary.tap();
+      await showPane(shell, 'Outline');
+      await shell.locator('button.outline-add-page').tap();
+      await expect(shell.locator('.library-search input')).toBeVisible();
+    }
+  });
 });

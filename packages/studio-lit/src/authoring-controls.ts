@@ -5,6 +5,8 @@ import {
   parseStudioTableDocument,
 } from '@kumwe/studio-core';
 import type {
+  ContentFieldKind,
+  FieldAdapterContribution,
   FieldBinding,
   QualifiedName,
   StudioChartSpec,
@@ -274,7 +276,43 @@ export class StudioAuthoringControlRegistry {
   }
 }
 
-function isStudioAuthoringControlId(control: string): control is StudioAuthoringControlId {
+// Keep the executable policy separate from the public, inspectable copies of contributions.
+// A directly composed (non-hosted) registry is scoped by its host at construction.
+const hostedEntryKinds = new WeakMap<
+  StudioAuthoringControlRegistry,
+  ReadonlyMap<QualifiedName, ReadonlySet<QualifiedName>>
+>();
+
+export function hostedFieldControls(
+  registry: StudioAuthoringControlRegistry,
+  granted: readonly FieldAdapterContribution[],
+): StudioAuthoringControlRegistry {
+  const kinds = new Map<QualifiedName, Set<QualifiedName>>();
+  for (const adapter of granted) {
+    const accepted = kinds.get(adapter.control) ?? new Set<QualifiedName>();
+    for (const kind of adapter.fieldKinds) accepted.add(kind);
+    kinds.set(adapter.control, accepted);
+  }
+  const scoped = registry.forAdmittedExtensionControls([...kinds.keys()]);
+  hostedEntryKinds.set(scoped, kinds);
+  return scoped;
+}
+
+export function supportsEntryControl(
+  registry: StudioAuthoringControlRegistry,
+  control: QualifiedName,
+  kind: ContentFieldKind,
+): boolean {
+  if (!registry.supports(control)) return false;
+  const policy = hostedEntryKinds.get(registry);
+  if (policy === undefined || isStudioAuthoringControlId(control)) return true;
+  const qualified = kind.includes('/')
+    ? (kind as QualifiedName)
+    : (`studio.field/${kind}` as const);
+  return policy.get(control)?.has(qualified) === true;
+}
+
+export function isStudioAuthoringControlId(control: string): control is StudioAuthoringControlId {
   return Object.values(STUDIO_AUTHORING_CONTROL_IDS).some((candidate) => candidate === control);
 }
 

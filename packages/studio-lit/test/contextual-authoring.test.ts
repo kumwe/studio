@@ -23,6 +23,7 @@ import {
   defineKumweStudioContextual,
   KumweStudioContextualElement,
   StudioAuthoringControlRegistry,
+  type StudioAuthoringControlOptions,
   type StudioContextualChangeDetail,
   type StudioContextualSaveRequestDetail,
 } from '../src/index.js';
@@ -531,6 +532,65 @@ describe('contextual authoring shell', () => {
     expect(element.snapshot?.state.entry.values.name).toBe('Expedition Backpack');
     expect(element.dirtyState.entry).toBe(true);
   });
+
+  it.each([false, true])(
+    'keeps empty or retired field controls inert (readOnly=%s)',
+    async (readOnly) => {
+      const control = 'org.example.catalog/product-name';
+      const field: FieldDefinition = {
+        authoring: { control },
+        cardinality: 'one',
+        id: 'name',
+        kind: 'string',
+        label: { defaultMessage: 'Name', key: 'studio.test/name' },
+        localized: true,
+        required: false,
+      };
+      const element = await mount({ modelFields: [field], values: {}, readOnly });
+      const callbacks: StudioAuthoringControlOptions[] = [];
+      let destroyed = 0;
+      element.authoringControlRegistry = new StudioAuthoringControlRegistry({
+        extensionControls: [
+          {
+            control,
+            mount(options) {
+              callbacks.push(options);
+              return {
+                destroy() {
+                  destroyed += 1;
+                  options.onChange?.({ valid: true, value: 'cleanup' });
+                },
+                focus: () => options.holder.focus(),
+                readOnly: options.readOnly === true,
+                value: () => options.value,
+              };
+            },
+          },
+        ],
+      });
+      element.setMode('content');
+      await element.updateComplete;
+      await element.authoringReady;
+      const mounted = callbacks[0];
+      if (mounted === undefined) throw new Error('Missing empty field editor.');
+      expect(mounted.readOnly).toBe(readOnly);
+      mounted.onChange?.({ valid: true, value: '' });
+      mounted.onChange?.({ valid: true, value: 123 });
+      mounted.onChange?.({ valid: false, value: 'invalid' });
+      if (readOnly) mounted.onChange?.({ valid: true, value: 'read-only' });
+      element.setMode('blueprint');
+      mounted.onChange?.({ valid: true, value: 'hidden' });
+      element.setMode('content');
+      element.authoringControlRegistry = new StudioAuthoringControlRegistry();
+      mounted.onChange?.({ valid: true, value: 'withdrawn' });
+      await element.updateComplete;
+      await element.authoringReady;
+      mounted.onChange?.({ valid: true, value: 'disposed' });
+      expect(destroyed).toBe(1);
+      expect(element.snapshot?.state.entry.values).toEqual({});
+      expect(element.dirtyState.entry).toBe(false);
+    },
+  );
 
   it('keeps Blueprint selection, history, dirty state and Entry work across modes and presentations', async () => {
     const element = await mount();

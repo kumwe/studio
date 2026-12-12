@@ -209,8 +209,10 @@ bounded `generation` and payload array, never JavaScript, callbacks, markup inje
 executable migration/control code. Hosted Studio admits only payloads whose owner, ID, version, kind, and
 dependency match the resolved target; the bundle generation MUST equal the `AuthoringSessionSnapshot` returned
 by start. A mismatch fails closed. Executable custom controls remain precompiled registry injections governed by
-host capability and extension lifecycle policy. A dynamic block declares typed ports and query or resource
-bindings; the server resolves and authorizes their data through configured host ports.
+host capability and extension lifecycle policy. A field adapter must declare a `requiredCapability`
+present in the resolved session before its precompiled control can run. Without a declaration or a
+matching grant, the adapter remains available for inspection. A dynamic block declares typed ports and
+query or resource bindings. The server resolves and authorizes their data through configured host ports.
 
 A target MAY declare `coreLayout: {acceptedChildTypes, rendererRequirements?}`. Hosted Studio then replaces
 the four production layout definitions with `createCoreLayoutBlockDefinitions(coreLayout)` for that session.

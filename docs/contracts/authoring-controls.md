@@ -78,6 +78,22 @@ repairs hosted policy by exposing the full catalog or default patterns. Normal
 hosts use `mountStudio()` so this policy is applied before the control registry
 or shell is exposed.
 
+## Contextual Entry field adapters
+
+An extension control requires an explicit Model field control and a precompiled implementation.
+In hosted Studio, the same target-admitted adapter must declare a granted capability and accept the
+field kind in `fieldKinds`. Built-in kinds use `studio.field/<kind>` and qualified extension kinds
+match verbatim. A missing or mismatched grant leaves that adapter inert.
+
+An absent single-valued `string` opens the admitted extension control with an empty string for
+display. Opening, switching panels or saving another field MUST leave the member absent. An existing
+value takes precedence. Explicit null and other absent scalar kinds do not receive this string
+fallback. The host remains responsible for applying any actual defaults. Controls provide accessible
+labels and keyboard input, honor `readOnly` and emit valid changes only for user edits. Studio accepts
+changes through `studio.command/set-field-value` only from the current editable handle. Initialization,
+disposal and stale callbacks cannot change the Entry. Existing field declarations and save documents
+require no migration.
+
 ## Implemented guided controls
 
 The source control uses a Studio-neutral code-field adapter, with an accessible

@@ -46,7 +46,9 @@ import type {
   ThemeViewport,
 } from '@kumwe/studio-protocol';
 import {
+  isStudioAuthoringControlId,
   STUDIO_AUTHORING_CONTROL_IDS,
+  supportsEntryControl,
   StudioAuthoringControlRegistry,
   type StudioAuthoringControlHandle,
 } from './authoring-controls.js';
@@ -220,15 +222,14 @@ export class KumweStudioContextualElement extends LitElement {
       z-index: 2147483000;
     }
 
-    /* Inline presentation grows around its header and footer while the
-       Blueprint shell keeps its own bounded, internally scrolling height, so a
-       tall wrapped header on a narrow screen never pushes the shell under the
-       status footer. The body row never shrinks below the shell's minimum. */
+    /* The body minimum includes both the wrapping tabs and the Blueprint
+       workspace. If they do not fit a fixed presentation, scroll the outer
+       workspace instead of painting the status footer over the last controls. */
     .contextual-workspace {
       background: white;
       border: 1px solid var(--studio-contextual-border);
       display: grid;
-      grid-template-rows: auto minmax(28rem, 1fr) auto;
+      grid-template-rows: auto minmax(min-content, 1fr) auto;
       min-inline-size: 0;
     }
 
@@ -251,7 +252,7 @@ export class KumweStudioContextualElement extends LitElement {
 
     .contextual-body {
       display: grid;
-      grid-template-rows: auto minmax(0, 1fr);
+      grid-template-rows: auto minmax(28rem, 1fr);
       min-block-size: 0;
       min-inline-size: 0;
     }
@@ -268,6 +269,9 @@ export class KumweStudioContextualElement extends LitElement {
     .contextual-workspace:is([data-presentation='maximized'], [data-presentation='fullscreen'])
       kumwe-studio {
       --studio-workspace-height: 100%;
+      /* Only the tab strip sizes the surrounding row beyond its minimum.
+         Keep long panels scrolling inside the assigned editor height. */
+      contain: size;
     }
 
     .contextual-inspector {
@@ -528,7 +532,7 @@ export class KumweStudioContextualElement extends LitElement {
   declare protected presentation: AuthoringPresentationState;
 
   readonly #defaultAuthoringControlRegistry = new StudioAuthoringControlRegistry();
-  readonly #entryControls = new Map<string, MountedEntryControl>();
+  #entryControls = new Map<string, MountedEntryControl>();
   #entryControlsReady: Promise<void> = Promise.resolve();
   #blueprintDraft: BlueprintDocument | undefined;
   #blueprintSessionConfiguration: ExperimentalShellConfiguration | undefined;
@@ -1193,7 +1197,7 @@ export class KumweStudioContextualElement extends LitElement {
       this.authoringControlRegistry ?? this.#defaultAuthoringControlRegistry,
     );
     if (advanced !== undefined) {
-      const value = current ?? defaultAdvancedValue(advanced, field);
+      const value = entryControlValue(advanced, field, current);
       if (value === undefined) {
         return html`<div class="entry-field-control" data-field-path=${pathText}>
           <strong>${label}</strong>
@@ -1445,14 +1449,16 @@ export class KumweStudioContextualElement extends LitElement {
   }
 
   #destroyEntryControls(): void {
-    for (const mounted of this.#entryControls.values()) {
+    // Detach all callbacks before running extension cleanup, including pending async mounts.
+    const old = this.#entryControls;
+    this.#entryControls = new Map();
+    for (const mounted of old.values()) {
       try {
         mounted.handle.destroy();
       } catch {
         // A host-injected control may already have released its resources.
       }
     }
-    this.#entryControls.clear();
   }
 
   #emitChange(
@@ -1690,8 +1696,20 @@ export class KumweStudioContextualElement extends LitElement {
 
   async #synchronizeEntryControls(): Promise<void> {
     const draft = this.#draft;
-    if (draft === undefined || this.mode !== 'content') return;
-    const registry = this.authoringControlRegistry ?? this.#defaultAuthoringControlRegistry;
+    if (draft === undefined || this.mode !== 'content' || !this.isConnected) return;
+    const controls = this.#entryControls;
+    const session = this.session;
+    const owner = this.contextualSession;
+    const configuration = this.configuration;
+    const source = this.authoringControlRegistry;
+    const current = (): boolean =>
+      controls === this.#entryControls &&
+      this.session === session &&
+      this.contextualSession === owner &&
+      this.configuration === configuration &&
+      this.authoringControlRegistry === source &&
+      this.isConnected;
+    const registry = source ?? this.#defaultAuthoringControlRegistry;
     const targets = entryFieldTargets(
       draft.model,
       draft.entry,
@@ -1699,44 +1717,70 @@ export class KumweStudioContextualElement extends LitElement {
       registry,
     );
     const expected = new Set(targets.map((target) => target.key));
-    for (const [key, mounted] of this.#entryControls) {
+    for (const [key, mounted] of controls) {
       if (!expected.has(key) || !mounted.holder.isConnected) {
+        controls.delete(key);
         mounted.handle.destroy();
-        this.#entryControls.delete(key);
       }
     }
     for (const target of targets) {
+      if (!current()) return;
       const holder = this.shadowRoot?.querySelector<HTMLElement>(
         `[data-entry-control-key="${target.key}"]`,
       );
       if (holder === null || holder === undefined) continue;
       const signature = `${target.control}|${target.readOnly ? 'read-only' : 'editable'}|${this.#resourceGeneration}`;
-      const mounted = this.#entryControls.get(target.key);
+      const mounted = controls.get(target.key);
       if (mounted?.holder === holder && mounted.signature === signature) continue;
+      controls.delete(target.key);
       mounted?.handle.destroy();
       holder.replaceChildren();
+      let active: MountedEntryControl | undefined;
       try {
         const handle = await registry.mount(target.control, {
           holder,
           onChange: (change) => {
-            if (change.valid && !target.readOnly) {
-              try {
-                this.setEntryValue(target.path, structuredClone(change.value) as JsonValue);
-              } catch {
-                // The command path has already announced its stable failure.
+            if (
+              active === undefined ||
+              controls.get(target.key) !== active ||
+              !current() ||
+              !holder.isConnected ||
+              !change.valid ||
+              target.readOnly
+            ) {
+              return;
+            }
+            if (!isStudioAuthoringControlId(target.control)) {
+              if (this.mode !== 'content') return;
+              if (target.field.kind === 'string' && target.field.cardinality === 'one') {
+                if (typeof change.value !== 'string') return;
+                // Some controls echo their initial buffer on focus or blur.
+                if (
+                  change.value === '' &&
+                  entryValueAtPath(draft.entry, target.path) === undefined
+                ) {
+                  return;
+                }
               }
+            }
+            try {
+              this.setEntryValue(target.path, structuredClone(change.value) as JsonValue);
+            } catch {
+              // The command path has already announced its stable failure.
             }
           },
           readOnly: target.readOnly,
           usage: 'studio.entry/value',
           value: structuredClone(target.value),
         });
-        if (!holder.isConnected) {
+        if (!current() || !holder.isConnected) {
           handle.destroy();
           continue;
         }
-        this.#entryControls.set(target.key, { handle, holder, signature });
+        active = { handle, holder, signature };
+        controls.set(target.key, active);
       } catch (error) {
+        if (!current() || !holder.isConnected) continue;
         holder.textContent = this.#text('studio.contextual/control-unavailable');
         this.#announceCommandFailure(error);
       }
@@ -1748,10 +1792,21 @@ function artifactReference(document: BlueprintDocument | ContentModelDocument) {
   return { id: document.id, revision: document.revision, version: document.version };
 }
 
-function defaultAdvancedValue(
+function entryControlValue(
   control: QualifiedName,
   field: FieldDefinition,
+  current: JsonValue | undefined,
 ): JsonValue | undefined {
+  if (current !== undefined && current !== null) return current;
+  // A display buffer only. Never synthesize a command, a default or a persisted field.
+  if (
+    current === undefined &&
+    field.kind === 'string' &&
+    field.cardinality === 'one' &&
+    !isStudioAuthoringControlId(control)
+  ) {
+    return '';
+  }
   if (control === STUDIO_AUTHORING_CONTROL_IDS.richText) return { content: [], type: 'doc' };
   if (control === STUDIO_AUTHORING_CONTROL_IDS.money) return { amount: '0', currency: 'USD' };
   if (control === STUDIO_AUTHORING_CONTROL_IDS.mediaCollection || field.cardinality === 'many') {
@@ -1779,7 +1834,7 @@ function entryControlFor(
   registry: StudioAuthoringControlRegistry,
 ): QualifiedName | undefined {
   const declared = field.authoring?.control;
-  if (declared !== undefined && registry.supports(declared)) {
+  if (declared !== undefined && supportsEntryControl(registry, declared, field.kind)) {
     return declared;
   }
   return defaultFieldControl(field.kind, field.cardinality);
@@ -1794,7 +1849,7 @@ function entryFieldTargets(
   return visibleFields(model.fields).flatMap(({ field, path }) => {
     const control = entryControlFor(field, registry);
     if (control === undefined) return [];
-    const value = entryValueAtPath(entry, path) ?? defaultAdvancedValue(control, field);
+    const value = entryControlValue(control, field, entryValueAtPath(entry, path));
     if (value === undefined) return [];
     return [
       {

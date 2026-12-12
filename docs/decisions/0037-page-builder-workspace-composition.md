@@ -35,7 +35,10 @@ non-authoritative (`STUDIO-PROD-014`), and requirement rows are never renumbered
    column holds the structure, the selected block's details and the add surface; the page column holds the
    rendered page at the full workspace height under a slim toolbar that does not scroll away (preview
    widths, commands, undo and redo, the rendered-preview edit control). Existing region landmarks keep their
-   accessible names, and the narrow-container sheet mode with its pane switcher is unchanged.
+   accessible names, and the narrow-container sheet mode with its pane switcher is unchanged. The
+   contextual body reserves the actual height of every mode-tab row in addition to the Blueprint
+   workspace minimum. When the header wraps or the viewport shrinks, the outer maximized or fullscreen
+   workspace can scroll so the footer never covers controls in the Outline or Inspector.
 2. **A layered structure panel.** The left column shows one layer at a time: the structure layer lists the
    page's blocks as rows with open and settings actions; the details layer shows the selected block's
    existing inspector sections and the docked Model and Content panels; the add layer is the searchable

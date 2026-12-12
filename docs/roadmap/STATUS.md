@@ -29,6 +29,13 @@ release history.
 | Historical verification baseline  | `38a96472ff4a5e1aa1fb92ed5451dc0fd112cf48` passes `npm run verify` for the configuration-driven browser/PHP increment: 1,290 Vitest tests, 179 script tests, 18 PHP reference tests, and 19 Playwright journeys. It is the published coordinated `0.1.0-beta.2` development family with no profile, host-support, gate, RC, or production-support claim. Gate A remains **Not assessed** and Gate B remains **Blocked** |
 | Candidate package coordinate      | None. The beta family is a development release. The next eligible candidate for this semantic base is `0.1.0-rc.2`, subject to the complete implementation and profile guards in CONTRIBUTING.md.                                                                                                                                                                                                                       |
 
+The [`0.1.0-beta.12` publication run](https://github.com/kumwe/studio/actions/runs/48962838888/job/150595773536)
+passed candidate qualification and stopped at npm authentication before any package was uploaded. All eight
+packages remain on `0.1.0-beta.11` on npm. The next coordinated beta supersedes the unpublished version and
+includes its host-field canvas rendering, insertion focus and pattern export fixes alongside the mobile
+workspace and hosted field control fixes. Downstream hosts should keep their published pins until that
+complete family is available and verified.
+
 Delivered, repository-verified increments are recorded in [`CHANGELOG.md`](../../CHANGELOG.md) and in the
 implementation board below. A changelog entry means the behaviour exists and passes the check lane on a
 clean clone; it does not mean a work package is accepted — acceptance still requires a reproduced evidence
@@ -152,7 +159,9 @@ executable end-to-end journey.
 The [App Content integration baseline](https://github.com/kumwe/app/blob/b415c33b1e046ffac02a796179f12c38b49913f1/docs/studio-composition-authoring.md)
 documents its Producer-backed operations, transaction and deployment boundaries, and outstanding work
 on Studio `0.1.0-beta.9`. The coordinated Studio `0.1.0-beta.11` release adds target-extended layouts.
-The local field projection is a subsequent source change. These milestones have separate evidence.
+[Producer `v0.7.0`](https://github.com/kumwe/producer/blob/f22ddbf52f5566cdf792add9f02edeb793651e32/README.md)
+pins that published release. Local field projection, mobile footer clearance and the Entry control
+admission fixes are subsequent Studio source changes.
 
 The [hosted runtime tests](../../packages/studio-lit/test/hosted-runtime.test.ts) cover slot admission,
 insert and move commands, and an Entry-bound host field on the same canvas. The
