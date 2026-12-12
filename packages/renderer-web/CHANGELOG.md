@@ -1,5 +1,26 @@
 # @kumwe/studio-renderer-web
 
+## 0.1.0-beta.12
+
+### Patch Changes
+
+- [#88](https://github.com/kumwe/studio/pull/88) [`7a770db`](https://github.com/kumwe/studio/commit/7a770dbc301b0180f37fa73c89a85028cc6ff9c3) Thanks [@Llewellynvdm](https://github.com/Llewellynvdm)! - Show admitted single-value host fields on the local authoring canvas and refresh them as Entry values
+  change. The projection uses escaped text and preserves selection for empty fields. Hosts can update
+  the coordinated browser assets without migrating documents or changing preview routes.
+
+  On narrow screens, inserting a block, columns or a pattern now returns keyboard focus to the visible
+  canvas. Wide layouts keep focus on the new Outline row.
+
+  Standalone project downloads and imports preserve the source of each built-in starter pattern.
+  Other extension data remains excluded.
+
+- [#86](https://github.com/kumwe/studio/pull/86) [`0409749`](https://github.com/kumwe/studio/commit/0409749cca11831d49f3015bf22a3cac021d172f) Thanks [@dependabot](https://github.com/apps/dependabot)! - Rebuild the published JavaScript modules and browser assets with Vite 8.4.1. The minified output and
+  asset hashes change, so hosts should refresh the matching assets and digests together.
+- Updated dependencies [[`0409749`](https://github.com/kumwe/studio/commit/0409749cca11831d49f3015bf22a3cac021d172f), [`98706e5`](https://github.com/kumwe/studio/commit/98706e5c374a4270af23bb3979e03d1fe8940496)]:
+  - @kumwe/studio-core@0.1.0-beta.12
+  - @kumwe/studio-rich-text@0.1.0-beta.12
+  - @kumwe/studio-protocol@0.1.0-beta.12
+
 ## 0.1.0-beta.11
 
 ### Patch Changes
