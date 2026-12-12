@@ -56,7 +56,7 @@ test('assembler rejects a schema-valid pending artifact outside its exact bundle
     ],
     bundleId,
     criteria: [],
-    environment: { node: '24.0.0', npm: '11.9.0', os: 'linux-x64' },
+    environment: { node: '24.0.0', npm: '11.21.3', os: 'linux-x64' },
     evidenceSchemaVersion: '0.1-draft',
     execution,
     inputFixtureChecksums: { 'package-lock.json': artifactChecksum },

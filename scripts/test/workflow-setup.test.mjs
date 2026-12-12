@@ -70,17 +70,17 @@ test('one candidate qualification command owns repository, PHP, and browser proo
   }
 });
 
-test('beta publication qualifies the exact source before artifacts or credentials', async () => {
+test('beta publication qualifies the exact source before packing or publishing', async () => {
   const source = await readFile(`${workflowRoot}version-packages.yml`, 'utf8');
   const plan = source.indexOf('name: Inspect beta release plan');
   const php = source.indexOf('name: Set up pinned PHP for beta candidate qualification');
   const chromium = source.indexOf('name: Install locked Chromium for beta candidate qualification');
   const qualification = source.indexOf('name: Qualify the exact beta publication source');
   const artifacts = source.indexOf('name: Generate approved local package tarball digests');
-  const authentication = source.indexOf('name: Verify npm authentication');
+  const publication = source.indexOf('run: npm run release:publish-prerelease');
   assert.ok(plan >= 0 && plan < php);
   assert.ok(php < chromium && chromium < qualification);
-  assert.ok(qualification < artifacts && artifacts < authentication);
+  assert.ok(qualification < artifacts && artifacts < publication);
   assert.match(source, new RegExp(pinnedPhpSetup, 'u'));
   assert.match(source, /php-version: '8\.1'/u);
   assert.match(source, /playwright install --with-deps chromium/u);
@@ -122,8 +122,8 @@ test('governed promotion qualifies mutated, quarantined, and publication sources
   );
   assert.ok(
     stage.indexOf('run: npm run release:artifacts') <
-      stage.indexOf('name: Verify npm authentication'),
-    'RC quarantine authenticates before exact artifacts exist',
+      stage.indexOf('run: npm run release:publish-stage'),
+    'RC quarantine publishes before exact artifacts exist',
   );
 
   assert.match(
@@ -153,29 +153,28 @@ test('governed promotion qualifies mutated, quarantined, and publication sources
       publish.indexOf('run: npm run release:artifacts'),
     'RC qualification does not precede artifact generation',
   );
-  assert.ok(
-    publish.indexOf('run: npm run release:artifacts') <
-      publish.indexOf('name: Verify npm authentication'),
-    'publication authenticates before exact artifacts exist',
-  );
 });
 
-test('publish workflows approve exact local tarballs before npm authentication', async () => {
+test('publish workflows approve exact local tarballs before upload and verify them afterward', async () => {
   for (const name of ['release.yml', 'version-packages.yml']) {
     const source = await readFile(`${workflowRoot}${name}`, 'utf8');
-    const artifactStep = source.indexOf('run: npm run release:artifacts');
-    const authenticationStep = source.indexOf('name: Verify npm authentication');
-    const verificationInput = source.indexOf("RELEASE_APPROVED_ARTIFACTS: 'true'");
+    const governed = name === 'release.yml';
+    const job = governed ? source.split('\n  publish:')[1] : source;
+    const artifactStep = job.indexOf('run: npm run release:artifacts');
+    const publicationStep = job.indexOf(
+      governed ? 'run: npm run release:publish\n' : 'run: npm run release:publish-prerelease\n',
+    );
+    const verificationInput = job.indexOf("RELEASE_APPROVED_ARTIFACTS: 'true'");
     assert.ok(artifactStep >= 0, `${name} does not generate approved tarballs`);
     assert.ok(
-      artifactStep < authenticationStep,
-      `${name} authenticates before approving exact local tarballs`,
+      artifactStep < publicationStep,
+      `${name} publishes before approving exact local tarballs`,
     );
     assert.ok(
-      verificationInput > authenticationStep,
+      verificationInput > publicationStep,
       `${name} does not post-verify the approved tarballs`,
     );
-    assert.match(source, /RELEASE_REQUIRE_PROVENANCE: 'true'/u);
+    assert.match(job, /RELEASE_REQUIRE_PROVENANCE: 'true'/u);
   }
 });
 
@@ -332,18 +331,20 @@ test('Changesets action is version-PR-only and cannot publish tags or GitHub rel
   assert.match(titleCorrection, /chore: version Studio packages \(beta\)/u);
 });
 
-test('npm credentials stay in their channel-specific GitHub secret boundaries', async () => {
+test('npm operations use trusted publishing within each GitHub environment', async () => {
   const beta = await readFile(`${workflowRoot}version-packages.yml`, 'utf8');
-  assert.doesNotMatch(beta, /^\s+environment:/mu);
-  assert.match(beta, /NODE_AUTH_TOKEN: \$\{\{ secrets\.NPM_TOKEN \}\}/u);
-  assert.doesNotMatch(beta, /vars\.NPM_TOKEN/u);
-
   const promotion = await readFile(`${workflowRoot}release.yml`, 'utf8');
   const stageJob = promotion.split('\n  stage:')[1].split('\n  publish:')[0];
   const publishJob = promotion.split('\n  publish:')[1];
-  assert.match(stageJob, /environment: studio-rc/u);
-  assert.match(stageJob, /NODE_AUTH_TOKEN: \$\{\{ secrets\.NPM_TOKEN \}\}/u);
-  assert.match(publishJob, /environment: studio-\$\{\{ inputs\.channel \}\}/u);
-  assert.match(publishJob, /NODE_AUTH_TOKEN: \$\{\{ secrets\.NPM_TOKEN \}\}/u);
-  assert.doesNotMatch(promotion, /vars\.NPM_TOKEN/u);
+
+  for (const workflow of [beta, promotion]) {
+    assert.doesNotMatch(workflow, /NPM_TOKEN|NODE_AUTH_TOKEN|npm\s+whoami/u);
+  }
+  for (const job of [beta, stageJob, publishJob]) {
+    assert.match(job, /^\s+id-token: write$/mu);
+    assert.match(job, /NPM_CONFIG_PROVENANCE: 'true'/u);
+  }
+  assert.doesNotMatch(beta, /^\s+environment:/mu);
+  assert.match(stageJob, /^\s+environment: studio-rc$/mu);
+  assert.match(publishJob, /^\s+environment: studio-\$\{\{ inputs\.channel \}\}$/mu);
 });

@@ -32,7 +32,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # A deleted or failed run can be recovered after rotating NPM_TOKEN, but
+      # A deleted or failed run can be recovered manually, but
       # only for the exact commit that is still the public head of main.
       - name: Validate manual recovery target
         if: github.event_name == 'workflow_dispatch'
@@ -92,23 +92,9 @@ jobs:
         if: steps.plan.outputs.operation == 'publish'
         run: npm run qualify:candidate
 
-      # Authenticate only on the actual publish path. This lets a missing or
-      # rotated token fail publication clearly without blocking creation of the
-      # recoverable beta version PR.
       - name: Generate approved local package tarball digests
         if: steps.plan.outputs.operation == 'publish'
         run: npm run release:artifacts
-
-      - name: Verify npm authentication
-        if: steps.plan.outputs.operation == 'publish'
-        run: |
-          if [ -z "$NODE_AUTH_TOKEN" ]; then
-            echo '::error::NPM_TOKEN is empty in this job - the secret is not reaching the workflow.'
-            exit 1
-          fi
-          npm whoami
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       # Changesets owns version calculation and the generated version PR only.
       # Registry publication uses the retained, locally approved tarballs below
@@ -140,11 +126,11 @@ jobs:
           gh pr edit "$PR_NUMBER" --title 'chore: version Studio packages (beta)'
           [[ "$(gh pr view "$PR_NUMBER" --json title --jq .title)" == 'chore: version Studio packages (beta)' ]]
 
+      # npm exchanges the job OIDC identity for each publish and dist-tag operation.
       - name: Publish missing approved tarballs to a non-channel staging tag
         if: steps.plan.outputs.operation == 'publish'
         run: npm run release:publish-prerelease
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: 'true'
           STUDIO_EXPECTED_MAIN_SHA: ${{ github.sha }}
 
@@ -167,7 +153,6 @@ jobs:
         if: steps.plan.outputs.operation == 'publish'
         run: node scripts/reconcile-beta-tag.mjs
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           STUDIO_EXPECTED_MAIN_SHA: ${{ github.sha }}
 
       - name: Verify the complete published release set, provenance, and beta tag
@@ -288,5 +273,3 @@ jobs:
       - name: Clean or report retained non-channel staging tags after complete success
         if: steps.plan.outputs.operation == 'publish'
         run: npm run release:cleanup-staging
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

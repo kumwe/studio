@@ -177,11 +177,11 @@ operators and content authors do not install or run Node.js, npm, Vite, or anoth
 Studio.
 
 [`CONTRIBUTING.md`](CONTRIBUTING.md) is the authoritative bootstrap and qualification path. Use the pinned
-Node.js 24 baseline and npm 11.9.0, PHP CLI 8.1 or newer, the locked dependencies, and Playwright Chromium,
+Node.js 24 baseline and npm 11.21.3, PHP CLI 8.1 or newer, the locked dependencies, and Playwright Chromium,
 then run the environment diagnostic before editing:
 
 ```bash
-npm install --global npm@11.9.0
+npm install --global npm@11.21.3
 php --version
 npm ci
 npx playwright install chromium

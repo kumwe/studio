@@ -34,7 +34,7 @@ portable assertions, documentation, release intent, and verification agree.
 
 ## Environment setup
 
-The supported contributor baseline matches CI: Node 24, npm 11.9.0, PHP 8.1 or newer, a non-shallow Git clone,
+The supported contributor baseline matches CI: Node 24, npm 11.21.3, PHP 8.1 or newer, a non-shallow Git clone,
 locked npm dependencies, and Playwright Chromium. PHP is a development and qualification tool for the real-host
 browser lane only. The shipped browser artifacts do not start PHP or Node, and Node/npm are never production
 server dependencies.
@@ -42,7 +42,7 @@ server dependencies.
 ```bash
 git clone https://github.com/kumwe/studio.git
 cd studio
-npm install --global npm@11.9.0
+npm install --global npm@11.21.3
 php --version
 npm ci
 npx playwright install chromium
@@ -54,8 +54,9 @@ the privileges appropriate to that machine. CI always uses `--with-deps`. Do not
 manager or regenerate `package-lock.json` with an unpinned npm version.
 
 Every GitHub workflow uses the same `.github/actions/setup-studio` action for Node, npm, the lockfile install,
-registry configuration, and optional Chromium setup. Workflows that run the browser/PHP qualification lane pin
-PHP separately. A workflow must not duplicate or bypass the shared Studio environment.
+and optional Chromium setup. It uses npm's default public registry and disables package caching in
+`actions/setup-node`. Workflows that run the browser/PHP qualification lane pin PHP separately. A workflow
+must not duplicate or bypass the shared Studio environment.
 
 ## Change map
 
@@ -124,18 +125,19 @@ flowchart TD
 
 1. Normal merges accumulate Changesets on `main`.
 2. **Beta development train** runs on every `main` push. With pending Changesets it opens or updates the
-   generated version PR without receiving npm credentials. The first publishable change after the withdrawn
+   generated version PR without publishing to npm. The first publishable change after the withdrawn
    `0.1.0-rc.1` decision generated the complete `rc`-exit/`beta`-enter transition, consumed its Changesets,
    cleared unearned profile claims, and regenerated every governed coordinate file. Later development
    increments stay on that generated numeric beta train. Contributors never edit the train by hand.
-3. Merging that generated PR consumes the Changesets. The next train run authenticates, accepts only a
+3. Merging that generated PR consumes the Changesets. The next train run accepts only a
    coordinated numeric `beta.N`, uploads the exact approved tarballs under a version-scoped
    `studio-stage-*` tag, verifies the complete set and provenance from npm, and only then repairs the `beta`
    tag. After final registry and provenance verification, the workflow creates or verifies one source-bound
    `studio-v<version>` GitHub prerelease with the approved browser archive and checksum. Changesets itself
    never publishes, creates a Git tag, or creates a GitHub release.
-4. If a run was deleted or failed after credential rotation, manually dispatch **Beta development train** from
-   branch `main` with the exact current 40-character `main` SHA. A stale SHA or another branch fails closed.
+4. To recover a deleted or failed run, correct any [npm trusted publisher](#npm-trusted-publishing)
+   mismatch and dispatch **Beta development train** from `main` with its current 40-character SHA as
+   `expected_sha`. A stale SHA or another branch fails closed.
 5. Hosts pin that exact release and verify `studio-release.json` plus the corpus digest before integration
    qualification.
 6. **Governed RC and stable promotion** is the only manual promotion entry point. RC preparation first parses
@@ -168,8 +170,7 @@ flowchart TD
    quarantine tag until official RC publication completes.
 9. Dispatch the promotion workflow again to publish the exact RC. The protected `studio-rc` environment
    revalidates Gate A, the candidate/evidence ancestry, executable profile assertions, current `main`, all eight
-   package pins, exact locally packed tarballs, npm provenance, the `rc` tag, and the GitHub release. Local
-   artifacts and the registry preflight are prepared before `NPM_TOKEN` is made available. Official RC
+   package pins, exact locally packed tarballs, npm provenance, the `rc` tag, and the GitHub release. Official RC
    publication refuses to upload a missing coordinate: all eight exact packages must already have passed the
    quarantine proof. Only this operation moves `rc`, creates the source-bound GitHub release, and removes the
    quarantine tags after complete success.
@@ -231,26 +232,34 @@ tarball and its npm attestation names the expected package bytes and workflow so
 the workflow verifies the family again and removes only its own staging tag. Beta reconciliation also removes
 an erroneous prerelease `latest` tag left by legacy publication, but never overwrites or removes a stable
 `latest`. An existing GitHub release must have the exact tag, title, notes, source commit, draft state, and
-prerelease state. After rotating `NPM_TOKEN`, repeat the failed stage or official-publish dispatch with the same
-exact inputs. If `main` moved, review the new head and dispatch with that exact SHA; a
-superseded candidate or gate record fails closed.
+prerelease state. After correcting a publishing failure, repeat the stage or official-publish dispatch with
+the same exact inputs. If `main` moved, review the new head and dispatch with that exact SHA. A superseded
+candidate or gate record fails closed.
 
-Credential placement follows the workflow boundary. **Beta development train** has no GitHub environment, so it
-reads `NPM_TOKEN` only as a repository Actions secret or an organization Actions secret whose repository access
-explicitly includes `kumwe/studio`. **Governed RC and stable promotion** reads `NPM_TOKEN` from the protected
-`studio-rc` and `studio-stable` environment secrets respectively. An Actions variable is not a secret, and an
-environment-only token cannot reach the beta workflow.
+### npm trusted publishing
 
-| Administrative operation   | Required `NPM_TOKEN` location                                                       | Credential boundary                                                                    |
-| -------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Beta publish or recovery   | Repository Actions secret, or organization Actions secret granted to `kumwe/studio` | Publish job on merged `main`; an Actions variable or environment-only secret fails     |
-| RC quarantine/publication  | Protected `studio-rc` environment secret                                            | Approved RC stage/publication jobs only                                                |
-| Stable publication         | Protected `studio-stable` environment secret                                        | Approved stable publication job only                                                   |
-| Pull request / preparation | None                                                                                | npm credentials must never be exposed to PR, versioning, or promotion-preparation jobs |
+For each of the eight packages in [`studio-release.json`](studio-release.json), open the package on npm and
+select **Settings → Trusted publishing → GitHub Actions**. Enter `kumwe` as the organization and `studio` as the
+repository. Add a separate publisher for each channel as it becomes eligible. Enter just the filename.
+
+| Operation                     | Workflow filename      | Environment name |
+| ----------------------------- | ---------------------- | ---------------- |
+| Beta publish or recovery      | `version-packages.yml` | Leave blank      |
+| RC quarantine and publication | `release.yml`          | `studio-rc`      |
+| Stable publication            | `release.yml`          | `studio-stable`  |
+
+Enable both **Allow npm publish** and **Allow npm dist-tag** on each publisher. Studio uploads tarballs
+with `npm publish --tag` and manages tags separately after verification. Staging permission alone cannot
+perform these operations. GitHub-hosted jobs use `id-token: write` for OpenID Connect (OIDC). The pinned
+npm 11.21.3 supports [OIDC tag management](https://docs.npmjs.com/trusted-publishers/#managing-dist-tags-with-trusted-publishing),
+which requires at least 11.21.0 on npm 11. No npm secret or `npm whoami` check is required.
+
+If npm rejects a release, check the affected package's publisher, permissions and exact environment.
+New publishers [expire after 48 hours without a successful publish](https://github.blog/changelog/2026-10-02-unvalidated-npm-trusted-publishing-configurations-now-expire/).
+Recreate expired entries before retrying the approved operation. Never advance a channel to validate an entry.
 
 Repository administrators must configure `studio-rc` and `studio-stable` as protected GitHub environments with
-required maintainers/reviewers and deployment restricted to `main`. `NPM_TOKEN` must be scoped for publish and
-dist-tag operations on `@kumwe`, and must never be exposed to pull requests or preparation jobs. Both
+required maintainers/reviewers and deployment restricted to `main`. Both
 environments must also define `STUDIO_REVIEWER_AUTHORITY_SHA256` as the exact SHA-256 SRI of the frozen
 `evidence/reviewer-authorities.json`, equal to `evidence/reviewer-authorities.sha256`. The repository checksum
 supports local structural/signature checks only; without the matching external pin it cannot authorize a human

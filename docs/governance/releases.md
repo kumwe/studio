@@ -175,7 +175,7 @@ instructions in [`CONTRIBUTING.md`](../../CONTRIBUTING.md). Preparation creates 
 npm credentials. Publication occurs only after merge in the protected `studio-rc` or `studio-stable`
 environment. RC quarantine deterministically packs the eight approved candidates before authentication,
 requires any already-present registry artifact to match those exact bytes, revalidates the exact current
-`main` candidate state, and is idempotent after a partial registry publish or token rotation. It verifies all eight exact
+`main` candidate state, and is idempotent after a partial registry publish. It verifies all eight exact
 registry artifacts, source-bound provenance, embedded release records, and a clean unauthenticated consumer,
 then retains the quarantine tags for evidence without moving `rc` or creating a release. Changesets owns
 version calculation and version PRs only. After a beta family and its `beta` dist-tag pass complete registry
@@ -189,11 +189,11 @@ moves `rc`, creates the source-bound GitHub prerelease, verifies again, and only
 uses the same retained-tarball discipline. Beta never assigns `latest`; legacy prerelease `latest` drift is
 removed without changing a stable `latest`.
 
-`NPM_TOKEN` placement is channel-specific. The beta workflow declares no GitHub environment and can read only
-a repository Actions secret or an organization Actions secret explicitly granted to `kumwe/studio`. RC and
-stable jobs read environment secrets from protected `studio-rc` and `studio-stable` respectively. Actions
-variables do not satisfy `${{ secrets.NPM_TOKEN }}`, and a token configured only on an environment is therefore
-invisible to beta.
+Every package requires [npm trusted publishing](../../CONTRIBUTING.md#npm-trusted-publishing) for the
+authorized channel. GitHub Actions grants publishing jobs `id-token: write` so npm can authenticate
+publication and dist-tag changes through OIDC. Beta uses `version-packages.yml` without a GitHub environment.
+RC and stable use `release.yml` with separate protected environments `studio-rc` and `studio-stable`.
+Do not authorize an unrestricted `release.yml` publisher or add a long-lived npm token as a fallback.
 
 `STUDIO_RELEASE_TOKEN` is a separate fine-grained token scoped only to `kumwe/studio`, with Contents and
 Workflows write permissions, and is used only by the final source-bound Git tag/release step. Store it as a
@@ -238,8 +238,7 @@ Each claimed environment must also have an executable entry in
 and database metadata must be present in independently reproduced bundles. Target-only Version 2 matrix entries
 remain explicit stable blockers; their labels cannot be promoted into support claims.
 
-Long-lived registry tokens are avoided where trusted publishing is available. Release credentials are never
-available to pull-request workflows or untrusted package code.
+Release credentials must never be available to pull-request workflows or untrusted package code.
 
 ## Release notes
 
@@ -260,7 +259,7 @@ when released as a patch.
 ## Failure and rollback
 
 - Stop publication if any registry artifact differs from the approved checksum or lacks provenance.
-- On a partial quarantine upload or token failure, retry the stage operation with the same frozen RC SHA and
+- After a partial upload or correction of a trusted publisher setting, retry staging with the same frozen RC SHA and
   coordinate. Missing packages are uploaded, matching packages are reused, and a conflicting staging tag or
   immutable version fails closed. Do not clean the stage tag before evidence acceptance.
 - A final staging-tag cleanup is housekeeping after the complete release and official channel have already
