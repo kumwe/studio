@@ -220,15 +220,14 @@ export class KumweStudioContextualElement extends LitElement {
       z-index: 2147483000;
     }
 
-    /* Inline presentation grows around its header and footer while the
-       Blueprint shell keeps its own bounded, internally scrolling height, so a
-       tall wrapped header on a narrow screen never pushes the shell under the
-       status footer. The body row never shrinks below the shell's minimum. */
+    /* The body minimum includes both the wrapping tabs and the Blueprint
+       workspace. If they do not fit a fixed presentation, scroll the outer
+       workspace instead of painting the status footer over the last controls. */
     .contextual-workspace {
       background: white;
       border: 1px solid var(--studio-contextual-border);
       display: grid;
-      grid-template-rows: auto minmax(28rem, 1fr) auto;
+      grid-template-rows: auto minmax(min-content, 1fr) auto;
       min-inline-size: 0;
     }
 
@@ -251,7 +250,7 @@ export class KumweStudioContextualElement extends LitElement {
 
     .contextual-body {
       display: grid;
-      grid-template-rows: auto minmax(0, 1fr);
+      grid-template-rows: auto minmax(28rem, 1fr);
       min-block-size: 0;
       min-inline-size: 0;
     }
