@@ -4,7 +4,7 @@
 
 ### Patch Changes
 
-- [#34](https://github.com/kumwe/studio/pull/34) [`802da0f`](https://github.com/kumwe/studio/commit/802da0f2d0fabf240381863516ca9563fe21f433) Thanks [@Llewellynvdm](https://github.com/Llewellynvdm)! - Regenerate TypeScript declarations and declaration maps with TypeScript 7.0.2. The exported types and
+- [#82](https://github.com/kumwe/studio/pull/82) [`98706e5`](https://github.com/kumwe/studio/commit/98706e5c374a4270af23bb3979e03d1fe8940496) Thanks [@Llewellynvdm](https://github.com/Llewellynvdm)! - Regenerate TypeScript declarations and declaration maps with TypeScript 7.0.2. The exported types and
   runtime contracts are unchanged.
 
 ## 0.1.0-beta.11
