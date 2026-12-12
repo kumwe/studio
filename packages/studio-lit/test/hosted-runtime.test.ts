@@ -32,6 +32,7 @@ import {
 import { createStudioConfigurationFixture } from '@kumwe/studio-testkit';
 import {
   clearStudioHostedErrorSurface,
+  createStudioAuthoringSaveIntent,
   mountStudioHosted,
   StudioAuthoringControlRegistry,
   type StudioHostedHostErrorDetail,
@@ -830,6 +831,83 @@ describe('hosted browser runtime', () => {
     expect(runtime.admittedContributions.inspectors).toHaveLength(1);
     runtime.dispose();
   });
+
+  it.each(['matching', 'wrong-kind', 'ungranted', 'undeclared'] as const)(
+    'admits a hosted string control only for the same kind and grant (%s)',
+    async (admission) => {
+      const session = structuredClone(fixture);
+      const configured = deploymentWithContributions(session);
+      const adapter = configured.contributions?.payloads.find(
+        (payload) => payload.kind === 'field-adapter',
+      );
+      const field = session.state.model.fields[0];
+      if (adapter === undefined || field === undefined) throw new Error('Missing field fixture.');
+      adapter.control = 'org.example.catalog/name-input';
+      if (admission !== 'wrong-kind') adapter.fieldKinds = ['studio.field/string'];
+      if (admission === 'ungranted') adapter.requiredCapability = 'org.example/missing';
+      if (admission === 'undeclared') delete adapter.requiredCapability;
+      field.authoring = { control: adapter.control };
+      field.required = false;
+      delete session.state.entry.values.name;
+      const mounted: unknown[] = [];
+      const runtime = await mountStudioHosted(hostedTarget(), configured, {
+        adapter: {
+          currentTimeMilliseconds: () => 0,
+          fetchImplementation: createBrowserAuthoringServer(session).fetch,
+        },
+        identifiers: deterministicIdentifiers(),
+        authoringControlRegistry: new StudioAuthoringControlRegistry({
+          extensionControls: [
+            {
+              control: adapter.control,
+              mount(options) {
+                mounted.push(options.value);
+                const input = document.createElement('input');
+                input.setAttribute('aria-label', 'Product name');
+                input.value = String(options.value);
+                input.addEventListener('input', () => {
+                  options.onChange?.({ valid: true, value: input.value });
+                });
+                options.holder.append(input);
+                options.onChange?.({ valid: true, value: input.value });
+                return {
+                  destroy: () => input.remove(),
+                  focus: () => input.focus(),
+                  readOnly: options.readOnly === true,
+                  value: () => input.value,
+                };
+              },
+            },
+          ],
+        }),
+      });
+      runtime.element.setMode('content');
+      await runtime.element.updateComplete;
+      await runtime.element.authoringReady;
+      expect(mounted).toEqual(admission === 'matching' ? [''] : []);
+      const untouched = runtime.element.snapshot;
+      if (untouched === undefined) throw new Error('Missing opened Entry.');
+      expect(untouched.state.entry.values).not.toHaveProperty('name');
+      expect(createStudioAuthoringSaveIntent('save-item', untouched).draft).not.toHaveProperty(
+        'entry.values.name',
+      );
+      expect(runtime.element.dirtyState.entry).toBe(false);
+      if (admission === 'matching') {
+        const input = runtime.element.shadowRoot?.querySelector<HTMLInputElement>(
+          '[aria-label="Product name"]',
+        );
+        if (!input) throw new Error('Expected an editable name control.');
+        input.value = 'First name';
+        input.dispatchEvent(new Event('input'));
+        expect(runtime.element.snapshot?.state.entry.values.name).toBe('First name');
+        expect(runtime.element.dirtyState.entry).toBe(true);
+        input.value = '';
+        input.dispatchEvent(new Event('input'));
+        expect(runtime.element.snapshot?.state.entry.values.name).toBe('');
+      }
+      runtime.dispose();
+    },
+  );
 
   it.each(['undeclared', 'unavailable'] as const)(
     'keeps an admitted field adapter inspectable but inert when its capability is %s',

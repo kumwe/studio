@@ -39,6 +39,11 @@ still requires an executable manifest, a declared capability, and host-owned rea
 selection. Migration descriptors register as inert data; only the separately trusted migration
 runner can execute an implementation.
 
+Hosted Entry controls retain the field kinds of the capability-granted adapters in their scoped
+registry. A field selects its named control only for a matching kind. A missing scalar string may
+start with an empty editor buffer. That buffer belongs to the mounted control and does not create an
+Entry value. Only the live editable handle can propose a change through the Entry command path.
+
 ## Consequences
 
 Hosts can translate their owner-aware extension registry into a single Studio generation without a

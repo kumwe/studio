@@ -29,7 +29,7 @@ import {
   type StudioDeploymentContributionPayload,
   type StudioHostedDeploymentConfiguration,
 } from '@kumwe/studio-protocol';
-import { StudioAuthoringControlRegistry } from './authoring-controls.js';
+import { hostedFieldControls, StudioAuthoringControlRegistry } from './authoring-controls.js';
 import {
   createBrowserHttpHostAdapter,
   type BrowserConfiguredHttpHostAdapterOptions,
@@ -195,17 +195,16 @@ export async function mountStudioHosted(
     if (services.media !== undefined) {
       authoringControlRegistry = authoringControlRegistry.withMediaServices(services.media);
     }
-    element.authoringControlRegistry = authoringControlRegistry.forAdmittedExtensionControls(
-      admitted.fieldAdapters
-        .filter(
-          (entry) =>
-            // A declaration without a capability stays inspectable only (ADR 0021).
-            entry.requiredCapability !== undefined &&
-            configuration.session.hostCapabilities.capabilities.some(
-              (capability) => capability.id === entry.requiredCapability,
-            ),
-        )
-        .map((entry) => entry.control),
+    element.authoringControlRegistry = hostedFieldControls(
+      authoringControlRegistry,
+      admitted.fieldAdapters.filter(
+        (entry) =>
+          // A declaration without a capability stays inspectable only (ADR 0021).
+          entry.requiredCapability !== undefined &&
+          configuration.session.hostCapabilities.capabilities.some(
+            (capability) => capability.id === entry.requiredCapability,
+          ),
+      ),
     );
     const session = structuredClone(configuration.session);
     if (!session.preview.enabled && session.preview.initialViewport === undefined) {
