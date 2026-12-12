@@ -17,7 +17,7 @@ release history.
 | Programme phase                   | Contextual authoring is implemented across the browser runtime, reference PHP host and a downstream App Content integration. Qualification still needs extension lifecycle coverage, live preview staging, the integrated acceptance journey and independent evidence.                                                                                                                                                  |
 | Gate A                            | Not assessed; the implemented draft contract corpus has no accepted Gate A evidence bundle                                                                                                                                                                                                                                                                                                                              |
 | Gate B                            | Blocked on formal Gate A plus the remaining host, accessibility, performance, recovery, release-material, evidence, and independent-review qualification                                                                                                                                                                                                                                                                |
-| Published Studio packages         | All eight npm `beta` tags resolve to `0.1.0-beta.11`. The [coordinated release tag](https://github.com/kumwe/studio/releases/tag/studio-v0.1.0-beta.11) points to `6b1068000ee21044db2136c51a24aec2f8506506`. Later source changes still need a coordinated publication and downstream pin.                                                                                                                             |
+| Published Studio packages         | The [beta.13 release](https://github.com/kumwe/studio/releases/tag/studio-v0.1.0-beta.13) published all eight npm packages from `3cdcce41a30c607d91615054c4a1f385a411699c`. Check the [beta workflow](https://github.com/kumwe/studio/actions/workflows/version-packages.yml) for publication of subsequent generated versions.                                                                                         |
 | Declared conformance profiles     | The current [release record](../../studio-release.json) carries no profile claims. The complete fixed Version 2 set requires all product requirements and profile assertion sets to be repository-executable before a new RC is prepared.                                                                                                                                                                               |
 | Version 2 qualification target    | One fixed nine-profile RC/stable surface plus the integrated contextual journey in `STUDIO-PROD-015`. Official RC publication remains blocked until the target authoring profile is executable and all required evidence is reproduced and accepted                                                                                                                                                                     |
 | Version 3 targets                 | `engine-dart`, `renderer-flutter`, and `authoring-flutter`; their Dart/Flutter work does not block Version 2                                                                                                                                                                                                                                                                                                            |
@@ -30,16 +30,16 @@ release history.
 | Candidate package coordinate      | None. The beta family is a development release. The next eligible candidate for this semantic base is `0.1.0-rc.2`, subject to the complete implementation and profile guards in CONTRIBUTING.md.                                                                                                                                                                                                                       |
 
 The [`0.1.0-beta.12` publication run](https://github.com/kumwe/studio/actions/runs/48962838888/job/150595773536)
-passed candidate qualification and stopped at npm authentication before any package was uploaded. All eight
-packages remain on `0.1.0-beta.11` on npm.
+passed candidate qualification and stopped at npm authentication before any package was uploaded.
 
-The [generated `0.1.0-beta.13` family](https://github.com/kumwe/studio/pull/90) supersedes the unpublished
+The [published `0.1.0-beta.13` family](https://github.com/kumwe/studio/actions/runs/48978776472) supersedes the unpublished
 `0.1.0-beta.12` source version. Hosts upgrading from `0.1.0-beta.11` need both sets of changes. The
 [canvas and export changes](https://github.com/kumwe/studio/pull/88) cover host fields, insertion focus
 and pattern round trips. The [editor changes](https://github.com/kumwe/studio/pull/89) keep controls
 reachable on small screens and enforce field adapter permissions without populating untouched strings.
-Keep downstream pins at the published family until all eight packages, the matching browser archive and
-its checksum are available and verified.
+The [beta.14 version PR](https://github.com/kumwe/studio/pull/94) records the changed browser and
+rich-text modules built with Vite 8.4.2. Before adopting that family, verify the eight published packages,
+the browser archive and its detached checksum. Refresh the host asset digests together.
 
 Delivered, repository-verified increments are recorded in [`CHANGELOG.md`](../../CHANGELOG.md) and in the
 implementation board below. A changelog entry means the behaviour exists and passes the check lane on a
@@ -161,12 +161,11 @@ contextual launch, separate-but-coordinated Model/Blueprint/Entry state, exact h
 presentation continuity, trusted contributions, PHP host authority, zero production Node.js/npm, and one
 executable end-to-end journey.
 
-The [App Content integration baseline](https://github.com/kumwe/app/blob/b415c33b1e046ffac02a796179f12c38b49913f1/docs/studio-composition-authoring.md)
-documents its Producer-backed operations, transaction and deployment boundaries, and outstanding work
-on Studio `0.1.0-beta.9`. The coordinated Studio `0.1.0-beta.11` release adds target-extended layouts.
-[Producer `v0.7.0`](https://github.com/kumwe/producer/blob/f22ddbf52f5566cdf792add9f02edeb793651e32/README.md)
-pins that published release. Local field projection, mobile footer clearance and the Entry control
-admission fixes are subsequent Studio source changes.
+The [App beta.8 Content integration](https://github.com/kumwe/app/blob/e649909557bfd975fdb558dc5687b64719a5ba90/docs/studio-composition-authoring.md)
+uses Studio `0.1.0-beta.11` with Producer `0.7.0` for target-extended layouts.
+[Producer `0.8.0`](https://github.com/kumwe/producer/blob/2e4aabd6d431cad0403bb644b78c637de6987bab/README.md)
+pins Studio `0.1.0-beta.13` for local field projection, mobile controls and Entry adapter permissions.
+[App #171](https://github.com/kumwe/app/pull/171) covers the corresponding signed control and save journey.
 
 The [hosted runtime tests](../../packages/studio-lit/test/hosted-runtime.test.ts) cover slot admission,
 insert and move commands, and an Entry-bound host field on the same canvas. The
