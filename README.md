@@ -4,6 +4,14 @@
 [![Build][build-badge]][build]
 [![License][license-badge]][license]
 
+**[Try Studio in your browser](https://studio.kumwe.net/)** ·
+[Author walkthrough](https://studio.kumwe.net/guides/try/) ·
+[Integration guide](https://studio.kumwe.net/guides/integrate/)
+
+Open a sample, change a value in **Content** and move a block in **Blueprint**. The playground uses
+the released editor and keeps your draft in this tab. Use **Project files** to download project JSON before
+leaving to keep your changes. You can [reopen the project locally](docs/integration/standalone-local.md).
+
 Kumwe Studio is a portable, schema-aware visual composition platform for building reusable blueprints and populating structured content without requiring authors to hand-code a page. Safe HTML import is normalized into Studio's bounded structural markup, styling is expressed through semantic presentation intent or a separately governed scoped-style boundary, and authored JavaScript or template code is never persisted.
 
 Studio brings content models, visual layout, responsive behaviour, theme capabilities, media, extensions, and

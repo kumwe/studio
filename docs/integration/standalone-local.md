@@ -1,5 +1,24 @@
 # Standalone local Studio
 
+## Try a working page
+
+Open [studio.kumwe.net](https://studio.kumwe.net/) without installing a package or signing in.
+The [playground](https://github.com/kumwe/studio-playground) loads a sample project into a local
+Studio mount. An unconfigured mount in your own application starts blank.
+
+1. In **Content**, edit a sample field and press Tab. In **Blueprint**, check the bound text.
+2. Select a block in **Outline**. Use Alt+Up Arrow or Alt+Down Arrow to change its position among
+   its siblings, then try **Undo**.
+3. Under **Project files**, choose **Download project JSON**. Reload and use **Import project JSON** to reopen
+   your file in the same release.
+
+The playground's [PHP preview](https://studio.kumwe.net/guides/runtime/) runs Producer in the
+browser. It uses local draft data, has no access to a host's private records and cannot publish.
+For an application integration, see the [host guide](generic-host.md). For automation, read the
+[release metadata](https://studio.kumwe.net/release.json) and [guide index](https://studio.kumwe.net/guides.json).
+
+## Mount a local editor
+
 Standalone local mode mounts the same contextual Model/Blueprint/Entry page builder without creating a
 `HostAdapter`, calling a route, or inventing a server identity. It is a browser-session workspace for trying the
 built-in block catalog and patterns. It is not an authenticated content session and cannot save, publish, upload,
