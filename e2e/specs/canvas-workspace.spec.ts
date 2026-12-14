@@ -242,3 +242,45 @@ test('applying a pattern with the keyboard returns focus to the small-screen can
       .getByRole('heading', { name: 'Build something meaningful' }),
   ).toBeVisible();
 });
+
+test('visual library filters, starters and selected block actions work without dragging', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const studio = await openPublicStudio(page);
+  const library = studio.getByRole('complementary', { name: 'Block palette' });
+  const search = library.getByLabel('Search blocks and patterns');
+  const canvas = studio.locator('.local-canvas-host');
+  const inspector = studio.getByRole('complementary', { name: 'Inspector' });
+  await expect(library.locator('.block-symbol[aria-hidden="true"]')).toHaveCount(58);
+  await expect(library.locator('.palette-block').first()).toHaveAccessibleName('Heading');
+  await library.getByRole('button', { name: 'Media', exact: true }).click();
+  await search.fill('photo');
+  await expect(library.locator('.palette button')).toHaveAccessibleName('Image');
+  await search.fill('button');
+  await expect(library.getByRole('status')).toContainText('No matches');
+  await library.getByRole('button', { name: 'Show all' }).press('Enter');
+  await expect(search).toBeFocused();
+  await search.fill('button');
+  await expect(library.locator('.palette button')).toHaveAccessibleName('Call To Action');
+  await search.clear();
+  await library.getByRole('button', { name: 'Patterns', exact: true }).click();
+  await expect(library.locator('.palette button')).toHaveCount(10);
+  await studio.getByRole('button', { name: 'Start with Hero' }).press('Enter');
+  await expect(canvas.getByRole('heading', { name: 'Build something meaningful' })).toBeVisible();
+  await studio.locator('.preview-canvas-region[data-node-id^="hero-title-"]').click();
+  await expect(inspector.locator('details.inspector-sizing')).not.toHaveAttribute('open');
+  await inspector.getByRole('button', { name: 'Add after', exact: true }).press('Enter');
+  await expect(search).toBeFocused();
+  await library.getByRole('button', { name: 'Heading', exact: true }).press('Enter');
+  await studio.getByRole('button', { name: 'Edit Heading', exact: true }).click();
+  const title = inspector.locator('[data-scalar-key="port:text"] input');
+  await expect(title).toBeFocused();
+  await title.fill('Welcome to Windhoek');
+  const newHeading = canvas.getByRole('heading', { name: 'Welcome to Windhoek' });
+  await expect(newHeading).toHaveCount(1);
+  await inspector.getByRole('button', { name: 'Duplicate', exact: true }).click();
+  await expect(newHeading).toHaveCount(2);
+  await studio.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(newHeading).toHaveCount(1);
+});

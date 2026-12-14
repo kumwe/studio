@@ -239,6 +239,38 @@ describe('Studio strict-CSP rich-text surface', () => {
     holder.remove();
   });
 
+  it('explains compact controls and focuses the editable text after a structural edit', async () => {
+    const holder = document.createElement('div');
+    document.body.append(holder);
+    const editor = await new StudioRichTextEditorFactory(
+      new StudioStrictCspRichTextSurfaceAdapter(),
+    ).create({ holder, value: INITIAL });
+
+    for (const button of holder.querySelectorAll('button')) {
+      expect(button.title).toBe(button.getAttribute('aria-label'));
+      expect(button.title.length).toBeGreaterThan((button.textContent ?? '').length);
+    }
+    expect(holder.querySelector('[aria-label="Bold selected text"]')?.textContent).toBe('B');
+    editor.focus();
+    expect(document.activeElement).toBe(holder.querySelector('[aria-label="Paragraph"]'));
+
+    const type = holder.querySelector<HTMLSelectElement>('[aria-label="Rich text block type"]');
+    if (type === null) throw new Error('Missing block type selector.');
+    type.value = 'paragraph';
+    holder.querySelector<HTMLButtonElement>('[aria-label="Add rich text block"]')?.click();
+    expect(document.activeElement).toBe(
+      holder.querySelector('[data-studio-rich-text-index="1"] [aria-label="Paragraph"]'),
+    );
+    holder.querySelector<HTMLButtonElement>('[aria-label="Move block down"]')?.click();
+    expect(document.activeElement).toBe(
+      holder.querySelector('[data-studio-rich-text-index="1"] [aria-label="Paragraph"]'),
+    );
+    holder.querySelector<HTMLButtonElement>('[aria-label="Remove block"]')?.click();
+    expect(document.activeElement).toBe(holder.querySelector('[aria-label="Paragraph"]'));
+    editor.destroy();
+    holder.remove();
+  });
+
   it('keeps host-resolved content inspectable and immutable', async () => {
     const holder = document.createElement('div');
     document.body.append(holder);

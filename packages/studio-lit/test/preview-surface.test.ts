@@ -1226,7 +1226,7 @@ describe('shell preview surface', () => {
 });
 
 describe('palette-to-canvas insertion', () => {
-  async function mountDropScenario(): Promise<{
+  async function mountDropScenario(maximum = 20): Promise<{
     button: HTMLButtonElement;
     commandTypes: string[];
     element: KumweStudioElement;
@@ -1244,7 +1244,7 @@ describe('palette-to-canvas insertion', () => {
               accepts: { types: ['studio.core/text'] },
               id: 'content',
               label: { defaultMessage: 'Content', key: 'studio.test/content' },
-              maximum: 20,
+              maximum,
               minimum: 0,
               ordered: true,
             },
@@ -1339,6 +1339,56 @@ describe('palette-to-canvas insertion', () => {
     await settle(element);
     expect(element.document?.roots).toHaveLength(2);
     expect(element.document?.roots[1]?.slots.content?.map((child) => child.id)).toEqual(['text-2']);
+    element.remove();
+  });
+
+  it('requires room for every pattern root and cancels a carry if the catalog changes', async () => {
+    const { element, commandTypes } = await mountDropScenario(2);
+    element.patterns = [
+      {
+        blockDependencies: [],
+        contractVersion: STUDIO_CONTRACT_VERSION,
+        id: 'studio.test/pair',
+        kind: 'pattern',
+        label: { defaultMessage: 'Pair', key: 'studio.test/pair' },
+        owner: { id: 'studio.test/suite', version: '1.0.0' },
+        revision: 'pair-r1',
+        roots: [node('one'), node('two')],
+        version: '1.0.0',
+      },
+    ];
+    await settle(element);
+    const pair = element.shadowRoot?.querySelector<HTMLButtonElement>('.pattern-apply');
+    if (pair == null) throw new Error('Missing the pattern card.');
+    const status = (): string =>
+      element.shadowRoot?.querySelector('.preview-canvas-status')?.textContent ?? '';
+
+    pair.dispatchEvent(pointerEvent('pointerdown', 71, 5, 5));
+    // Section A would accept one text node but has no room for a pair.
+    pair.dispatchEvent(pointerEvent('pointermove', 71, 70, 20));
+    await element.updateComplete;
+    expect(status()).toContain('document roots');
+    pair.dispatchEvent(pointerEvent('pointermove', 71, 150, 250));
+    await element.updateComplete;
+    expect(status()).toContain('section-b');
+    element.patterns = element.patterns.map((pattern) => ({ ...pattern, revision: 'pair-r2' }));
+    await settle(element);
+    expect(element.shadowRoot?.querySelector('.preview-canvas-drop-indicator')).toBeNull();
+    pair.dispatchEvent(pointerEvent('pointerup', 71, 150, 250));
+    pair.click();
+    await settle(element);
+    expect(commandTypes).toEqual([]);
+
+    pair.dispatchEvent(pointerEvent('pointerdown', 72, 5, 5));
+    pair.dispatchEvent(pointerEvent('pointermove', 72, 150, 250));
+    pair.dispatchEvent(pointerEvent('pointerup', 72, 150, 250));
+    pair.click();
+    await settle(element);
+    expect(commandTypes).toEqual(['studio.command/apply-pattern']);
+    expect(element.document?.roots[1]?.slots.content?.map((child) => child.id)).toEqual([
+      'one-pattern-1',
+      'two-pattern-1',
+    ]);
     element.remove();
   });
 

@@ -40,6 +40,19 @@ Importing the package has no registration or mounting side effect. Normal integr
 the explicit `autoMountStudio()` scan described below. Direct custom-element registration and coordinator
 wiring remain advanced composition APIs for applications that already own a live Studio session.
 
+## Building a page
+
+Choose a starter on an empty page or use **Add to page**. The searchable library shows illustrations
+for built-in blocks, column layouts and patterns. A search for “button” also finds Call To Action.
+On a wide screen, drag a card onto the highlighted position. For a precise placement without dragging,
+select a block, choose **Add before** or **Add after**, then activate a card. On small screens use
+**Blocks** to browse and **Inspector** to edit a selection.
+
+Select text on the page to reveal its controls. Double-click a block or press Enter on the focused
+canvas to focus the editor. The inspector also offers move, duplicate and delete controls. Each
+pattern and each column layout takes one undo step. Hosts with their own translations can supply
+the new catalog 1.12.0 messages. English defaults cover missing keys. Projects require no migration.
+
 ## One browser deployment path
 
 Every normal browser integration starts with the same public API:

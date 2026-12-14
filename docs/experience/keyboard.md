@@ -95,9 +95,10 @@ path releases capture, announces cancellation and dispatches no command. Read-on
 sessions expose no move target. The structural chip canvas retains its tested same-collection drag only as
 the degraded fallback when no bound preview is available.
 
-A block-palette entry can also be carried onto the measured canvas. A press stays an ordinary click; four
+A block, pattern or column layout can be carried onto the measured canvas. A press stays an ordinary click; four
 CSS pixels of movement begin the carry, the same drop indicator and textual status name the destination,
-and the drop dispatches `insert-node` at the geometry-ranked position among the destinations the palette
+and the drop dispatches `insert-node`, `apply-pattern` or one columns `batch` at a compatible position.
+The shell ranks only destinations the palette
 click, command palette, and outline already admit (document roots outside hybrid composition, plus every
 slot whose accepted types, hybrid bounds, and cardinality allow the block). `Escape` and `pointercancel`
 change nothing and the compatibility click that follows a carry inserts nothing. The non-drag paths to the

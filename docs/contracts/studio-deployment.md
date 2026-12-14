@@ -150,9 +150,9 @@ followed by a second insertion: the shell completes that insertion as it does it
 listener added is selected and the insertion is announced once by name. On wide layouts the new row
 takes focus. On narrow layouts inserting a block, columns or a pattern returns to the canvas sheet
 and focuses its stage, the selected structural button or the active sheet switch, in that order. An adapter that calls `preventDefault()` owns that feedback for its asynchronous
-insertion. Carrying a palette entry onto the measured canvas dispatches the same `insert-node` command at a
-geometry-ranked destination drawn only from the semantically valid set; it does not dispatch
-`studio-insert-request`, and a cancelled carry dispatches nothing. These browser APIs do not change the
+insertion. A measured drop dispatches `insert-node` for a block, `batch` for a column layout or `apply-pattern`
+for a pattern. The destination MUST admit the entire insertion. A drop does not dispatch
+`studio-insert-request`. Cancelling the gesture MUST leave the document unchanged. These browser APIs do not change the
 portable wire or host authority.
 
 Standalone keeps work in browser memory. It MUST expose two explicit, non-equivalent interchange operations:

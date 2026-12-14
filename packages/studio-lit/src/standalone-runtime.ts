@@ -14,6 +14,7 @@ import {
   isAuthoringSessionSnapshot,
   isCoreProductionBlockType,
   parseJsonRejectingDuplicateMembers,
+  projectBlueprintFieldBindings,
   validateBlueprint,
 } from '@kumwe/studio-core';
 import {
@@ -420,6 +421,22 @@ export class KumweStudioStandaloneElement extends LitElement {
   /** Replace the current in-memory project after complete canonical validation. */
   public importProjectJson(input: unknown): void {
     const project = parseStudioStandaloneProject(input);
+    // The shell projects the current bindings again. Keeping its previous
+    // warnings as imported session findings would duplicate them on each
+    // reopen and leave a stale warning after the author fills a field.
+    if (project.state.diagnostics.length > 0) {
+      const projection = projectBlueprintFieldBindings(
+        project.state.blueprint,
+        project.state.model,
+        this.#definitions,
+      );
+      const key = (entry: (typeof project.state.diagnostics)[number]): string =>
+        canonicalStringify(entry as unknown as JsonValue);
+      const derived = new Set(projection.diagnostics.map(key));
+      project.state.diagnostics = project.state.diagnostics.filter(
+        (entry) => !derived.has(key(entry)),
+      );
+    }
     this.#project = project;
     this.#configuration = standaloneConfiguration(project, this.#definitions, this.#locale);
     if (!project.capabilities.saveOutcomes.includes(this.saveOutcome)) {

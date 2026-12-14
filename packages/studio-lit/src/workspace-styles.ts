@@ -12,14 +12,14 @@ export const canvasWorkspaceStyles: CSSResult = css`
     --studio-panel-width: clamp(18rem, 24vw, 22rem);
   }
 
-  /* One structure column (outline, library disclosure, inspector) beside a
-     page column that main.canvas spans. The middle row holds the library and
-     collapses to nothing while the disclosure is closed. */
+  /* The library shares the first column with the outline. The inspector
+     takes over that same space while the page remains mounted. */
   .workspace {
     background: #eef1f6;
+    position: relative;
     block-size: var(--studio-workspace-height, clamp(32rem, 74vh, 62rem));
     grid-template-columns: var(--studio-panel-width) minmax(0, 1fr);
-    grid-template-rows: minmax(8rem, 1fr) 0 minmax(10rem, 1fr) auto auto;
+    grid-template-rows: 0 minmax(8rem, 1fr) minmax(10rem, 1fr) auto auto;
     min-block-size: 28rem;
     overflow: hidden;
   }
@@ -38,14 +38,15 @@ export const canvasWorkspaceStyles: CSSResult = css`
   .library {
     border-block: 1px solid var(--studio-border);
     grid-column: 1;
-    grid-row: 2;
+    grid-row: 1;
     overflow: auto;
     scrollbar-gutter: stable;
+    padding-block-start: 0;
   }
 
   .outline {
     grid-column: 1;
-    grid-row: 1;
+    grid-row: 2;
     overflow: auto;
     scrollbar-gutter: stable;
   }
@@ -93,15 +94,79 @@ export const canvasWorkspaceStyles: CSSResult = css`
     z-index: 3;
   }
 
-  .palette-block {
-    touch-action: none;
+  .carry-label {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    fill: #253b83;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  .carry-label text {
+    fill: white;
+  }
+  .outline-keys {
+    font-size: 0.75rem;
+    color: var(--studio-muted);
+    margin-block: 0.375rem;
+  }
+  summary {
+    min-block-size: 1.5rem;
+    line-height: 1.5rem;
+    cursor: pointer;
+  }
+
+  .library-tools {
+    position: sticky;
+    inset-block-start: 0;
+    padding-block: 0.75rem 0.5rem;
+    background: var(--studio-panel);
+    z-index: 1;
+  }
+
+  .library-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+
+  .library-filters button {
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.3rem 0.375rem;
+    min-block-size: 1.9rem;
+    border-color: transparent;
+    flex: 1 0 auto;
+    text-align: center;
+  }
+
+  .library-filters button[aria-pressed='true'] {
+    color: var(--studio-primary);
+    background: color-mix(in srgb, var(--studio-primary), transparent 91%);
+    box-shadow: none;
+  }
+
+  .library-guide {
+    margin: 0 0 0.625rem;
+    font-size: 0.75rem;
+  }
+
+  .palette button:not(:disabled),
+  .preview-canvas-overlay[data-interactive='true'] .preview-canvas-region {
+    cursor: grab;
+  }
+
+  .palette button:active:not(:disabled),
+  .preview-canvas-overlay[data-interactive='true'] .preview-canvas-region:active {
+    cursor: grabbing;
   }
 
   .library-search {
     display: grid;
     font-size: 0.8125rem;
     gap: 0.375rem;
-    margin-block-end: 0.75rem;
+    margin-block-end: 0.5rem;
   }
 
   .library-search input {
@@ -125,12 +190,17 @@ export const canvasWorkspaceStyles: CSSResult = css`
     display: flex;
     flex-direction: column;
     font-size: 0.8125rem;
-    gap: 0.45rem;
+    scroll-margin-block-start: 7rem;
+    user-select: none;
+    gap: 0.25rem;
     inline-size: 100%;
     justify-content: center;
     min-block-size: 4.5rem;
     overflow-wrap: break-word;
-    padding: 0.625rem 0.375rem;
+    padding: 0.5rem 0.375rem;
+    border-radius: 0.6rem;
+    background: var(--studio-panel);
+    font-weight: 550;
     text-align: center;
   }
 
@@ -140,15 +210,18 @@ export const canvasWorkspaceStyles: CSSResult = css`
   }
 
   .block-symbol {
-    align-items: center;
-    border: 1px solid currentColor;
-    border-radius: 0.2rem;
-    display: inline-flex;
-    font-size: 1rem;
-    font-weight: 600;
-    inline-size: 1.6rem;
-    justify-content: center;
-    line-height: 1.5;
+    inline-size: 100%;
+    block-size: 2.625rem;
+    pointer-events: none;
+    display: block;
+  }
+  .pattern-palette .block-symbol {
+    block-size: 4.25rem;
+  }
+  .palette button:hover:not(:disabled),
+  .canvas-starters button:hover:not(:disabled) {
+    border-color: var(--studio-primary);
+    box-shadow: 0 2px 5px #2437691a;
   }
 
   .pattern-heading {
@@ -159,11 +232,160 @@ export const canvasWorkspaceStyles: CSSResult = css`
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .pattern-palette button {
-    align-items: flex-start;
+  .studio-rich-text-strict-toolbar,
+  .studio-rich-text-strict-block-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-block-end: 0.375rem;
+    font-size: 0.8125rem;
+  }
+
+  .studio-rich-text-strict-block-controls {
+    justify-content: end;
+    border-block-start: 1px solid var(--studio-border);
+    margin-block-start: 0.5rem;
+    padding-block-start: 0.375rem;
+  }
+
+  .studio-rich-text-strict-surface :is([role='toolbar'] button, [role='toolbar'] select) {
+    min-inline-size: 2rem;
+    min-block-size: 2rem;
+    padding: 0.25rem 0.375rem;
+    font-size: inherit;
+    text-align: center;
+    max-inline-size: 100%;
+  }
+
+  .studio-rich-text-strict-toolbar select:first-child {
+    flex: 1 1 calc(100% - 4rem);
+  }
+
+  .studio-rich-text-strict-toolbar [data-format='bold'] {
+    font-weight: 800;
+  }
+  .studio-rich-text-strict-toolbar [data-format='italic'] {
+    font-style: italic;
+  }
+  .studio-rich-text-strict-toolbar [data-format='strike'] {
+    text-decoration: line-through;
+  }
+
+  .studio-rich-text-strict-blocks .studio-rich-text-field[contenteditable='true'] {
+    padding: 0.625rem;
+    border: 1px solid var(--studio-border);
+    border-radius: 0.375rem;
     min-block-size: 2.5rem;
-    padding-inline: 0.625rem;
-    text-align: start;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  .selection-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.375rem;
+    margin-block: 1rem;
+  }
+  .selection-actions button,
+  .page-actions button {
+    font-size: 0.8125rem;
+    padding: 0.375rem 0.5rem;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .selection-actions .outline-delete {
+    color: #ad233b;
+  }
+  .selection-actions button:hover:not(:disabled),
+  .canvas-edit-block:hover {
+    border-color: var(--studio-primary);
+  }
+  .selection-actions .outline-move-up::before {
+    content: '↑ ' / '';
+  }
+  .selection-actions .outline-move-down::before {
+    content: '↓ ' / '';
+  }
+  .inspector-sizing,
+  .inspector-advanced {
+    font-size: 0.8125rem;
+    border-block-start: 1px solid var(--studio-border);
+    padding-block-start: 0.75rem;
+  }
+  .inspector-sizing summary {
+    font-weight: 600;
+  }
+  .inspector-sizing .inspector-layout > h3 {
+    display: none;
+  }
+  .inspector input:not([type='checkbox'], [type='radio'], [type='file']),
+  .inspector select,
+  .inspector textarea {
+    padding: 0.5rem;
+    border: 1px solid var(--studio-border);
+    border-radius: 0.375rem;
+    font: inherit;
+    color: inherit;
+  }
+
+  .local-canvas-region .preview-status,
+  .page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .page-actions .canvas-add-end,
+  .canvas-add-zone .canvas-add-page {
+    border-color: transparent;
+    background: var(--studio-primary);
+    color: white;
+    font-weight: 600;
+  }
+  .local-canvas-region .preview-stage:has(.canvas-add-zone) {
+    background: var(--studio-panel);
+    display: grid;
+    align-content: start;
+  }
+  .local-canvas-region .preview-stage:has(.canvas-add-zone) .local-canvas-host {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+  .local-canvas-region .canvas-add-zone {
+    grid-area: 1 / 1;
+    z-index: 2;
+    align-self: center;
+    pointer-events: none;
+    border-width: 1px;
+    padding: 1.25rem 0.75rem;
+    font-size: 0.875rem;
+  }
+  .canvas-add-zone button {
+    pointer-events: auto;
+  }
+  .canvas-add-zone h2 {
+    font-size: 1.125rem;
+    text-transform: none;
+    letter-spacing: normal;
+  }
+  .canvas-starters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    gap: 0.75rem;
+    max-inline-size: 36rem;
+    margin-inline: auto;
+  }
+  .canvas-starters button {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    font-size: 0.8125rem;
+    gap: 0.375rem;
+  }
+  .canvas-starters .block-symbol {
+    block-size: 3.5rem;
   }
 
   .canvas-toolbar {
@@ -368,6 +590,12 @@ export const canvasWorkspaceStyles: CSSResult = css`
   /* The closed disclosure hides the palette only at wide widths; the narrow
      Blocks sheet always shows it, so the landmark survives every sheet path. */
   @container studio-workspace (width >= 56rem) {
+    .library-tap[data-measured='true'] {
+      display: none;
+    }
+    .palette button {
+      touch-action: none;
+    }
     .workspace[data-library='closed'] > .library {
       display: none;
     }
@@ -383,11 +611,11 @@ export const canvasWorkspaceStyles: CSSResult = css`
     }
 
     .workspace[data-panel-view='structure'] {
-      grid-template-rows: minmax(8rem, 1fr) 0 0 auto auto;
+      grid-template-rows: 0 minmax(8rem, 1fr) 0 auto auto;
     }
 
     .workspace[data-panel-view='structure'][data-library='open'] {
-      grid-template-rows: minmax(8rem, 0.9fr) minmax(8rem, 1.1fr) 0 auto auto;
+      grid-template-rows: minmax(12rem, 1fr) clamp(8rem, 29%, 16rem) 0 auto auto;
     }
 
     .workspace[data-panel-view='details'],
@@ -397,6 +625,13 @@ export const canvasWorkspaceStyles: CSSResult = css`
   }
 
   @container studio-workspace (width < 56rem) {
+    .library-drag,
+    .page-guide {
+      display: none;
+    }
+    .palette button:not(:disabled) {
+      cursor: pointer;
+    }
     .workspace,
     .workspace[data-library='open'] {
       grid-template-columns: minmax(0, 1fr);
