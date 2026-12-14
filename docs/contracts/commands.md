@@ -82,20 +82,20 @@ Other namespaced commands are accepted by the generic envelope only when the act
 The reference Blueprint shell exposes every canonical command applicable to Blueprint composition. A
 surface is an intent projection only; every row still passes through the same headless session and reducer.
 
-| Command                             | Reference shell path                                                                           |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `insert-node`                       | Block palette click, measured canvas drop from the palette, and command palette                |
-| `remove-node`                       | Outline action, Delete key and command palette                                                 |
-| `restore-node`                      | Restore-last-deleted command-palette action backed by a journal bounded to `maxHistoryEntries` |
-| `move-node`                         | Measured canvas reparent, outline destination selector and command-palette destination         |
-| `duplicate-node`                    | Outline action, Ctrl/Meta+D and command palette                                                |
-| `reorder-children`                  | Measured canvas reorder, Alt+Arrow, outline actions/destination selector and command palette   |
-| `set-property` / `unset-property`   | Inspector base and responsive controls                                                         |
-| `reset-inherited-property`          | Inspector responsive-property reset action                                                     |
-| `set-size-role` / `unset-size-role` | Inspector Layout controls                                                                      |
-| `set-binding` / `remove-binding`    | Inspector binding controls                                                                     |
-| `apply-pattern`                     | Host-supplied validated pattern palette and command palette                                    |
-| `batch`                             | Theme recipe selector                                                                          |
+| Command                             | Reference shell path                                                                                       |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `insert-node`                       | Block palette click, measured canvas drop from the palette, and command palette                            |
+| `remove-node`                       | Inspector and outline actions, Delete key and command palette                                              |
+| `restore-node`                      | Restore-last-deleted command-palette action backed by a journal bounded to `maxHistoryEntries`             |
+| `move-node`                         | Measured canvas reparent, outline destination selector and command-palette destination                     |
+| `duplicate-node`                    | Inspector and outline actions, Ctrl/Meta+D and command palette                                             |
+| `reorder-children`                  | Measured canvas reorder, Alt+Arrow, inspector and outline actions/destination selector and command palette |
+| `set-property` / `unset-property`   | Inspector base and responsive controls                                                                     |
+| `reset-inherited-property`          | Inspector responsive-property reset action                                                                 |
+| `set-size-role` / `unset-size-role` | Inspector Layout controls                                                                                  |
+| `set-binding` / `remove-binding`    | Inspector binding controls                                                                                 |
+| `apply-pattern`                     | Validated pattern card, measured drop and command palette                                                  |
+| `batch`                             | Theme recipe selector, column layout card and measured column layout drop                                  |
 
 The host supplies only active, schema-validated `PatternDocument` contributions. Before dispatch, the shell
 requires exact active block definitions for the complete fragment, allocates a deterministic collision-free

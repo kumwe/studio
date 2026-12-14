@@ -314,6 +314,12 @@ describe('inspector property editing', () => {
     // The details header's Back control precedes every editing control.
     expect(controls).toEqual([
       'panel-back',
+      'outline-move-up',
+      'outline-move-down',
+      'outline-duplicate',
+      'outline-delete',
+      'selection-add-before',
+      'selection-add-after',
       'layout-role-input',
       'layout-role-unset',
       'layout-role-input',

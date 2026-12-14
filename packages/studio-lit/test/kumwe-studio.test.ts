@@ -769,9 +769,9 @@ describe('kumwe-studio element', () => {
     const inspector = indexOf('aside.inspector');
     const canvas = indexOf('main.canvas');
 
-    expect(outline).toBeGreaterThanOrEqual(0);
-    expect(outline).toBeLessThan(library);
-    expect(library).toBeLessThan(inspector);
+    expect(library).toBeGreaterThanOrEqual(0);
+    expect(library).toBeLessThan(outline);
+    expect(outline).toBeLessThan(inspector);
     expect(inspector).toBeLessThan(canvas);
     element.remove();
   });
@@ -1549,7 +1549,7 @@ describe('explicit insertion', () => {
     expect(canvas?.getAttribute('data-empty')).toBe('true');
     const zone = element.shadowRoot?.querySelector('main.canvas div.canvas-add-zone');
     expect(zone?.querySelector('p')?.textContent?.trim()).toBe(
-      'Choose a block to begin composing.',
+      'Or choose a block to start from scratch.',
     );
     const add = zone?.querySelector<HTMLButtonElement>(':scope > button.canvas-add-page');
     if (add === null || add === undefined) throw new Error('Missing the empty-page control');

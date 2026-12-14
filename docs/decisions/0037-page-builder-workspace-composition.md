@@ -154,3 +154,16 @@ once. Insertions, including patterns, focus the new row in a wide layout. A narr
 Outline when it returns to the canvas sheet, so focus moves to the visible stage or the selected
 structural button. The active sheet switch remains a fallback when the preview is closed. A host that ignores them keeps end-of-slot placement and, for a column
 card, inserts the single columns block. The shell-side half of Decision 6 is S6.
+
+### Visual library and selection actions
+
+For `STUDIO-PROD-002`, `003`, `009`, `010` and `013`, the editable local page also opens the
+library when it has content. A short list of frequently used blocks leads the full catalog. Filters
+and illustrations are presentation choices local to a mount. Each card remains a named button.
+Illustrations use fixed shell geometry, with a neutral symbol for unrecognized identifiers. The
+shell does not execute a contribution or load its media to illustrate a card.
+
+The same measured insertion gesture can carry a pattern or a column layout. Each still has a single
+canonical command and undo step. Selection actions reuse the inspector, outline commands and explicit
+destinations. The shell keeps raw sizing identifiers behind a disclosure when a theme provides no
+choices. No new persisted state, schema, permissions, or host operations are required.

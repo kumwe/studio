@@ -11,6 +11,7 @@ import {
 import {
   BlockRegistry,
   CORE_LAYOUT_BLOCK_TYPES,
+  CORE_PRODUCTION_BLOCK_TYPES as block,
   RECIPE_MARKER_PROPERTY,
   coreProductionInitialProperties,
   createCoreProductionBlockDefinitions,
@@ -89,6 +90,7 @@ import {
   renderScalarControl,
   type StudioEntryValueAdapter,
 } from './scalar-controls.js';
+import { renderBlockPreview, renderColumnsPreview, renderPatternPreview } from './block-preview.js';
 import { canvasWorkspaceStyles } from './workspace-styles.js';
 import { messageText, type StudioMessageKey, type StudioMessageOverrides } from './messages.js';
 import {
@@ -252,17 +254,50 @@ interface PreviewCanvasDragState {
   target?: CanvasDropTarget;
 }
 
-/**
- * A palette block being carried onto the measured canvas. The gesture is an
- * enhancement over palette clicks and the outline destination selector: it
- * ranks the same insert-node destinations by geometry and dispatches the same
- * canonical command, so a drop never creates an otherwise invalid placement.
- */
+const libraryFilters = {
+  all: 'studio.shell/library-all',
+  layout: 'studio.shell/library-layout',
+  media: 'studio.shell/library-media',
+  patterns: 'studio.shell/patterns-heading',
+} as const;
+type LibraryFilter = keyof typeof libraryFilters;
+const mediaTypes: readonly string[] = [
+  block.image,
+  block.gallery,
+  block.video,
+  block.audio,
+  block.icon,
+  block.attachment,
+  block.embed,
+  block.drawing,
+];
+const frequentTypes: readonly string[] = [
+  block.heading,
+  block.richText,
+  block.image,
+  block.callToAction,
+  block.section,
+  block.divider,
+];
+const libraryKeywords = new Map<string, StudioMessageKey>([
+  [block.callToAction, 'studio.shell/library-button-keywords'],
+  [block.image, 'studio.shell/library-image-keywords'],
+  [block.richText, 'studio.shell/library-rich-text-keywords'],
+]);
+
+type PaletteItem =
+  | { kind: 'block' }
+  | { kind: 'columns'; count: number }
+  | { kind: 'pattern'; pattern: PatternDocument };
+
+/** A card and its first root definition, carried over one unchanged draft. */
 interface PaletteDragState {
   active: boolean;
   cancelled: boolean;
   capture?: Element;
   definition: BlockDefinition;
+  document: BlueprintDocument;
+  item: PaletteItem;
   label: string;
   originX: number;
   originY: number;
@@ -322,6 +357,7 @@ export class KumweStudioElement extends LitElement {
     hoveredNodeId: { attribute: false, state: true },
     libraryOpen: { attribute: false, state: true },
     libraryQuery: { attribute: false, state: true },
+    libraryFilter: { attribute: false, state: true },
     activePane: { attribute: false, state: true },
     localCanvasContext: { attribute: false },
     localCanvasState: { attribute: false, state: true },
@@ -1052,6 +1088,7 @@ export class KumweStudioElement extends LitElement {
   declare public inspectorMode: 'blueprint' | 'content' | 'model' | undefined;
   declare public entryValues: StudioEntryValueAdapter | undefined;
   declare protected libraryQuery: string;
+  declare protected libraryFilter: LibraryFilter;
   #lastEmittedSelection: NodeId | undefined;
   declare protected activePane: 'canvas' | 'library' | 'outline' | 'inspector';
   /** Explicit local projection. It never enables or substitutes for a host preview. */
@@ -1137,6 +1174,7 @@ export class KumweStudioElement extends LitElement {
   #previewSurface: StudioPreviewSurface | undefined;
   #previewDrag: PreviewCanvasDragState | undefined;
   #paletteDrag: PaletteDragState | undefined;
+  #carryPoint: { x: number; y: number } | undefined;
   /** A completed palette drop must not also run the button's click insertion. */
   #suppressPaletteClick = false;
   readonly #removedNodes: RemovedNodeRecord[] = [];
@@ -1148,6 +1186,7 @@ export class KumweStudioElement extends LitElement {
   public constructor() {
     super();
     this.libraryQuery = '';
+    this.libraryFilter = 'all';
     this.activePane = 'canvas';
     this.libraryOpen = true;
     this.panelView = 'structure';
@@ -1378,6 +1417,16 @@ export class KumweStudioElement extends LitElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    // A host can replace the card holding capture before pointerup reaches it.
+    if (
+      this.#paletteDrag?.cancelled === false &&
+      (changed.has('document') ||
+        changed.has('configuration') ||
+        changed.has('commandSession') ||
+        changed.has('patterns'))
+    ) {
+      this.#cancelDrag();
+    }
     if (changed.has('viewports') || changed.has('theme')) {
       this.#activeViewportId = undefined;
     }
@@ -1550,12 +1599,37 @@ export class KumweStudioElement extends LitElement {
     const diagnostics = [...this.#diagnostics, ...this.#authoringDiagnostics.values()].sort(
       (left, right) => SEVERITY_RANK[left.severity] - SEVERITY_RANK[right.severity],
     );
-    const listed = this.#activeDefinitions().filter((entry) =>
-      this.#matchesLibrary(referenceText(entry.label)),
-    );
-    // The column cards follow the Columns card, or end the list when a
-    // search hides it.
-    const columnsCards = this.#renderColumnsCards();
+    const definitions = this.#activeDefinitions();
+    const patterns = this.#activePatterns();
+    const visiblePatterns =
+      this.libraryFilter === 'patterns' || this.libraryFilter === 'all'
+        ? patterns.filter((entry) => this.#matchesLibrary(referenceText(entry.label)))
+        : [];
+    const listed = definitions.filter((entry) => {
+      if (this.libraryFilter === 'patterns') return false;
+      if (this.libraryFilter === 'layout' && entry.slots.length === 0) return false;
+      if (this.libraryFilter === 'media' && !mediaTypes.includes(entry.type)) return false;
+      const keywords = libraryKeywords.get(entry.type);
+      return (
+        this.#matchesLibrary(referenceText(entry.label)) ||
+        (keywords !== undefined && this.#matchesLibrary(this.#text(keywords)))
+      );
+    });
+    if (this.#usesLocalCanvas()) {
+      const priority = (type: string): number => {
+        const rank = frequentTypes.indexOf(type);
+        return rank < 0 ? frequentTypes.length : rank;
+      };
+      listed.sort((a, b) => priority(a.type) - priority(b.type));
+    }
+    const columnsCards =
+      this.libraryFilter === 'all' || this.libraryFilter === 'layout'
+        ? this.#renderColumnsCards()
+        : nothing;
+    const noMatches =
+      listed.length === 0 &&
+      visiblePatterns.length === 0 &&
+      (columnsCards === nothing || columnsCards.length === 0);
 
     return html`
       <div
@@ -1583,36 +1657,88 @@ export class KumweStudioElement extends LitElement {
               </button>`,
           )}
         </nav>
-        ${this.#renderCommandPalette()}
-        <aside
-          class="panel outline"
-          aria-label=${this.#text('studio.shell/outline-heading')}
-          tabindex="0"
-        >
-          ${this.#renderPanelHeader('structure')}
-          <p class="hint">${this.#text('studio.shell/outline-hint')}</p>
-          ${this.#renderOutline(roots)}
-        </aside>
-
+        ${this.#renderCommandPalette()} ${this.#renderCarryLabel()}
         <aside
           class="panel library"
           id="library"
           aria-label=${this.#text('studio.shell/palette-label')}
+          @pointermove=${(event: PointerEvent): void => {
+            this.#onPaletteBlockPointerMove(event);
+          }}
+          @pointerup=${(event: PointerEvent): void => {
+            this.#onPaletteBlockPointerUp(event);
+          }}
+          @pointercancel=${(event: PointerEvent): void => {
+            this.#onPaletteBlockPointerCancel(event);
+          }}
         >
-          <h2>${this.#text('studio.shell/palette-heading')}</h2>
+          <div class="library-tools">
+            <h2 class="assistive">${this.#text('studio.shell/palette-heading')}</h2>
+            <label class="library-search">
+              <span class="assistive">${this.#text('studio.shell/library-search')}</span>
+              <input
+                type="search"
+                placeholder=${this.#text('studio.shell/library-search')}
+                aria-describedby=${this.pendingInsertDestination === undefined ? nothing : 'library-destination'}
+                .value=${this.libraryQuery}
+                @input=${(event: Event): void => {
+                  if (event.currentTarget instanceof HTMLInputElement)
+                    this.libraryQuery = event.currentTarget.value;
+                }}
+              />
+            </label>
+            <div
+              class="library-filters"
+              role="group"
+              aria-label=${this.#text('studio.shell/library-filter')}
+            >
+              ${(Object.keys(libraryFilters) as LibraryFilter[]).map((filter) =>
+                filter === 'patterns' && patterns.length === 0
+                  ? nothing
+                  : html`<button
+                      type="button"
+                      aria-pressed=${this.libraryFilter === filter ? 'true' : 'false'}
+                      @click=${(): void => {
+                        this.#filterLibrary(filter);
+                      }}
+                    >
+                      ${this.#text(libraryFilters[filter])}
+                    </button>`,
+              )}
+            </div>
+          </div>
           ${this.#renderLibraryDestination()}
-          <label class="library-search">
-            ${this.#text('studio.shell/library-search')}
-            <input
-              type="search"
-              aria-describedby=${this.pendingInsertDestination === undefined ? nothing : 'library-destination'}
-              .value=${this.libraryQuery}
-              @input=${(event: Event): void => {
-                if (event.currentTarget instanceof HTMLInputElement)
-                  this.libraryQuery = event.currentTarget.value;
-              }}
-            />
-          </label>
+          ${
+            noMatches
+              ? html`<p class="hint" role="status">
+                    ${this.#text('studio.shell/library-no-results')}
+                  </p>
+                  <button
+                    class="library-reset"
+                    type="button"
+                    @click=${(): void => {
+                      this.libraryQuery = '';
+                      this.#filterLibrary('all');
+                      this.shadowRoot
+                        ?.querySelector<HTMLInputElement>('.library-search input')
+                        ?.focus();
+                    }}
+                  >
+                    ${this.#text('studio.shell/library-reset')}
+                  </button>`
+              : this.#isReadOnly()
+                ? nothing
+                : html`<p class="hint library-guide">
+                    <span class="library-drag" ?hidden=${this.canvasGeometry === undefined}
+                      >${this.#text('studio.shell/library-hint')}</span
+                    >
+                    <span
+                      class="library-tap"
+                      data-measured=${String(this.canvasGeometry !== undefined)}
+                      >${this.#text('studio.shell/library-hint-small')}</span
+                    >
+                  </p>`
+          }
           <ul class="palette">
             ${listed.map(
               (definition) => html`
@@ -1626,20 +1752,8 @@ export class KumweStudioElement extends LitElement {
                     @pointerdown=${(event: PointerEvent): void => {
                       this.#onPaletteBlockPointerDown(event, definition);
                     }}
-                    @pointermove=${(event: PointerEvent): void => {
-                      this.#onPaletteBlockPointerMove(event);
-                    }}
-                    @pointerup=${(event: PointerEvent): void => {
-                      this.#onPaletteBlockPointerUp(event);
-                    }}
-                    @pointercancel=${(event: PointerEvent): void => {
-                      this.#onPaletteBlockPointerCancel(event);
-                    }}
                   >
-                    <span class="block-symbol" aria-hidden="true"
-                      >${definition.slots.length > 0 ? '⊞' : referenceText(definition.label).slice(0, 1)}</span
-                    >
-                    ${referenceText(definition.label)}
+                    ${renderBlockPreview(definition.type)} ${referenceText(definition.label)}
                   </button>
                 </li>
                 ${definition.type === CORE_LAYOUT_BLOCK_TYPES.columns ? columnsCards : nothing}
@@ -1648,33 +1762,57 @@ export class KumweStudioElement extends LitElement {
             ${listed.some((entry) => entry.type === CORE_LAYOUT_BLOCK_TYPES.columns) ? nothing : columnsCards}
           </ul>
           ${
-            this.#activePatterns().length === 0
+            visiblePatterns.length === 0
               ? nothing
               : html`
                   <h2 class="pattern-heading">${this.#text('studio.shell/patterns-heading')}</h2>
                   <ul class="palette pattern-palette">
-                    ${this.#activePatterns()
-                      .filter((entry) => this.#matchesLibrary(referenceText(entry.label)))
-                      .map(
-                        (pattern) => html`
-                          <li>
-                            <button
-                              type="button"
-                              class="pattern-apply"
-                              data-pattern-id=${pattern.id}
-                              ?disabled=${this.#patternDestination(pattern) === undefined}
-                              @click=${(): void => {
-                                this.#applyPattern(pattern);
-                              }}
-                            >
-                              ${referenceText(pattern.label)}
-                            </button>
-                          </li>
-                        `,
-                      )}
+                    ${visiblePatterns.map(
+                      (pattern) => html`
+                        <li>
+                          <button
+                            type="button"
+                            class="pattern-apply"
+                            data-pattern-id=${pattern.id}
+                            ?disabled=${this.#patternDestination(pattern) === undefined}
+                            @click=${(): void => {
+                              if (!this.#consumePaletteClick()) this.#applyPattern(pattern);
+                            }}
+                            @pointerdown=${(event: PointerEvent): void => {
+                              const first = pattern.roots[0];
+                              if (first !== undefined) {
+                                this.#onPaletteBlockPointerDown(
+                                  event,
+                                  this.#findDefinition(first),
+                                  {
+                                    kind: 'pattern',
+                                    pattern,
+                                  },
+                                );
+                              }
+                            }}
+                          >
+                            ${renderPatternPreview(pattern.id)}${referenceText(pattern.label)}
+                          </button>
+                        </li>
+                      `,
+                    )}
                   </ul>
                 `
           }
+        </aside>
+
+        <aside
+          class="panel outline"
+          aria-label=${this.#text('studio.shell/outline-heading')}
+          tabindex="0"
+        >
+          ${this.#renderPanelHeader('structure')}
+          <details class="outline-keys">
+            <summary>${this.#text('studio.shell/outline-keys')}</summary>
+            <p class="hint">${this.#text('studio.shell/outline-hint')}</p>
+          </details>
+          ${this.#renderOutline(roots)}
         </aside>
 
         <aside
@@ -1749,8 +1887,8 @@ export class KumweStudioElement extends LitElement {
             </div>
             ${this.#renderCanvasEditToggle()}
           </div>
-          ${roots.length === 0 ? this.#renderEmptyPageZone() : nothing} ${this.#renderPreview()}
-          ${this.#renderAddZoneList()} ${this.#renderDropIndicator()}
+          ${roots.length === 0 && !this.#usesLocalCanvas() ? this.#renderEmptyPageZone() : nothing}
+          ${this.#renderPreview()} ${this.#renderAddZoneList()} ${this.#renderDropIndicator()}
           ${
             roots.length === 0
               ? nothing
@@ -1796,6 +1934,12 @@ export class KumweStudioElement extends LitElement {
         </footer>
       </div>
     `;
+  }
+
+  #filterLibrary(filter: LibraryFilter): void {
+    this.libraryFilter = filter;
+    const library = this.shadowRoot?.querySelector('aside.library');
+    if (library) library.scrollTop = 0;
   }
 
   #matchesLibrary(label: string): boolean {
@@ -3205,10 +3349,10 @@ export class KumweStudioElement extends LitElement {
     });
   }
 
-  #applyPattern(pattern: PatternDocument): void {
+  #applyPattern(pattern: PatternDocument, explicit?: CommandDestination): void {
     const session = this.#session;
     const document = this.document;
-    const destination = this.#patternDestination(pattern);
+    const destination = this.#patternDestination(pattern, explicit);
     if (session === undefined || document === undefined || destination === undefined) {
       return;
     }
@@ -3265,7 +3409,10 @@ export class KumweStudioElement extends LitElement {
     return idMap;
   }
 
-  #patternDestination(pattern: PatternDocument): CommandDestination | undefined {
+  #patternDestination(
+    pattern: PatternDocument,
+    chosen = this.pendingInsertDestination,
+  ): CommandDestination | undefined {
     if (!this.#permits('studio.command/apply-pattern') || pattern.roots.length === 0) {
       return undefined;
     }
@@ -3289,9 +3436,8 @@ export class KumweStudioElement extends LitElement {
     if (document === undefined) {
       return undefined;
     }
-    const chosen = this.pendingInsertDestination;
     if (chosen !== undefined) {
-      // A destination chosen through a `+` is honoured exactly, or the
+      // A destination chosen through a `+` or drop is honoured exactly, or the
       // pattern is unavailable there; it is never silently redirected.
       return this.#patternFitsAt(pattern, chosen) ? chosen : undefined;
     }
@@ -3569,12 +3715,16 @@ export class KumweStudioElement extends LitElement {
       }
       this.#announceLayer('structure', undefined);
     }
-    // The library opens on a blank document and collapses on a non-empty one,
-    // but a library that holds keyboard focus is never hidden by a host
-    // snapshot: that would drop focus to the body while the author is typing.
+    // Show the library next to editable local pages, including imported examples.
+    // A replacement must never hide the library while its search field has focus.
     const empty = (this.document?.roots.length ?? 0) === 0;
-    if (empty || !this.#libraryHoldsFocus()) {
-      this.libraryOpen = empty;
+    if (!this.#libraryHoldsFocus()) {
+      this.libraryOpen =
+        empty ||
+        (this.#usesLocalCanvas() &&
+          this.commandSession?.sessionState !== 'read-only' &&
+          this.configuration?.session.sessionState !== 'read-only');
+      this.libraryFilter = 'all';
     }
     if (this.commandSession !== undefined) {
       this.#session = this.commandSession;
@@ -3800,8 +3950,22 @@ export class KumweStudioElement extends LitElement {
     const severity = html`<span class="diagnostic-severity">
       ${this.#text(SEVERITY_MESSAGE_KEYS[entry.severity])}
     </span>`;
-    const message = diagnosticText(entry);
     const nodeId = entry.location?.nodeId;
+    const node =
+      entry.code === 'studio.binding/required-port-unbound' && nodeId !== undefined
+        ? findOutlineLocation(this.document?.roots ?? [], nodeId)?.node
+        : undefined;
+    const field =
+      node === undefined
+        ? undefined
+        : this.#findDefinition(node)?.ports.find((port) => port.id === entry.parameters?.port);
+    const message =
+      node && field
+        ? this.#text('studio.shell/missing-content', {
+            block: this.#nodeLabel(node),
+            field: referenceText(field.label),
+          })
+        : diagnosticText(entry);
     return html`
       <li data-diagnostic-code=${entry.code}>
         ${
@@ -3813,7 +3977,13 @@ export class KumweStudioElement extends LitElement {
                   class="diagnostic-entry"
                   data-node-id=${nodeId}
                   @click=${(): void => {
-                    this.#revealDiagnosticNode(nodeId);
+                    if (
+                      field &&
+                      this.#usesLocalCanvas() &&
+                      (this.inspectorMode === 'blueprint' || this.inspectorMode === undefined)
+                    ) {
+                      this.#activateNodeEditing(nodeId);
+                    } else this.#revealDiagnosticNode(nodeId);
                   }}
                 >
                   ${severity} ${message}
@@ -3856,9 +4026,17 @@ export class KumweStudioElement extends LitElement {
       ${this.#renderScalarPorts(node, readOnly)}
       ${this.#renderInspectorAuthoringControls(node, readOnly)}
       ${this.#renderScalarProperties(node, !this.#permits('studio.command/set-property'))}
+      ${this.#renderSelectionActions(node)}
       ${this.#renderInspectorRecipes(node, !this.#permits('studio.command/batch'))}
       ${this.#renderInspectorDesign(node, !this.#permits('studio.command/set-property'))}
-      ${this.#renderInspectorLayout(node, !this.#permits('studio.command/set-size-role'))}
+      ${
+        this.#sizeRoleVocabulary() === undefined
+          ? html` <details class="inspector-sizing">
+              <summary>${this.#text('studio.shell/inspector-layout-heading')}</summary>
+              ${this.#renderInspectorLayout(node, !this.#permits('studio.command/set-size-role'))}
+            </details>`
+          : this.#renderInspectorLayout(node, !this.#permits('studio.command/set-size-role'))
+      }
       ${this.#renderInspectorResourceBindings(node, !this.#permits('studio.command/set-binding'))}
       <details class="inspector-advanced">
         <summary>${this.#text('studio.shell/inspector-advanced')}</summary>
@@ -3900,13 +4078,21 @@ export class KumweStudioElement extends LitElement {
               ? node.properties[metadata.property]
               : (node.responsive?.[metadata.property]?.[viewport.id] ??
                 node.properties[metadata.property]);
+          const headingLevel =
+            node.type === block.heading &&
+            metadata.property === 'level' &&
+            schema.type === 'integer' &&
+            schema.minimum === 1 &&
+            schema.maximum === 6;
           return renderScalarControl({
             key: 'property:' + metadata.property,
             label:
               metadata.label === undefined
-                ? metadata.property.replaceAll('-', ' ')
+                ? headingLevel
+                  ? this.#text('studio.shell/heading-level')
+                  : metadata.property.replaceAll('-', ' ')
                 : referenceText(metadata.label),
-            schema,
+            schema: headingLevel ? { ...schema, enum: [1, 2, 3, 4, 5, 6] } : schema,
             value,
             readOnly,
             onChange: (next) => {
@@ -5464,12 +5650,84 @@ export class KumweStudioElement extends LitElement {
     `;
   }
 
-  #renderOutlineControls(node: BlueprintNode): TemplateResult {
+  #renderBlockActions(node: BlueprintNode): TemplateResult {
     const roots = this.document?.roots ?? [];
     const location = findOutlineLocation(roots, node.id);
     const reorderDisabled = !this.#canMutateNode(node, 'studio.command/reorder-children');
     const first = location === undefined || location.index === 0;
     const last = location === undefined || location.index === location.collection.length - 1;
+    return html`
+      <button
+        type="button"
+        class="outline-move-up"
+        ?disabled=${reorderDisabled || first}
+        @click=${(): void => {
+          this.#moveNode(node, -1);
+        }}
+      >
+        ${this.#text('studio.shell/move-up')}
+      </button>
+      <button
+        type="button"
+        class="outline-move-down"
+        ?disabled=${reorderDisabled || last}
+        @click=${(): void => {
+          this.#moveNode(node, 1);
+        }}
+      >
+        ${this.#text('studio.shell/move-down')}
+      </button>
+      <button
+        type="button"
+        class="outline-duplicate"
+        ?disabled=${!this.#canMutateNode(node, 'studio.command/duplicate-node')}
+        @click=${(): void => {
+          this.#duplicateNode(node);
+        }}
+      >
+        ${this.#text('studio.shell/duplicate')}
+      </button>
+      <button
+        type="button"
+        class="outline-delete"
+        ?disabled=${!this.#canMutateNode(node, 'studio.command/remove-node')}
+        @click=${(): void => {
+          this.#deleteNode(node);
+        }}
+      >
+        ${this.#text('studio.shell/delete')}
+      </button>
+    `;
+  }
+
+  #renderSelectionActions(node: BlueprintNode): TemplateResult | typeof nothing {
+    if (
+      this.#isReadOnly() ||
+      (this.inspectorMode !== undefined && this.inspectorMode !== 'blueprint')
+    )
+      return nothing;
+    const roots = this.document?.roots ?? [];
+    return html`<div
+      class="selection-actions"
+      role="group"
+      aria-label=${this.#text('studio.shell/selection-actions')}
+    >
+      ${this.#renderBlockActions(node)}
+      ${this.#renderAddButton(
+        'selection-add-before',
+        this.#text('studio.shell/selection-add-before'),
+        this.#offeredDestination(beforeDestination(roots, node.id)),
+      )}
+      ${this.#renderAddButton(
+        'selection-add-after',
+        this.#text('studio.shell/selection-add-after'),
+        this.#offeredDestination(afterDestination(roots, node.id)),
+      )}
+    </div>`;
+  }
+
+  #renderOutlineControls(node: BlueprintNode): TemplateResult {
+    const roots = this.document?.roots ?? [];
     const destinations = this.#moveDestinations(node);
     return html`
       <div
@@ -5477,46 +5735,7 @@ export class KumweStudioElement extends LitElement {
         role="group"
         aria-label=${this.#text('studio.shell/block-actions')}
       >
-        <button
-          type="button"
-          class="outline-move-up"
-          ?disabled=${reorderDisabled || first}
-          @click=${(): void => {
-            this.#moveNode(node, -1);
-          }}
-        >
-          ${this.#text('studio.shell/move-up')}
-        </button>
-        <button
-          type="button"
-          class="outline-move-down"
-          ?disabled=${reorderDisabled || last}
-          @click=${(): void => {
-            this.#moveNode(node, 1);
-          }}
-        >
-          ${this.#text('studio.shell/move-down')}
-        </button>
-        <button
-          type="button"
-          class="outline-duplicate"
-          ?disabled=${!this.#canMutateNode(node, 'studio.command/duplicate-node')}
-          @click=${(): void => {
-            this.#duplicateNode(node);
-          }}
-        >
-          ${this.#text('studio.shell/duplicate')}
-        </button>
-        <button
-          type="button"
-          class="outline-delete"
-          ?disabled=${!this.#canMutateNode(node, 'studio.command/remove-node')}
-          @click=${(): void => {
-            this.#deleteNode(node);
-          }}
-        >
-          ${this.#text('studio.shell/delete')}
-        </button>
+        ${this.#renderBlockActions(node)}
         <button
           type="button"
           class="outline-edit"
@@ -5703,7 +5922,11 @@ export class KumweStudioElement extends LitElement {
         this.#toggleLibrary();
       }}
     >
-      ${this.#text('studio.shell/add-blocks-toggle')}
+      ${this.#text(
+        this.#usesLocalCanvas() && this.libraryOpen
+          ? 'studio.shell/library-hide'
+          : 'studio.shell/add-blocks-toggle',
+      )}
     </button>`;
     if (scope === undefined) {
       return html`
@@ -6086,12 +6309,54 @@ export class KumweStudioElement extends LitElement {
 
   /** The empty page: a dashed zone with the canvas-empty text and a real `Add to page` button. */
   #renderEmptyPageZone(): TemplateResult {
+    const catalog = this.#columnsCatalog();
+    const destination = this.#pageDestination();
+    const canStartColumns =
+      destination !== undefined &&
+      catalog !== undefined &&
+      this.#canInsertDefinition(catalog.columns);
+    const starters =
+      destination === undefined
+        ? []
+        : this.#activePatterns().filter(
+            (pattern) =>
+              ['studio.pattern/hero', 'studio.pattern/feature-grid'].includes(pattern.id) &&
+              this.#patternDestination(pattern) !== undefined,
+          );
     return html`<div class="canvas-add-zone">
+      ${
+        starters.length === 0 && !canStartColumns
+          ? nothing
+          : html` <h2>${this.#text('studio.shell/canvas-start')}</h2>
+              <div class="canvas-starters">
+                ${starters.map(
+                  (pattern) =>
+                    html`<button
+                      type="button"
+                      aria-label=${this.#text('studio.shell/canvas-start-with', { label: referenceText(pattern.label) })}
+                      @click=${(): void => this.#applyPattern(pattern)}
+                    >
+                      ${renderPatternPreview(pattern.id)}${referenceText(pattern.label)}
+                    </button>`,
+                )}
+                ${
+                  !canStartColumns
+                    ? nothing
+                    : html` <button
+                        type="button"
+                        aria-label=${this.#text('studio.shell/canvas-start-with', { label: this.#text('studio.shell/add-columns', { count: '2' }) })}
+                        @click=${(): void => this.#requestColumnsInsert(2)}
+                      >
+                        ${renderColumnsPreview(2)}${this.#text('studio.shell/add-columns', { count: '2' })}
+                      </button>`
+                }
+              </div>`
+      }
       <p>${this.#text('studio.shell/canvas-empty')}</p>
       ${this.#renderAddButton(
         'canvas-add-page',
         this.#text('studio.shell/add-to-page'),
-        this.#pageDestination(),
+        destination,
       )}
     </div>`;
   }
@@ -6129,15 +6394,45 @@ export class KumweStudioElement extends LitElement {
                 data-columns=${String(count)}
                 ?disabled=${disabled}
                 @click=${(): void => {
-                  this.#requestColumnsInsert(count);
+                  if (!this.#consumePaletteClick()) this.#requestColumnsInsert(count);
+                }}
+                @pointerdown=${(event: PointerEvent): void => {
+                  this.#onPaletteBlockPointerDown(event, catalog.columns, {
+                    kind: 'columns',
+                    count,
+                  });
                 }}
               >
-                <span class="block-symbol" aria-hidden="true">${String(count)}</span>${label}
+                ${renderColumnsPreview(count)}${label}
               </button>
             </li>`,
           ]
         : [];
     });
+  }
+
+  /** A pointer-transparent label follows a carry, including over the panel.
+   * Only the measured indicator on the page determines where a drop lands. */
+  #renderCarryLabel(): TemplateResult | typeof nothing {
+    const drag = this.#previewDrag ?? this.#paletteDrag;
+    if (!drag?.active || ('cancelled' in drag && drag.cancelled) || !this.#carryPoint)
+      return nothing;
+    const { x, y } = this.#carryPoint;
+    return html`<svg aria-hidden="true" class="carry-label" width="100%" height="100%">
+      <svg x=${String(x)} y=${String(y)} width="148" height="32">
+        <rect width="148" height="32" rx="6"></rect>
+        <text x="74" y="21" text-anchor="middle">${drag.label}</text>
+      </svg>
+    </svg>`;
+  }
+
+  #trackCarry(event: PointerEvent): void {
+    const bounds = this.shadowRoot?.querySelector('.workspace')?.getBoundingClientRect();
+    if (bounds === undefined) return;
+    this.#carryPoint = {
+      x: Math.max(0, Math.min(bounds.width - 148, event.clientX - bounds.left + 14)),
+      y: Math.max(0, Math.min(bounds.height - 32, event.clientY - bounds.top + 18)),
+    };
   }
 
   #renderPreviewCanvasStatus(): TemplateResult | typeof nothing {
@@ -6221,6 +6516,7 @@ export class KumweStudioElement extends LitElement {
       return;
     }
     drag.active = true;
+    this.#trackCarry(event);
     const point = this.#previewCanvasPoint(event);
     const document = this.document;
     const node =
@@ -6387,9 +6683,24 @@ export class KumweStudioElement extends LitElement {
     return collections;
   }
 
-  #insertDestinations(definition: BlockDefinition): MoveDestinationOption[] {
+  #insertDropTargets({ definition, item }: PaletteDragState): CanvasDropTarget[] {
+    const collections = this.#insertCollections(definition);
     const destinations: MoveDestinationOption[] = [];
-    for (const target of this.#insertCollections(definition)) {
+    for (const target of collections) {
+      // The first root identifies candidate collections. Every other root
+      // must fit in the same slot, including the combined cardinality.
+      if (
+        item.kind === 'pattern' &&
+        target.parentNodeId !== undefined &&
+        target.slot !== undefined &&
+        !this.#patternFitsAt(item.pattern, {
+          parentNodeId: target.parentNodeId,
+          position: 0,
+          slot: target.slot,
+        })
+      ) {
+        continue;
+      }
       for (let position = 0; position <= target.collection.length; position += 1) {
         const destination: CommandDestination = { position };
         if (target.parentNodeId !== undefined && target.slot !== undefined) {
@@ -6407,16 +6718,7 @@ export class KumweStudioElement extends LitElement {
         });
       }
     }
-    return destinations;
-  }
-
-  #insertDropTargets(definition: BlockDefinition): CanvasDropTarget[] {
-    return this.#dropTargetsFor(
-      this.#insertDestinations(definition),
-      this.#insertCollections(definition),
-      definition.type,
-      undefined,
-    );
+    return this.#dropTargetsFor(destinations, collections, definition.type, undefined);
   }
 
   /**
@@ -6515,12 +6817,19 @@ export class KumweStudioElement extends LitElement {
   /**
    * Palette-to-canvas insertion is an enhancement (SR-017): a press stays an
    * ordinary click, four CSS pixels of movement begin carrying the block, and
-   * the drop dispatches the same insert-node command the click would, at the
-   * geometry-ranked destination. Escape and pointercancel change nothing.
+   * the drop runs the card's native command at the geometry-ranked destination.
+   * Escape and pointercancel change nothing.
    */
-  #onPaletteBlockPointerDown(event: PointerEvent, definition: BlockDefinition): void {
+  #onPaletteBlockPointerDown(
+    event: PointerEvent,
+    definition: BlockDefinition | undefined,
+    item: PaletteItem = { kind: 'block' },
+  ): void {
     if (
       event.button !== 0 ||
+      definition === undefined ||
+      this.document === undefined ||
+      (event.currentTarget instanceof HTMLButtonElement && event.currentTarget.disabled) ||
       this.#previewDrag !== undefined ||
       (this.#paletteDrag !== undefined && !this.#paletteDrag.cancelled) ||
       this.canvasGeometry === undefined ||
@@ -6532,7 +6841,12 @@ export class KumweStudioElement extends LitElement {
       active: false,
       cancelled: false,
       definition,
-      label: referenceText(definition.label),
+      document: this.document,
+      item,
+      label:
+        item.kind === 'columns'
+          ? this.#text('studio.shell/add-columns', { count: String(item.count) })
+          : referenceText(item.kind === 'pattern' ? item.pattern.label : definition.label),
       originX: event.clientX,
       originY: event.clientY,
       pointerId: event.pointerId,
@@ -6562,11 +6876,12 @@ export class KumweStudioElement extends LitElement {
       return;
     }
     drag.active = true;
+    this.#trackCarry(event);
     const point = this.#paletteCanvasPoint(event);
     const target =
       point === undefined
         ? undefined
-        : this.#rankDropTarget(this.#insertDropTargets(drag.definition), point.x, point.y);
+        : this.#rankDropTarget(this.#insertDropTargets(drag), point.x, point.y);
     if (target === undefined) {
       delete drag.target;
     } else {
@@ -6592,11 +6907,22 @@ export class KumweStudioElement extends LitElement {
     if (drag.cancelled) {
       return;
     }
-    if (drag.target === undefined) {
+    const destination = drag.target?.destination;
+    const { definition, item } = drag;
+    if (
+      destination === undefined ||
+      this.#paletteCanvasPoint(event) === undefined ||
+      this.document !== drag.document ||
+      !this.#activeDefinitions().includes(definition) ||
+      !this.#canInsertAt(definition, destination) ||
+      (item.kind === 'pattern' && !this.#activePatterns().includes(item.pattern))
+    ) {
       this.#announce('studio.shell/announce-drag-cancelled', { label: drag.label });
       return;
     }
-    this.#insertDefinition(drag.definition, drag.target.destination);
+    if (item.kind === 'pattern') this.#applyPattern(item.pattern, destination);
+    else if (item.kind === 'columns') this.#requestColumnsInsert(item.count, destination);
+    else this.#insertDefinition(definition, destination);
   }
 
   #onPaletteBlockPointerCancel(event: PointerEvent): void {
@@ -6708,13 +7034,15 @@ export class KumweStudioElement extends LitElement {
     `;
   }
 
+  /** A compatibility click must never duplicate or resurrect a drop. */
+  #consumePaletteClick(): boolean {
+    const suppressed = this.#suppressPaletteClick;
+    this.#suppressPaletteClick = false;
+    return suppressed;
+  }
+
   #requestInsert(definition: BlockDefinition): void {
-    if (this.#suppressPaletteClick) {
-      // The click completing (or following a cancelled) palette drop already
-      // had its outcome; a second insertion would duplicate or resurrect it.
-      this.#suppressPaletteClick = false;
-      return;
-    }
+    if (this.#consumePaletteClick()) return;
     const destination = this.#resolveInsertDestination(definition);
     if (destination === undefined) {
       return;
@@ -6811,12 +7139,12 @@ export class KumweStudioElement extends LitElement {
    * and offered to the host through the same cancelable request, which then
    * carries the complete operation list.
    */
-  #requestColumnsInsert(count: number): void {
+  #requestColumnsInsert(count: number, drop?: CommandDestination): void {
     const catalog = this.#columnsCatalog();
     const session = this.#session;
     const document = this.document;
     const destination =
-      catalog === undefined ? undefined : this.#resolveInsertDestination(catalog.columns);
+      catalog === undefined ? undefined : (drop ?? this.#resolveInsertDestination(catalog.columns));
     if (
       catalog === undefined ||
       destination === undefined ||
@@ -6838,7 +7166,8 @@ export class KumweStudioElement extends LitElement {
       operations: structuredClone(plan.command.payload.operations),
     };
     const label = this.#text('studio.shell/add-columns', { count: String(count) });
-    if (this.#dispatchInsertRequest(detail, label)) {
+    // Measured drops, like a single block drop, run the command directly.
+    if (drop !== undefined || this.#dispatchInsertRequest(detail, label)) {
       const command: BatchCommand = {
         ...this.#commandEnvelope(document, session),
         ...plan.command,
@@ -7339,7 +7668,10 @@ export class KumweStudioElement extends LitElement {
     const shadowDefault = this.shadowRoot?.querySelector<HTMLElement>('.inspector-default');
     return (
       (shadowDefault?.hasAttribute('hidden') === false
-        ? shadowDefault.querySelector<HTMLElement>(`.scalar-control ${selector}`)
+        ? (shadowDefault.querySelector<HTMLElement>(`.scalar-control ${selector}`) ??
+          shadowDefault.querySelector<HTMLElement>(
+            '.studio-rich-text-strict-blocks [contenteditable="true"]',
+          ))
         : null) ??
       this.querySelector<HTMLElement>(`[slot="contextual-inspector"] ${selector}`) ??
       this.shadowRoot?.querySelector<HTMLElement>(`.inspector-default:not([hidden]) ${selector}`) ??
@@ -7410,6 +7742,8 @@ export class KumweStudioElement extends LitElement {
    * destination line describes. One opened level is kept.
    */
   #beginInsert(destination: CommandDestination): void {
+    this.libraryQuery = '';
+    this.#filterLibrary('all');
     this.pendingInsertDestination = destination;
     this.#pendingInsertEntries = destinationEntries(this.document?.roots ?? [], destination);
     // The contextual Content and Model views offer no `+` (`#offeredDestination`).
@@ -7470,6 +7804,33 @@ export class KumweStudioElement extends LitElement {
     );
   }
 
+  #renderPageAction(): TemplateResult | typeof nothing {
+    if (
+      this.#isReadOnly() ||
+      !this.document?.roots.length ||
+      (this.inspectorMode !== undefined && this.inspectorMode !== 'blueprint')
+    )
+      return nothing;
+    const selected =
+      this.selectedNodeId === undefined
+        ? undefined
+        : findOutlineLocation(this.document.roots, this.selectedNodeId)?.node;
+    return html`<div class="page-actions">
+      ${
+        selected === undefined
+          ? html`<span class="page-guide">${this.#text('studio.shell/canvas-edit-guide')}</span>`
+          : html`<button
+              class="canvas-edit-block"
+              type="button"
+              @click=${(): void => this.#activateNodeEditing(selected.id)}
+            >
+              ${this.#text('studio.shell/canvas-edit-block', { label: this.#nodeLabel(selected) })}
+            </button>`
+      }
+      ${this.#renderAddButton('canvas-add-end', this.#text('studio.shell/add-to-page'), this.#pageDestination())}
+    </div>`;
+  }
+
   #renderLocalCanvas(): TemplateResult {
     const state = this.localCanvasState ?? 'rendering';
     return html`
@@ -7479,9 +7840,10 @@ export class KumweStudioElement extends LitElement {
         aria-label=${this.#text('studio.shell/local-canvas-label')}
       >
         <h2 class="assistive">${this.#text('studio.shell/local-canvas-label')}</h2>
-        <p class="preview-status">
+        <div class="preview-status">
           ${this.#text(state === 'unavailable' ? 'studio.shell/local-canvas-unavailable' : 'studio.shell/local-canvas-description')}
-        </p>
+          ${this.#renderPageAction()}
+        </div>
         <div
           class="preview-stage"
           role="group"
@@ -7492,6 +7854,7 @@ export class KumweStudioElement extends LitElement {
           }}
         >
           <div class="local-canvas-host"></div>
+          ${this.document?.roots.length === 0 ? this.#renderEmptyPageZone() : nothing}
           ${this.#renderPreviewCanvasOverlay()}
         </div>
         ${this.#renderPreviewCanvasStatus()}

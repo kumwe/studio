@@ -18,7 +18,7 @@ change: standalone mounts, and hosted mounts whose resolved session enables no h
 admitted composition through the public semantic web renderer in an isolated local canvas labelled as
 non-authoritative, with measured selection, responsive target widths, and the same measured drop indicator
 for palette insertion and block movement. At wide widths the workspace is one narrow structure-and-details
-column (Outline leading, an `Add blocks` disclosure for the palette, then the Inspector, which leads with
+column (the visual library above the Outline when expanded, then the Inspector, which leads with
 typed port and property controls, Layout size roles at the active viewport, and the docked Model and Content
 panels, with raw JSON editing behind an `Advanced properties and bindings` disclosure) beside a page column
 that fills the workspace height under a sticky toolbar; hovering a rendered block highlights its outline
@@ -36,6 +36,14 @@ with a `+` disc on the page (on a host preview only in edit mode) that leaves th
 the `2 columns`, `3 columns` and `4 columns` cards, listed after the `Columns` card and in the command
 palette, create a columns block with its stack children as one step. Narrow containers present the Library, Outline, and Inspector as mutually exclusive sheets behind a
 visible pane switcher while the canvas stays central.
+The editable local canvas opens with the visual library, even for an existing project. **Hide blocks**
+makes room for the Outline. **Add blocks** reopens it. Authors can narrow results to layout blocks, media
+or patterns. Search includes synonyms for images, rich text and buttons. The local blank canvas offers
+available starters from the active catalog. The same insertion rules govern starters, named destinations
+and measured drops. A drag label follows the pointer while the indicator marks the proposed position.
+In the Inspector, common commands follow the value fields and raw sizing identifiers sit under Layout.
+The strict rich text editor keeps descriptive names on compact formatting controls.
+
 Inline value editing is contextual: activating a rendered block focuses its typed control; the rendered
 markup itself is never editable in place, and no editor geometry or CSS enters a Blueprint.
 

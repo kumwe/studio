@@ -50,7 +50,7 @@ test('every + names its destination, columns are one undo step and the empty con
   await expect(studio.locator('main.canvas')).toHaveAttribute('data-empty', 'true');
   const pageZone = studio.locator('div.canvas-add-zone');
   await expect(pageZone).toBeVisible();
-  await expect(pageZone).toContainText('Choose a block to begin composing.');
+  await expect(pageZone).toContainText('Or choose a block to start from scratch.');
   await main.getByRole('button', { name: 'Add to page', exact: true }).click();
   await expect(workspace).toHaveAttribute('data-library', 'open');
   await expect(destination).toHaveText('Adding to document roots, position 1 of 1');
@@ -342,4 +342,62 @@ test('a host preview shows the band only in edit mode and the mirrored control r
   await expect(preview.locator('[data-studio-block="stack"]')).toHaveCount(0);
   await expect(section.locator('[data-studio-block="heading"]')).toHaveCount(1);
   expect(await page.evaluate(() => window.__studioInsertionViolations)).toEqual([]);
+});
+
+test('carrying columns and a pattern into measured slots creates one undo step per card', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  const studio = await openPublicStudio(page);
+  const palette = studio.getByRole('complementary', { name: 'Block palette' });
+  const search = palette.getByLabel('Search blocks and patterns');
+  const canvas = studio.locator('.local-canvas-host');
+  const bands = studio.locator('g.preview-canvas-add-zone > rect');
+  const indicator = studio.locator('.preview-canvas-drop-indicator');
+  const undo = studio.getByRole('button', { name: 'Undo', exact: true });
+  const carry = async (card: Locator, band: Locator): Promise<void> => {
+    await card.hover();
+    const box = await rectGeometry(band);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
+    await expect(indicator).toBeVisible();
+  };
+
+  await search.fill('Section');
+  await carry(
+    palette.getByRole('button', { name: 'Section', exact: true }),
+    studio.locator('.canvas-add-zone'),
+  );
+  await page.mouse.up();
+  const section = canvas.locator('[data-studio-block="section"]').first();
+  await expect(bands).toHaveCount(1);
+  await search.fill('3 columns');
+  const columns = palette.getByRole('button', { name: '3 columns', exact: true });
+  await carry(columns, bands.first());
+  await page.mouse.up();
+  await expect(canvas.locator('[data-studio-block="columns"]')).toHaveCount(1);
+  const stacks = section.locator('[data-studio-layout="columns"] > [data-studio-block="stack"]');
+  await expect(stacks).toHaveCount(3);
+  await expect(bands).toHaveCount(3);
+
+  await search.fill('hero');
+  const hero = palette.locator('button[data-pattern-id="studio.pattern/hero"]');
+  const heading = canvas.getByRole('heading', { name: 'Build something meaningful' });
+  await carry(hero, bands.nth(1));
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(heading).toHaveCount(0);
+  await expect(bands).toHaveCount(3);
+  await carry(hero, bands.nth(1));
+  await page.mouse.up();
+  await expect(heading).toHaveCount(1);
+  await expect(
+    stacks.nth(1).getByRole('heading', { name: 'Build something meaningful' }),
+  ).toBeVisible();
+  await undo.click();
+  await expect(heading).toHaveCount(0);
+  await expect(stacks).toHaveCount(3);
+  await undo.click();
+  await expect(canvas.locator('[data-studio-block="columns"]')).toHaveCount(0);
+  await expect(section).toHaveCount(1);
 });

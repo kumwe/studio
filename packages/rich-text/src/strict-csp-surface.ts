@@ -64,9 +64,8 @@ class StrictCspRichTextSurface implements StudioRichTextSurface {
   }
 
   public focus(): void {
-    const target = this.#root.querySelector<HTMLElement>(
-      '[contenteditable="true"], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled)',
-    );
+    const target =
+      editingTarget(this.#blocks) ?? this.#root.querySelector<HTMLElement>('select:not(:disabled)');
     if (target !== null) {
       target.focus();
       return;
@@ -93,6 +92,7 @@ class StrictCspRichTextSurface implements StudioRichTextSurface {
     document.content.push(defaultNode(type));
     this.#render(document);
     this.#options.onChange();
+    this.#focusBlock(document.content.length - 1);
   }
 
   #move(index: number, delta: -1 | 1): void {
@@ -117,12 +117,10 @@ class StrictCspRichTextSurface implements StudioRichTextSurface {
   }
 
   #focusBlock(index: number): void {
-    this.#blocks
-      .querySelector<HTMLElement>(`[data-studio-rich-text-index="${String(index)}"]`)
-      ?.querySelector<HTMLElement>(
-        '[contenteditable="true"], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled)',
-      )
-      ?.focus();
+    const block = this.#blocks.querySelector<HTMLElement>(
+      `[data-studio-rich-text-index="${String(index)}"]`,
+    );
+    if (block !== null) editingTarget(block)?.focus();
   }
 
   #render(value: StudioRichTextDocument): void {
@@ -158,13 +156,14 @@ class StrictCspRichTextSurface implements StudioRichTextSurface {
       controls.setAttribute('aria-label', `${title} block actions`);
       controls.setAttribute('role', 'toolbar');
       controls.append(
-        actionButton('Move block up', () => this.#move(index, -1), index === 0),
+        actionButton('Move block up', '↑', () => this.#move(index, -1), index === 0),
         actionButton(
           'Move block down',
+          '↓',
           () => this.#move(index, 1),
           index === this.#mounted.length - 1,
         ),
-        actionButton('Remove block', () => this.#remove(index)),
+        actionButton('Remove block', 'Remove', () => this.#remove(index)),
       );
       group.append(controls);
     }
@@ -188,22 +187,33 @@ class StrictCspRichTextSurface implements StudioRichTextSurface {
     toolbar.setAttribute('role', 'toolbar');
     toolbar.append(
       select,
-      actionButton('Add rich text block', () => {
+      actionButton('Add rich text block', 'Add', () => {
         if (isToolName(select.value)) this.#add(select.value);
       }),
     );
 
     const tone = highlightToneControl();
+    const formatButton = (
+      format: InlineAction,
+      label: string,
+      caption: string,
+    ): HTMLButtonElement => {
+      const button = actionButton(label, caption, () =>
+        this.#formatInline(format, highlightTone(tone.value)),
+      );
+      button.dataset.format = format;
+      // Preserve the selected text while activating the toolbar with a mouse.
+      button.addEventListener('mousedown', (event) => event.preventDefault());
+      return button;
+    };
     toolbar.append(
-      inlineActionButton('Bold selected text', () => this.#formatInline('bold')),
-      inlineActionButton('Italicize selected text', () => this.#formatInline('italic')),
-      inlineActionButton('Strike selected text', () => this.#formatInline('strike')),
-      inlineActionButton('Format selected text as code', () => this.#formatInline('code')),
+      formatButton('bold', 'Bold selected text', 'B'),
+      formatButton('italic', 'Italicize selected text', 'I'),
+      formatButton('strike', 'Strike selected text', 'S'),
+      formatButton('code', 'Format selected text as code', '</>'),
       tone,
-      inlineActionButton('Highlight selected text', () =>
-        this.#formatInline('highlight', highlightTone(tone.value)),
-      ),
-      inlineActionButton('Insert line break', () => this.#formatInline('hard-break')),
+      formatButton('highlight', 'Highlight selected text', 'Highlight'),
+      formatButton('hard-break', 'Insert line break', '↵'),
     );
     return toolbar;
   }
@@ -257,19 +267,28 @@ class StrictCspRichTextSurface implements StudioRichTextSurface {
   }
 }
 
-function actionButton(label: string, action: () => void, disabled = false): HTMLButtonElement {
+/** Prefer the editable content even when a block has its own toolbar or type selector. */
+function editingTarget(container: HTMLElement): HTMLElement | null {
+  return (
+    container.querySelector<HTMLElement>('[contenteditable="true"], textarea:not(:disabled)') ??
+    container.querySelector<HTMLElement>('input:not(:disabled), select:not(:disabled)') ??
+    container.querySelector<HTMLElement>('button:not(:disabled)')
+  );
+}
+
+function actionButton(
+  label: string,
+  caption: string,
+  action: () => void,
+  disabled = false,
+): HTMLButtonElement {
   const button = document.createElement('button');
   button.disabled = disabled;
-  button.textContent = label;
+  button.textContent = caption;
+  button.title = label;
   button.type = 'button';
   button.setAttribute('aria-label', label);
   button.addEventListener('click', action);
-  return button;
-}
-
-function inlineActionButton(label: string, action: () => void): HTMLButtonElement {
-  const button = actionButton(label, action);
-  button.addEventListener('mousedown', (event) => event.preventDefault());
   return button;
 }
 
