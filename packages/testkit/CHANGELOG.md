@@ -1,5 +1,17 @@
 # @kumwe/studio-testkit
 
+## 0.1.0-beta.15
+
+### Patch Changes
+
+- [#98](https://github.com/kumwe/studio/pull/98) [`dfb61c9`](https://github.com/kumwe/studio/commit/dfb61c9d8e704edc5228a6c853fc580676571483) Thanks [@Rolinevdm](https://github.com/Rolinevdm)! - Show illustrated blocks, patterns and column layouts in a searchable library. Add page starters and
+  selection actions, simplify the inspector and support placing patterns and columns by dragging.
+  Compact the rich text toolbar and focus the text for editing. Prevent repeated binding warnings
+  when reopening local drafts. Refresh the English authoring catalog and its corpus digest. Hosts can keep existing message overrides.
+- Updated dependencies [[`dfb61c9`](https://github.com/kumwe/studio/commit/dfb61c9d8e704edc5228a6c853fc580676571483)]:
+  - @kumwe/studio-protocol@0.1.0-beta.15
+  - @kumwe/studio-core@0.1.0-beta.15
+
 ## 0.1.0-beta.14
 
 ### Patch Changes

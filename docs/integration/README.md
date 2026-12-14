@@ -71,6 +71,18 @@ release. Floating package ranges, automatic workspace copying, and a partial sch
 not upgrades. Until that re-pin passes, Producer and every App deployment using it remain on the previous
 complete verified pin, or unavailable when no such Producer release exists yet.
 
+## Upgrading from beta.14 to beta.15
+
+The [illustrated block library](https://github.com/kumwe/studio/pull/98) adds English messages for
+page starters, insertion and selection. Existing projects open without conversion. The wire version
+stays at `0.1.0-draft.2`, but the updated catalog changes the corpus digest.
+
+After publication, verify all eight `0.1.0-beta.15` packages. Check the browser archive against its
+detached SHA-256 checksum. Deploy the new browser assets and the matching `studio-assets.json.release`
+configuration together. Keep existing translations and review the new keys in the
+[English catalog](../../packages/studio-lit/src/catalogs/en.json). PHP hosts using Producer 0.9.0
+must keep its complete beta.14 set. Using beta.15 with Producer requires a matching Producer release.
+
 ## One integration path
 
 Every host follows this sequence. PHP hosts may use Producer to realize it; Kumwe App does so and keeps its
