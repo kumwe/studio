@@ -1025,15 +1025,45 @@ function canonicalMark(element: Element): StudioRichTextMark | undefined {
   return undefined;
 }
 
+/** Document ranges can be retargeted to the host of a shadow editor. Resolve
+ * the real endpoints and reject selections outside this editing surface. */
+export function editorSelection(
+  surface: HTMLElement,
+): { range: Range; selection: Selection } | undefined {
+  const root = surface.getRootNode();
+  const selection = surface.ownerDocument.getSelection();
+  if (!selection || selection.rangeCount === 0) return undefined;
+  const source =
+    root instanceof ShadowRoot && typeof selection.getComposedRanges === 'function'
+      ? selection.getComposedRanges({ shadowRoots: [root] })[0]
+      : selection.getRangeAt(0);
+  if (
+    !source ||
+    !surface.contains(source.startContainer) ||
+    !surface.contains(source.endContainer)
+  ) {
+    return undefined;
+  }
+  const range = surface.ownerDocument.createRange();
+  range.setStart(source.startContainer, source.startOffset);
+  range.setEnd(source.endContainer, source.endOffset);
+  return { range, selection };
+}
+
 function pastePlainText(event: ClipboardEvent): void {
   event.preventDefault();
   const text = event.clipboardData?.getData('text/plain') ?? '';
-  const selection = globalThis.getSelection();
-  if (selection === null || selection.rangeCount === 0) return;
-  const range = selection.getRangeAt(0);
+  const field = event.currentTarget;
+  if (!(field instanceof HTMLElement) || field.contentEditable !== 'true' || !text) return;
+  const selected = editorSelection(field);
+  if (!selected) return;
+  const { range, selection } = selected;
   range.deleteContents();
   range.insertNode(document.createTextNode(text.slice(0, 250_000)));
   range.collapse(false);
+  selection.removeAllRanges();
+  selection.addRange(range);
+  field.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
 function flattenList(

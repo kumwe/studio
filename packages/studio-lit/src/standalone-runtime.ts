@@ -35,6 +35,7 @@ import {
   type StudioLimits,
   type ThemeViewport,
 } from '@kumwe/studio-protocol';
+import { StudioAuthoringControlRegistry } from './authoring-controls.js';
 import {
   createStudioAuthoringSaveIntent,
   KumweStudioContextualElement,
@@ -379,6 +380,8 @@ export class KumweStudioStandaloneElement extends LitElement {
   #patterns: PatternDocument[];
   #project: AuthoringSessionSnapshot;
   #sequence = 0;
+  // The standalone distribution runs with Trusted Types and no inline styles.
+  readonly #controls = new StudioAuthoringControlRegistry({ strictContentSecurityPolicy: true });
   readonly #localCanvasContext: StudioLocalCanvasContext = Object.freeze({});
   readonly #viewports: ThemeViewport[] = STUDIO_LOCAL_CANVAS_VIEWPORTS.map((viewport) => ({
     ...viewport,
@@ -529,6 +532,7 @@ export class KumweStudioStandaloneElement extends LitElement {
           <p class="standalone-status" role="status" aria-live="polite">${this.announcement}</p>
         </header>
         <kumwe-studio-contextual
+          .authoringControlRegistry=${this.#controls}
           .localCanvasContext=${this.#localCanvasContext}
           .viewports=${this.#viewports}
           .configuration=${this.#configuration}

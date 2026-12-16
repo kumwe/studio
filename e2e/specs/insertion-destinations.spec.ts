@@ -53,7 +53,7 @@ test('every + names its destination, columns are one undo step and the empty con
   await expect(pageZone).toContainText('Or choose a block to start from scratch.');
   await main.getByRole('button', { name: 'Add to page', exact: true }).click();
   await expect(workspace).toHaveAttribute('data-library', 'open');
-  await expect(destination).toHaveText('Adding to document roots, position 1 of 1');
+  await expect(destination).toHaveText('Adding to the page, position 1 of 1');
   await expect(search).toBeFocused();
   await expect(search).toHaveAttribute('aria-describedby', 'library-destination');
 

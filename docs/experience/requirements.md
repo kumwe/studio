@@ -51,6 +51,10 @@ contextual product (`STUDIO-PROD-014`).
 | SR-036 | Every `+` carries an explicit parent, slot and position with non-drag parity                                                                                                                     | keyboard.md          | packages/studio-lit/test/command-surfaces.test.ts  |
 | SR-037 | Adding N columns is one batch reachable without dragging                                                                                                                                         | keyboard.md          | packages/studio-lit/test/layout-blocks.test.ts     |
 | SR-038 | Imperatively mounted authoring controls keep their holder elements across structure and details layer changes                                                                                    | accessibility.md     | packages/studio-lit/test/inspector.test.ts         |
+| SR-039 | Reordering blocks in the visual outline uses the structural move commands                                                                                                                        | interaction-model.md | e2e/specs/structure-map.spec.ts                    |
+| SR-040 | The inspector separates content, settings and advanced controls for the selected block                                                                                                           | keyboard.md          | packages/studio-lit/test/inspector-tabs.test.ts    |
+| SR-041 | Editing a bound value from the canvas changes only the permitted Entry and leaves a read-only field unchanged                                                                                    | workspace.md         | packages/studio-lit/test/hosted-canvas.test.ts     |
+| SR-042 | Docking the block chooser preserves its search and insertion point, and toggling the sidebar preserves the selection and edits                                                                   | workspace.md         | e2e/specs/builder.spec.ts                          |
 
 ## Product-contract evidence relationship
 

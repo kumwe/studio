@@ -1,5 +1,6 @@
 import type { StudioRichTextDocument, StudioRichTextNode } from './index.js';
 import {
+  editorSelection,
   STUDIO_EDITOR_JS_TOOL_NAMES,
   studioEditorJsTools,
   toStudioEditorJsBlocks,
@@ -219,9 +220,9 @@ class StrictCspRichTextSurface implements StudioRichTextSurface {
   }
 
   #formatInline(action: InlineAction, tone: HighlightTone = 'accent'): void {
-    const selection = globalThis.getSelection();
-    if (selection === null || selection.rangeCount === 0) return;
-    const range = selection.getRangeAt(0);
+    const selected = editorSelection(this.#root);
+    if (!selected) return;
+    const { range, selection } = selected;
     const start = closestEditable(range.startContainer, this.#root);
     const end = closestEditable(range.endContainer, this.#root);
     if (start === undefined || start !== end) return;

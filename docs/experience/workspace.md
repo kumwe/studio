@@ -13,39 +13,64 @@ choices, and inline/minimized/maximized/fullscreen state on one mounted session.
 plans and accepted choices through the configured authoritative adapter; its standalone runtime downloads the
 same bounded intent without claiming persistence.
 
-The Blueprint shell now keeps one rendered page canvas mounted while Model, Blueprint, and Content controls
-change: standalone mounts, and hosted mounts whose resolved session enables no host preview, render the
-admitted composition through the public semantic web renderer in an isolated local canvas labelled as
-non-authoritative, with measured selection, responsive target widths, and the same measured drop indicator
-for palette insertion and block movement. At wide widths the workspace is one narrow structure-and-details
-column (the visual library above the Outline when expanded, then the Inspector, which leads with
-typed port and property controls, Layout size roles at the active viewport, and the docked Model and Content
-panels, with raw JSON editing behind an `Advanced properties and bindings` disclosure) beside a page column
-that fills the workspace height under a sticky toolbar; hovering a rendered block highlights its outline
-entry and a single click reveals it without moving focus. The column navigates in layers: the structure view
-opens with the whole tree and can be opened into one container at a time under a header naming the parent;
-the details view shows the selected block's inspector sections and the docked Model and Content panels under
-a `Back` control and the selection path (in the contextual Content and Model modes the `Blueprint` tab is
-the return); a single click on the page opens the details view, and `Back`, `Arrow Left` and `Escape`
-return. Every level ends with an explicit add control (`Add to page` at the page level,
-`Add block into {slot}` at the end of each slot of an opened level) and the selected row offers
-`Add block before`, `Add block after` and `Add block into {slot}`; each opens the add layer for a named
-destination. The empty page is a dashed zone with its own `Add to page` button; every empty container is
-offered by native buttons under the page, and an empty slot of a pure container also shows a dashed band
-with a `+` disc on the page (on a host preview only in edit mode) that leaves the container selectable; and
-the `2 columns`, `3 columns` and `4 columns` cards, listed after the `Columns` card and in the command
-palette, create a columns block with its stack children as one step. Narrow containers present the Library, Outline, and Inspector as mutually exclusive sheets behind a
-visible pane switcher while the canvas stays central.
-The editable local canvas opens with the visual library, even for an existing project. **Hide blocks**
-makes room for the Outline. **Add blocks** reopens it. Authors can narrow results to layout blocks, media
-or patterns. Search includes synonyms for images, rich text and buttons. The local blank canvas offers
-available starters from the active catalog. The same insertion rules govern starters, named destinations
-and measured drops. A drag label follows the pointer while the indicator marks the proposed position.
-In the Inspector, common commands follow the value fields and raw sizing identifiers sit under Layout.
-The strict rich text editor keeps descriptive names on compact formatting controls.
+The Blueprint shell keeps the page mounted across Model, Blueprint and Content modes. Standalone
+mounts and hosted sessions without a host preview render the page through the public semantic
+renderer in an isolated local canvas. Its caption identifies the rendering as non-authoritative.
+The toolbar offers preview widths, commands, undo and redo. A measured host preview also has a
+control for selecting and moving rendered blocks.
 
-Inline value editing is contextual: activating a rendered block focuses its typed control; the rendered
-markup itself is never editable in place, and no editor geometry or CSS enters a Blueprint.
+#### Find a block
+
+On wide screens, the Outline sits beside the page. It starts with the whole tree and shows how
+blocks stack inside columns. Hovering links a block and its row. Focusing a row highlights its
+block on the page. A link symbol marks dynamic content. Use **Open** to work inside one container,
+**Back** to return to its parent or **Show whole tree** to see the page again. To rearrange the page,
+drag by a row's handle, drag on the editable canvas or select a row and choose a destination.
+
+#### Add a block
+
+Start an empty local page with a pattern from the active catalog or **Add to page**.
+Choose **Add block before**, **Add block after** or a slot's **+** to specify
+the exact position. On wide screens this opens a searchable grid of choices. Use **Dock in sidebar**
+to keep that position while viewing the page. Blank pages start with the library docked.
+An existing layout opens with the Outline. Use **Add blocks** to dock the library beside the
+page or **Hide blocks** to give the Outline more room.
+
+**Browse all blocks** expands the docked library. The chooser groups essentials, content, media, layouts
+and collections. Filter by layout, media or patterns, or search by name. Search also recognizes
+synonyms for images, rich text and buttons. The same insertion rules govern starters, named
+destinations and measured drops. A drag label follows the pointer while the indicator marks
+the proposed position. The column cards and matching command palette entries create two, three
+or four columns with their stack children in a single undo step.
+
+Each empty container has a matching button under the page. Empty slots of pure containers also
+offer a dashed band with a **+** on the local canvas and in host preview edit mode. The band
+leaves the container itself available for selection.
+
+#### Edit a block
+
+Click a block to see its details. Double-click to focus its first available editor. When the
+editable page has room, a toolbar beside the selection offers **Edit**, **Duplicate**, **Add
+after** and **Delete**. Use **Content** to edit a value or open an item inside a container.
+**Back** returns from the item to the parent, then to the Outline. Use **Settings** for presentation
+and **Advanced** for field bindings, raw properties and viewport overrides. With a projected
+field, **Dynamic content** takes you straight to the binding controls. Each section uses the
+existing permissions and keeps edits in the same session.
+
+For example, a product name on the page may come from a field in the current Entry. To rename
+that product, edit the value in **Content** and choose **Save item**. The next product still uses
+its own name. To change which field supplies the name, open **Dynamic content** and choose a
+compatible field. This second action requires permission to change the reusable layout.
+
+The block's Content section is separate from the contextual Content mode. In the contextual
+Content and Model modes, the host's docked controls occupy the inspector and **Blueprint** returns
+to the structure. **Hide sidebar** gives the page the full workspace width. **Show sidebar** restores
+the controls. On narrow screens, **Blocks**, **Outline** and **Inspector** are separate
+sheets alongside the **Canvas** choice.
+
+Edits go through typed controls. The rich text toolbar provides descriptive names for its
+compact buttons. Rendered markup remains read-only, and the Blueprint contains no editor
+geometry or editor CSS.
 
 The complete region and interaction specification below remains the product and qualification boundary.
 Implementing a component state is not proof of host navigation continuity, complete field tooling, manual

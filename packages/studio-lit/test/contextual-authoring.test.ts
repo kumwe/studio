@@ -484,6 +484,44 @@ describe('contextual authoring shell', () => {
     expect(element).not.toHaveProperty('editorJs');
   });
 
+  it('keeps an empty rich-text Entry field editable without writing the initial paragraph', async () => {
+    const element = await mount({
+      modelFields: [
+        {
+          cardinality: 'one',
+          id: 'body',
+          kind: 'rich-text',
+          label: { defaultMessage: 'Body', key: 'studio.test/body' },
+          localized: true,
+          required: false,
+        },
+      ],
+      values: {},
+    });
+    element.authoringControlRegistry = new StudioAuthoringControlRegistry({
+      strictContentSecurityPolicy: true,
+    });
+    element.setMode('content');
+    await element.updateComplete;
+    await element.authoringReady;
+    const field = element.shadowRoot?.querySelector<HTMLElement>(
+      '[data-entry-control-key="body"] .studio-rich-text-field',
+    );
+    if (!field) throw new Error('Missing empty Entry editor');
+    expect(field.textContent).toBe('');
+    expect(element.snapshot?.state.entry.values).toEqual({});
+    expect(element.dirtyState.entry).toBe(false);
+    field.textContent = 'An entry';
+    field.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    await expect
+      .poll(() => element.snapshot?.state.entry.values.body)
+      .toEqual({
+        type: 'doc',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text: 'An entry' }] }],
+      });
+    expect(element.dirtyState).toEqual({ blueprint: false, entry: true, model: false });
+  });
+
   it('uses an admitted extension field adapter for canonical Entry values', async () => {
     const field: FieldDefinition = {
       authoring: { control: 'org.example.catalog/product-name', order: 0 },

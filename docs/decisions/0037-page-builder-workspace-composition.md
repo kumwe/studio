@@ -112,8 +112,8 @@ contract boundary.
 ## Implementation note
 
 Slices 1 (frame, hover and click linkage, origin fix), 3 (layered navigation) and 4 (explicit insertion and
-columns) are recorded in `CHANGELOG.md`; panel drag follows as a separate slice with its own requirement
-rows. Slice 1 implements Decision 1 and the hover, focus, click-reveal and activation-reported
+columns) are recorded in `CHANGELOG.md`. The later outline and inspector changes are described below.
+Slice 1 implements Decision 1 and the hover, focus, click-reveal and activation-reported
 selection of Decision 3, plus the host-side half of Decision 6 (the measured surface anchored at the stage
 origin). Slice 3 implements Decision 2 and the "opens the details layer" clause of Decision 3: the structure
 layer opens with the whole tree, a container can be opened into its own level under a header naming the
@@ -157,9 +157,9 @@ card, inserts the single columns block. The shell-side half of Decision 6 is S6.
 
 ### Visual library and selection actions
 
-For `STUDIO-PROD-002`, `003`, `009`, `010` and `013`, the editable local page also opens the
-library when it has content. A short list of frequently used blocks leads the full catalog. Filters
-and illustrations are presentation choices local to a mount. Each card remains a named button.
+For `STUDIO-PROD-002`, `003`, `009`, `010` and `013`, a short list of frequently used blocks leads
+the docked catalog. Filters and illustrations are presentation choices local to a mount. Each card
+remains a named button.
 Illustrations use fixed shell geometry, with a neutral symbol for unrecognized identifiers. The
 shell does not execute a contribution or load its media to illustrate a card.
 
@@ -167,3 +167,27 @@ The same measured insertion gesture can carry a pattern or a column layout. Each
 canonical command and undo step. Selection actions reuse the inspector, outline commands and explicit
 destinations. The shell keeps raw sizing identifiers behind a disclosure when a theme provides no
 choices. No new persisted state, schema, permissions, or host operations are required.
+
+### Finding, placing and editing one block
+
+A long nested list obscures which blocks share a row. Showing every property while editing a value also
+makes it easy to confuse a reusable binding with the content it supplies. Keep one selection and make
+the following changes in the shell (`STUDIO-PROD-003`, `007`, `009`, `010` and `013`).
+
+- Start blank pages with the library open. On populated pages, give that space to the existing
+  structure. Authors can dock the library again with **Add blocks**. In edit mode, a toolbar
+  beside the selected block reuses the panel's edit, duplicate, insert and delete actions.
+- Show columns and their stacked children in the existing semantic outline. An outline drag resolves
+  to the same legal positions as the destination selector. Visual grouping supplies no permissions
+  and never changes the tree's reading order.
+- Use one library for two tasks. On wide screens, **+** opens the grouped choices for a named
+  insertion point. Docking keeps that point while exposing the page for dragging. Both views use
+  the active catalog, including admitted contributions, and the same destination checks.
+- Keep Content, Settings and Advanced inside the selected block's inspector. Opening a child from
+  its parent adds a return step. Switching sections preserves the session's authoring mode. A bound
+  control edits the permitted Entry value. Changing the binding still requires a Blueprint command.
+
+The outline, open sections and return path are local presentation state. This adds catalog messages
+and changes the corpus digest. Integrators refresh the pinned packages, release record, corpus and
+compiled browser assets together. Existing projects need no migration. The command schemas, host
+ports, renderer and authority over saves stay unchanged.
