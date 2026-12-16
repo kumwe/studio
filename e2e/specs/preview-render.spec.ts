@@ -73,7 +73,7 @@ test('the production renderer renders and keeps canonical two-way selection', as
   await shell
     .getByRole('complementary', { name: 'Outline' })
     .getByRole('button', { name: 'Section', exact: true })
-    .click();
+    .press('Space');
   const highlighted = surface.locator('[data-selected="true"]');
   await expect(highlighted).toHaveCount(1);
   const marker = await highlighted.getAttribute('data-marker');
@@ -92,7 +92,7 @@ test('the production renderer renders and keeps canonical two-way selection', as
   await shell
     .getByRole('complementary', { name: 'Outline' })
     .getByRole('button', { name: 'Section', exact: true })
-    .click();
+    .press('Space');
   await renderedDivider.click();
   // The activation opens the details view for the resolved node: the
   // selection path names it, and "Back" returns to the structure view.

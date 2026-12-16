@@ -353,6 +353,11 @@ function outlineEntry(element: KumweStudioElement, nodeId: string): HTMLButtonEl
   return entry;
 }
 
+function selectForStructure(entry: HTMLButtonElement): void {
+  entry.focus();
+  entry.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: ' ' }));
+}
+
 function pointerEvent(
   type: string,
   pointerId: number,
@@ -874,7 +879,7 @@ describe('shell preview surface', () => {
 
     element.undo();
     await settle(element);
-    outlineEntry(element, 'text-1').click();
+    selectForStructure(outlineEntry(element, 'text-1'));
     await settle(element);
     const destination = element.shadowRoot?.querySelector<HTMLSelectElement>(
       '.outline-move-destination',
@@ -1067,8 +1072,7 @@ describe('shell preview surface', () => {
 
     // Selecting the entry while it holds focus keeps both states on the rect;
     // the solid selection stroke taking precedence is a browser-lane check.
-    entry.click();
-    entry.focus();
+    selectForStructure(entry);
     await settle(element);
     const selectedAndFocused = measuredRegion(element, 'text-1');
     expect(selectedAndFocused.dataset.selected).toBe('true');
@@ -1324,7 +1328,7 @@ describe('palette-to-canvas insertion', () => {
       'section-b',
       'text-2',
     ]);
-    outlineEntry(element, 'text-2').click();
+    selectForStructure(outlineEntry(element, 'text-2'));
     await settle(element);
     const destination = element.shadowRoot?.querySelector<HTMLSelectElement>(
       '.outline-move-destination',

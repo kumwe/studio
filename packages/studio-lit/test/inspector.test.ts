@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  coreProductionInitialProperties,
+  createCoreProductionBlockDefinitions,
+} from '@kumwe/studio-core';
+import {
   STUDIO_CONTRACT_VERSION,
   type BlockDefinition,
   type BlockType,
@@ -199,6 +203,149 @@ function savePropertyCommand(element: KumweStudioElement): SetPropertyCommand {
     type: 'studio.command/set-property',
   };
 }
+
+describe('block animation settings', () => {
+  const selector = '[data-scalar-key="property:design.animation"] select';
+  const animations = ['none', 'fade', 'slide', 'scale', 'parallax'];
+  const definitions = createCoreProductionBlockDefinitions().filter(
+    (definition) => definition.type === 'studio.core/heading',
+  );
+
+  function heading(): BlueprintNode {
+    const node = blueprintNode('headline', 'studio.core/heading');
+    node.properties = coreProductionInitialProperties('studio.core/heading');
+    node.bindings.text = {
+      source: { kind: 'entry-field', fieldPath: ['title'] },
+      onError: 'error',
+      onNull: 'empty',
+      transforms: [],
+    };
+    return node;
+  }
+
+  async function openSettings(element: KumweStudioElement): Promise<HTMLSelectElement> {
+    await selectNode(element, 'headline');
+    const region = inspectorRegion(element);
+    region.querySelector<HTMLElement>('.inspector-settings > summary')?.click();
+    await element.updateComplete;
+    const menu = region.querySelector<HTMLSelectElement>(`.inspector-settings[open] ${selector}`);
+    if (!menu) throw new Error('Missing animation menu in Settings.');
+    return menu;
+  }
+
+  it('edits the base design in one undoable command while preserving the linked heading', async () => {
+    const node = heading();
+    const design = { align: 'center', visibility: { compact: 'hidden' } };
+    node.properties.design = design;
+    const element = await mountShell({
+      definitions,
+      roots: [node],
+      viewports: themeViewports(),
+    });
+    viewportButton(element, 'narrow').click();
+    await element.updateComplete;
+    const commands = observeCommands(element);
+    const menu = await openSettings(element);
+    expect(menu.closest('label')?.querySelector('span')?.textContent?.trim()).toBe('Animation');
+    expect([...menu.options].map((option) => option.value)).toEqual(animations);
+    expect(menu.value).toBe('none');
+    expect(menu.disabled).toBe(false);
+    menu.value = 'slide';
+    menu.dispatchEvent(new Event('change'));
+    await element.updateComplete;
+
+    const next = { ...design, animation: 'slide' };
+    expect(commands).toHaveLength(1);
+    expect(commands[0]?.type).toBe('studio.command/set-property');
+    expect(commands[0]?.payload).toEqual({ nodeId: node.id, property: 'design', value: next });
+    expect(selectedNode(element, node.id)).toEqual({
+      ...node,
+      properties: { ...node.properties, design: next },
+    });
+    element.undo();
+    await element.updateComplete;
+    expect(selectedNode(element, node.id)).toEqual(node);
+    expect(menu.value).toBe('none');
+    element.remove();
+  });
+
+  it.each(animations)(
+    'shows %s without allowing changes in a read-only session',
+    async (animation) => {
+      const node = heading();
+      node.properties.design = { animation };
+      const element = await mountShell({
+        definitions,
+        roots: [node],
+        sessionState: 'read-only',
+      });
+      const menu = await openSettings(element);
+      const commands = observeCommands(element);
+      expect(menu.disabled).toBe(true);
+      expect(menu.value).toBe(animation);
+      menu.value = animation === 'none' ? 'fade' : 'none';
+      menu.dispatchEvent(new Event('change'));
+      await element.updateComplete;
+      expect(commands).toEqual([]);
+      expect(selectedNode(element, node.id)).toEqual(node);
+      element.remove();
+    },
+  );
+
+  it('leaves presentation editing to a registered host adapter', async () => {
+    const element = await mountShell({ definitions, roots: [heading()] });
+    element.authoringControlRegistry = new StudioAuthoringControlRegistry({
+      extensionControls: [
+        {
+          control: 'studio.control/presentation',
+          mount({ holder, readOnly, value }) {
+            const button = document.createElement('button');
+            button.textContent = 'Host design';
+            holder.append(button);
+            return {
+              destroy: () => button.remove(),
+              focus: () => button.focus(),
+              readOnly: readOnly === true,
+              value: () => value,
+            };
+          },
+        },
+      ],
+    });
+    await selectNode(element, 'headline');
+    await element.authoringReady;
+    const region = inspectorRegion(element);
+    expect(region.querySelector('[data-authoring-name="design"] button')?.textContent).toBe(
+      'Host design',
+    );
+    expect(region.querySelector(selector)).toBeNull();
+    element.remove();
+  });
+
+  it('requires both the declared presentation control and a supported animation schema', async () => {
+    const [production] = definitions;
+    if (!production) throw new Error('Missing production heading definition.');
+    const unrelated = defineTestBlock({
+      type: 'example.host/unrelated',
+      propertySchema: production.propertySchema,
+    });
+    const custom = defineTestBlock({
+      type: 'example.host/custom',
+      propertySchema: { type: 'object', properties: { design: { type: 'string' } } },
+    });
+    custom.propertyControls = [{ property: 'design', control: 'studio.control/presentation' }];
+    const element = await mountShell({
+      definitions: [unrelated, custom],
+      roots: [blueprintNode('first', unrelated.type), blueprintNode('second', custom.type)],
+    });
+    for (const id of ['first', 'second']) {
+      await selectNode(element, id);
+      expect(element.selection).toEqual([id]);
+      expect(inspectorRegion(element).querySelector(selector)).toBeNull();
+    }
+    element.remove();
+  });
+});
 
 describe('inspector property editing', () => {
   it('commits a property edit with Enter through set-property and announces it', async () => {
@@ -594,7 +741,8 @@ describe('inspector layers', () => {
       ],
     });
     await element.updateComplete;
-    await selectNode(element, 'text-1');
+    outlineEntry(element, 'text-1').dispatchEvent(keydown({ key: ' ' }));
+    await element.updateComplete;
     await element.authoringReady;
     const view = (): string | null =>
       element.shadowRoot?.querySelector('.workspace')?.getAttribute('data-panel-view') ?? null;

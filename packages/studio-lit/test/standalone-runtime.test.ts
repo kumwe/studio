@@ -313,7 +313,9 @@ describe('standalone local Studio runtime', () => {
     expect(blueprint.document?.roots).toEqual(roots);
 
     // A `+` before the first root reaches position 0, which the host honours.
-    button('button.outline-entry[data-node-id="columns-1"]').click();
+    button('button.outline-entry[data-node-id="columns-1"]').dispatchEvent(
+      new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: ' ' }),
+    );
     await flush();
     button('.outline-controls button.outline-add-before').click();
     await flush();

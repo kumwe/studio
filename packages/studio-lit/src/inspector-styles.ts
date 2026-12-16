@@ -77,6 +77,18 @@ export const inspectorStyles: CSSResult = css`
     }
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    .inspector-sections > details[open]::details-content {
+      animation: studio-section-in 150ms ease-out;
+    }
+    @keyframes studio-section-in {
+      from {
+        opacity: 0.55;
+        transform: translateY(0.2rem);
+      }
+    }
+  }
+
   .inspector-sections .scalar-control > span,
   .inspector-sections dt {
     font-weight: 600;

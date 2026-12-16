@@ -225,7 +225,7 @@ function removeNodeCommand(element: KumweStudioElement, nodeId: string): RemoveN
 }
 
 async function selectNode(element: KumweStudioElement, nodeId: string): Promise<void> {
-  outlineEntry(element, nodeId).click();
+  expect(keydown(outlineEntry(element, nodeId), ' ').defaultPrevented).toBe(true);
   await element.updateComplete;
 }
 
@@ -386,11 +386,14 @@ describe('kumwe-studio element', () => {
     element.remove();
   });
 
-  it('selecting through the outline updates inspector and canvas selection', async () => {
+  it('Space selects in the outline and updates the canvas and inspector without opening it', async () => {
     const element = await mountShell({ roots: structuredRoots() });
 
+    outlineEntry(element, 'text-1').focus();
     await selectNode(element, 'text-1');
 
+    expect(panelView(element)).toBe('structure');
+    expect(activeOutlineNodeId(element)).toBe('text-1');
     expect(outlineEntry(element, 'text-1').getAttribute('aria-pressed')).toBe('true');
     const inspector = element.shadowRoot?.querySelector('.inspector');
     expect(inspector?.textContent).toContain('text-1');
@@ -954,6 +957,24 @@ describe('layered structure navigation', () => {
     expect(activeOutlineNodeId(element)).toBe('section-1');
     // At the page level in the structure view Escape is not consumed.
     expect(keydown(outlineEntry(element, 'section-1'), 'Escape').defaultPrevented).toBe(false);
+    element.remove();
+  });
+
+  it('opens a container for editing on one click and returns to the same row on Back', async () => {
+    const element = await mountShell({ roots: structuredRoots() });
+
+    outlineEntry(element, 'section-1').click();
+    await settle(element);
+    expect(element.selection).toEqual(['section-1']);
+    expect(panelView(element)).toBe('details');
+    expect(workspace(element).getAttribute('data-pane')).toBe('inspector');
+    expect(liveRegionText(element)).toBe('Showing Inspector for Section');
+
+    panelBack(element)?.click();
+    await settle(element);
+    expect(panelView(element)).toBe('structure');
+    expect(activeOutlineNodeId(element)).toBe('section-1');
+    expect(workspace(element).hasAttribute('data-panel-scope')).toBe(false);
     element.remove();
   });
 

@@ -48,12 +48,13 @@ test('the workspace reflows at 320 CSS px without losing core functions', async 
   const outlineEntry = shell
     .getByRole('complementary', { name: 'Outline' })
     .getByRole('button', { name: 'Section' });
-  await outlineEntry.click();
+  await outlineEntry.press('Space');
   await expect(outlineEntry).toBeFocused();
   await expect(outlineEntry).toHaveAttribute('aria-pressed', 'true');
 
-  // The inspector region remains reachable and its editors accept focus.
-  await showPane(shell, 'Inspector');
+  // Activating a row switches sheets without using the pane switcher.
+  await outlineEntry.click();
+  await expect(shell.locator('.workspace')).toHaveAttribute('data-pane', 'inspector');
   const inspector = shell.getByRole('complementary', { name: 'Inspector' });
   await expect(inspector).toContainText('Identifier');
   await openAdvancedInspector(shell);

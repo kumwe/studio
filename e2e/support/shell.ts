@@ -124,17 +124,6 @@ export async function populateShell(page: Page, shell: Locator): Promise<void> {
     .getByRole('button', { name: 'Section', exact: true })
     .last();
   await outlineEntry.click();
-  // At wide widths the details view opens through the selected entry's
-  // visible `Edit` control; on the narrow sheets the Inspector sheet is the
-  // details view itself.
-  const switcher = shell.getByRole('navigation', { name: 'Workspace panels' });
-  if (!(await switcher.isVisible())) {
-    await shell
-      .getByRole('group', { name: 'Block actions' })
-      .getByRole('button', { name: 'Edit', exact: true })
-      .click();
-  }
-  await showPane(shell, 'Inspector');
   await expect(shell.getByRole('complementary', { name: 'Inspector' })).toContainText('Identifier');
   await page.keyboard.press('Control+k');
   await expect(shell.getByRole('textbox', { name: 'Filter commands' })).toBeFocused();

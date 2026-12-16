@@ -179,13 +179,20 @@ the following changes in the shell (`STUDIO-PROD-003`, `007`, `009`, `010` and `
   beside the selected block reuses the panel's edit, duplicate, insert and delete actions.
 - Show columns and their stacked children in the existing semantic outline. An outline drag resolves
   to the same legal positions as the destination selector. Visual grouping supplies no permissions
-  and never changes the tree's reading order.
+  and never changes the tree's reading order. Give each row a persistent thin border in the
+  Outline. Reveal a grip on the active row so touch users can scroll the rest of the tree.
+  The page itself keeps its existing hover, focus and selection indicators.
+- Open the editor from either the page or the Outline. Keep **Block actions** and **Space**
+  available for selection without navigation. Return to the same row on **Back**. Respect
+  reduced motion when transitioning between panels and revealing the block on the page.
 - Use one library for two tasks. On wide screens, **+** opens the grouped choices for a named
   insertion point. Docking keeps that point while exposing the page for dragging. Both views use
   the active catalog, including admitted contributions, and the same destination checks.
 - Keep Content, Settings and Advanced inside the selected block's inspector. Opening a child from
   its parent adds a return step. Switching sections preserves the session's authoring mode. A bound
   control edits the permitted Entry value. Changing the binding still requires a Blueprint command.
+  For a declared presentation control without a host editor, offer the supported animation
+  choices in Settings. Merge the chosen value into the base design using the existing command.
 
 The outline, open sections and return path are local presentation state. This adds catalog messages
 and changes the corpus digest. Integrators refresh the pinned packages, release record, corpus and

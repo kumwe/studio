@@ -2,9 +2,92 @@ import { css, type CSSResult } from 'lit';
 
 /** Each slot measures its own available space, including nested layouts and narrow sheets. */
 export const mapStyles: CSSResult = css`
+  /* The header stays in view while the tree scrolls, so the disclosure
+     control is reachable from any entry the panel has scrolled to. */
+  .panel-header {
+    align-items: center;
+    background: var(--studio-panel);
+    /* A sticky box holds at the scrollport's content edge, so the panel's
+       own top padding is painted by the shadow rather than pulled over by
+       a negative margin, which would only push the header onto the row
+       below it. */
+    box-shadow: 0 -0.875rem 0 0 var(--studio-panel);
+    display: flex;
+    gap: 0.5rem;
+    inset-block-start: 0;
+    justify-content: space-between;
+    padding-block: 0 0.25rem;
+    position: sticky;
+    z-index: 1;
+  }
+
+  .panel-header > h2 {
+    margin: 0;
+  }
+
+  .add-blocks-toggle,
+  .panel-back,
+  .outline-whole-tree {
+    font-size: 0.8125rem;
+  }
+
+  .panel-back-glyph {
+    margin-inline-end: 0.25rem;
+  }
+
+  /* An opened level lays its header out as two lines: the way back beside
+     the disclosure, then the level's name beside the way to the whole tree. */
+  .panel-header[data-scope] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    justify-items: start;
+  }
+
+  .panel-header[data-scope] > .add-blocks-toggle,
+  .panel-header[data-scope] > .outline-whole-tree {
+    justify-self: end;
+  }
+
+  .outline-scope-heading {
+    overflow-wrap: anywhere;
+  }
+
+  /* The inset ring is the non-colour hover indicator, mirrored by the page
+     rect; it composes with the pressed bar so a hovered selected entry
+     still shows both states. */
+  .outline-entry[data-hovered='true'] {
+    background: color-mix(in srgb, var(--studio-primary), transparent 92%);
+    box-shadow: inset 0 0 0 1px var(--studio-primary);
+  }
+
+  .outline-entry[data-hovered='true'][aria-pressed='true'] {
+    box-shadow:
+      inset 0.1875rem 0 0 var(--studio-primary),
+      inset 0 0 0 1px var(--studio-primary);
+  }
+
+  .outline-move-destination-label {
+    display: grid;
+    flex-basis: 100%;
+    font-size: 0.75rem;
+    gap: 0.25rem;
+    min-inline-size: 0;
+  }
+
+  .outline-move-destination {
+    border: 1px solid var(--studio-border);
+    border-radius: 0.375rem;
+    box-sizing: border-box;
+    font: inherit;
+    inline-size: 100%;
+    max-inline-size: 100%;
+    min-inline-size: 0;
+    padding: 0.375rem 0.5rem;
+  }
+
   .outline .tree {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.125rem;
+    gap: 0.1875rem;
   }
   .outline > .tree {
     gap: 0.625rem;
@@ -24,10 +107,12 @@ export const mapStyles: CSSResult = css`
     border: 0;
     margin: 0;
     padding: 0;
-    background: #eef1f6;
   }
-  .map-slot .tree {
-    padding: 0.125rem;
+  .map-slot > .tree {
+    margin-block-start: 0.1875rem;
+  }
+  .map-slot > .tree:not([data-columns='1']) {
+    row-gap: 0.5rem;
   }
   .map-slot .outline-slot-label {
     display: block;
@@ -76,6 +161,11 @@ export const mapStyles: CSSResult = css`
     display: flex;
     flex: 1;
   }
+  .outline .map-row > .outline-entry {
+    background: white;
+    border: 1px solid var(--studio-border);
+    border-radius: 0.3rem;
+  }
   .map-row .outline-entry {
     position: relative;
     display: flex;
@@ -83,8 +173,6 @@ export const mapStyles: CSSResult = css`
     justify-content: center;
     gap: 0.375rem;
     padding: 0.375rem 1.5rem;
-    border-radius: 0.1875rem;
-    border: 1px solid transparent;
     min-block-size: 2.875rem;
     min-inline-size: 0;
     line-height: 1.35;
@@ -107,13 +195,39 @@ export const mapStyles: CSSResult = css`
     place-items: center;
     inline-size: 1.5rem;
     touch-action: none;
-    opacity: 0.5;
-  }
-  .map-row .map-handle .builder-icon {
+    visibility: hidden;
     pointer-events: none;
   }
-  .map-row .outline-entry[aria-pressed='true'],
-  .map-row .outline-entry[data-hovered='true'] {
+  .map-handle::before {
+    content: '';
+    inline-size: 10px;
+    block-size: 15px;
+    background: radial-gradient(circle, currentColor 1.1px, transparent 1.5px) 0 0 / 5px 5px;
+  }
+  @media (forced-colors: active) {
+    .map-handle::before {
+      forced-color-adjust: none;
+      color: ButtonText;
+    }
+  }
+  /* Only a visible grip claims a touch gesture. A mouse can drag the entire row. */
+  .map-row:hover > .outline-entry .map-handle,
+  .map-row .outline-entry[data-carrying] .map-handle,
+  .outline:not(:has(.map-row:hover)) .outline-entry:focus-visible .map-handle {
+    visibility: visible;
+    pointer-events: auto;
+  }
+  @media (any-pointer: coarse) {
+    .outline:not(:has(.map-row:hover, .outline-entry:focus-visible))
+      .outline-entry[aria-pressed='true']
+      .map-handle {
+      visibility: visible;
+      pointer-events: auto;
+    }
+  }
+  .outline
+    .map-row
+    > .outline-entry:is([data-hovered='true'], :focus-visible, [aria-pressed='true']) {
     border-color: var(--studio-primary);
     color: var(--studio-primary);
     background: color-mix(in srgb, var(--studio-primary) 6%, white);
@@ -125,7 +239,13 @@ export const mapStyles: CSSResult = css`
   }
   .map-link {
     display: flex;
+    position: absolute;
+    inset-inline-end: 0.375rem;
+    inset-block-start: 0.3125rem;
     color: var(--studio-primary);
+  }
+  .map-link .builder-icon {
+    font-size: 0.875rem;
   }
   .map-label,
   .map-caption {
@@ -150,7 +270,6 @@ export const mapStyles: CSSResult = css`
     font-weight: 650;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    background: transparent;
   }
   .map-row .unresolved {
     overflow-wrap: anywhere;
@@ -209,6 +328,8 @@ export const mapStyles: CSSResult = css`
   /* Keep the complete command set at the selected row. Names stay in the
      accessibility tree when a narrow column only has room for the icons. */
   .outline-controls {
+    display: flex;
+    flex-wrap: wrap;
     background: white;
     align-items: center;
     gap: 0.125rem;
@@ -293,7 +414,6 @@ export const mapStyles: CSSResult = css`
       flex-shrink: 1;
       max-inline-size: 100%;
     }
-    .outline-move-destination-label .builder-icon,
     .map-row .map-duplicate {
       display: none;
     }
@@ -314,9 +434,6 @@ export const mapStyles: CSSResult = css`
     }
   }
   @container (max-width: 12rem) {
-    .map-row .outline-entry {
-      padding-inline-end: 0.375rem;
-    }
     .map-row .map-label {
       white-space: normal;
       text-wrap: balance;
@@ -331,27 +448,24 @@ export const mapStyles: CSSResult = css`
     .outline-controls button {
       min-inline-size: 1.5rem;
     }
-    /* A native selector still owns focus and its option menu. Reserve
-       its display area for the move icon when the prompt cannot fit. */
-    .outline-move-destination-label {
-      position: relative;
-    }
-    .outline-move-destination-label .builder-icon {
-      display: block;
-      position: absolute;
-      inset-inline-start: 0.625rem;
-      pointer-events: none;
-    }
-    .outline-controls .outline-move-destination {
-      padding-inline-start: calc(100% - 1.25rem);
-      text-overflow: clip;
-    }
   }
-  @container (max-width: 9rem) {
+  @container (max-width: 11rem) {
+    .map-item > .outline-controls {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border: 1px solid var(--studio-border);
+      border-radius: 0.3rem;
+      margin-block-start: 0.1875rem;
+    }
+    .outline-controls > .map-inserts,
+    .outline-controls > .outline-move-destination-label {
+      grid-column: 1 / -1;
+      justify-content: center;
+    }
     .map-row .outline-entry {
       flex-direction: column;
       gap: 0.1875rem;
-      padding: 0.625rem 0.25rem;
+      padding: 0.5625rem 0.25rem;
       font-size: 0.75rem;
     }
     .map-row .map-label {
@@ -361,9 +475,8 @@ export const mapStyles: CSSResult = css`
       inset-block-end: auto;
       block-size: 1.5rem;
     }
-    .map-row .map-shortcuts {
-      display: none;
-    }
+  }
+  @container (max-width: 9rem) {
     .map-slot .outline-slot-label {
       text-align: center;
       padding-inline: 0.0625rem;

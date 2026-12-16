@@ -111,7 +111,7 @@ test('hosted Studio validates and inserts a host block inside a target-extended 
     'Unsupported Studio block',
   );
 
-  await shell.locator('button.outline-entry[data-node-id="section-1"]').click();
+  await shell.locator('button.outline-entry[data-node-id="section-1"]').press('Space');
   await shell.locator('.command-palette-toggle').click();
   await shell
     .locator('button.command-entry[data-command-id="insert-org.example.catalog/price@1.0.0"]')

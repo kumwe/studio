@@ -99,15 +99,21 @@ test('the public canvas stays live while typed content, layout and presentation 
   await expect(workspace).toHaveAttribute('data-panel-view', 'structure');
   const entry = studio.locator(`button.outline-entry[data-node-id="${nodeId ?? ''}"]`);
   await expect(entry).toBeFocused();
-  // Clicking the outline entry selects and focuses it at once: the rect
-  // carries both states and selection keeps its solid stroke.
-  await entry.click();
+  // Space keeps structural actions available and leaves the selected
+  // block focused, with a solid stroke on its canvas region.
+  await entry.press('Space');
   await expect(entry).toBeFocused();
   await expect(region).toHaveAttribute('data-selected', 'true');
   await expect(region).toHaveAttribute('data-focused', 'true');
   expect(await region.evaluate((element) => getComputedStyle(element).strokeDasharray)).toBe(
     'none',
   );
+  // Enter opens the selected block directly and Back restores keyboard focus.
+  await entry.press('Enter');
+  await expect(input).toBeFocused();
+  await inspectorLandmark.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(entry).toBeFocused();
+
   await stage.focus();
   await page.keyboard.press('Enter');
   await expect(input).toBeFocused();
@@ -212,8 +218,10 @@ test('small-screen sheets preserve a rendered page and expose the same typed con
   await expect(canvas).toBeVisible();
   await showWorkspacePane(studio, 'Outline');
   await studio.locator('.outline-entry').first().click();
-  await showWorkspacePane(studio, 'Inspector');
-  await studio.locator('[data-scalar-key="port:text"] input').fill('Mobile authoring');
+  await expect(studio.locator('.workspace')).toHaveAttribute('data-pane', 'inspector');
+  const title = studio.locator('[data-scalar-key="port:text"] input');
+  await expect(title).toBeFocused();
+  await title.fill('Mobile authoring');
   await showWorkspacePane(studio, 'Canvas');
   await expect(canvas.getByRole('heading', { name: 'Mobile authoring' })).toBeVisible();
   const overflow = await page.evaluate(

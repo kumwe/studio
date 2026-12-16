@@ -160,10 +160,14 @@ export class StudioLocalCanvas {
     this.#requestMeasurement();
   }
 
-  public reveal(nodeId: NodeId): void {
+  public reveal(nodeId: NodeId, smooth = false): void {
     for (const element of this.#root.querySelectorAll<HTMLElement>('[data-studio-node]')) {
       if (element.dataset.studioNode === nodeId) {
-        element.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+        element.scrollIntoView?.({
+          block: 'nearest',
+          inline: 'nearest',
+          behavior: smooth ? 'smooth' : 'instant',
+        });
         break;
       }
     }

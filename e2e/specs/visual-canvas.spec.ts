@@ -46,7 +46,7 @@ test('measured visual drag reparents, cancels cleanly, and has the same keyboard
   const sections = outline.locator('button.outline-entry', { hasText: 'Section' });
   const secondSectionId = await sections.nth(1).getAttribute('data-node-id');
   expect(secondSectionId).not.toBeNull();
-  await sections.nth(0).click();
+  await sections.nth(0).press('Space');
   await blocks.getByRole('button', { name: 'Divider', exact: true }).click();
   await expect(
     preview
@@ -131,7 +131,7 @@ test('measured visual drag reparents, cancels cleanly, and has the same keyboard
       .nth(0)
       .locator('[data-studio-block="divider"]'),
   ).toHaveCount(1);
-  await contentOutline.click();
+  await contentOutline.press('Space');
   const destination = shell.locator('select.outline-move-destination');
   const options = destination.locator('option');
   let optionValue: string | null = null;
