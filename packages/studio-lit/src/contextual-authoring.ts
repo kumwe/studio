@@ -47,6 +47,7 @@ import type {
 } from '@kumwe/studio-protocol';
 import {
   isStudioAuthoringControlId,
+  MediaServicesRequiredError,
   STUDIO_AUTHORING_CONTROL_IDS,
   supportsEntryControl,
   StudioAuthoringControlRegistry,
@@ -586,8 +587,15 @@ export class KumweStudioContextualElement extends LitElement {
     if (this.contextualSession !== undefined) {
       return { ...this.contextualSession.dirty };
     }
+    // On project replacement Lit renders this footer before updating the child.
+    // Never report the previous project's edits against the incoming snapshot.
+    const shell = this.blueprintElement;
     return {
-      blueprint: this.#initialDirty.has('blueprint') || (this.blueprintElement?.dirty ?? false),
+      blueprint:
+        this.#initialDirty.has('blueprint') ||
+        (shell !== undefined &&
+          shell.configuration === this.#blueprintSessionConfiguration &&
+          shell.dirty),
       entry:
         this.#draft !== undefined && this.#draft.entryVersion !== this.#draft.entrySavedVersion,
       model:
@@ -1781,6 +1789,10 @@ export class KumweStudioContextualElement extends LitElement {
         controls.set(target.key, active);
       } catch (error) {
         if (!current() || !holder.isConnected) continue;
+        if (error instanceof MediaServicesRequiredError) {
+          holder.textContent = this.#text('studio.shell/media-service-required');
+          continue;
+        }
         holder.textContent = this.#text('studio.contextual/control-unavailable');
         this.#announceCommandFailure(error);
       }
@@ -1807,7 +1819,8 @@ function entryControlValue(
   ) {
     return '';
   }
-  if (control === STUDIO_AUTHORING_CONTROL_IDS.richText) return { content: [], type: 'doc' };
+  if (control === STUDIO_AUTHORING_CONTROL_IDS.richText)
+    return { content: [{ type: 'paragraph' }], type: 'doc' };
   if (control === STUDIO_AUTHORING_CONTROL_IDS.money) return { amount: '0', currency: 'USD' };
   if (control === STUDIO_AUTHORING_CONTROL_IDS.mediaCollection || field.cardinality === 'many') {
     return [];

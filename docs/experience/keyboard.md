@@ -18,7 +18,7 @@ does not depend on this document.
 | `Delete`                                                                         | Delete the focused node (`remove-node`)                                                                                                                                                                            |
 | `Arrow Right`                                                                    | Open the focused container as the panel's current level; on a block without children, open its details and focus its first control. A modified arrow is not consumed                                               |
 | `Arrow Left`                                                                     | Return to the parent level; the container that was opened takes focus. At the page level, or with a modifier, the key is not consumed                                                                              |
-| `Escape`                                                                         | In the details view return to the structure with the selected entry focused (or the Outline region when nothing is selected); in an opened level return to its parent                                              |
+| `Escape`                                                                         | Return from a nested item to its parent inspector, from details to the focused Outline entry, or from an opened level to its parent                                                                                |
 | `Back` / `Show whole tree`                                                       | The same returns as buttons in the panel header; `Edit` and `Open` under the selected entry are the pointer paths                                                                                                  |
 | `Add to page` / `Add block into {slot}` / `Add block before` / `Add block after` | Native buttons at the end of the page level, at the end of each slot of an opened level and under the selected row; each opens the add layer for that exact parent, slot and position and focuses its search field |
 | Destination selector                                                             | Move to any valid root/slot position (`move-node` or `reorder-children`)                                                                                                                                           |
@@ -36,17 +36,23 @@ or imperatively mounted control keeps its own `Escape` — and not in the contex
 where the docked panel is the details view, no `Back` is rendered and the `Blueprint` tab returns. Each
 layer change, and a new block shown in the details view, is announced once; hover is not.
 
-Every add control names its destination before a block is chosen. The add layer's header reads
-`Adding to {collection}, position n of m` for the destination chosen through a `+` and describes the search
-field, which takes focus; the block cards, command-palette inserts and patterns that the destination refuses
-are disabled, and an add control with no admissible block is itself disabled. `Escape` inside the add layer
-(from its cards and chrome, or from the search field while it is empty) clears the destination without closing
-the layer or moving focus; a changed selection (the author's, or a host's through `selectNode()`), closing the
-layer, leaving the structure view or any change to the destination's own collection (a move, an undo or redo,
-a removal) also clears it. The empty page and every empty container offer the same destinations as native
-buttons: `Add to page` in the empty-page zone, and `Add block into {slot} of {parent} ({id})` in the
-`Empty containers` group under the page, whose names always differ because they carry the parent's id. The
-column cards (`2 columns`, `3 columns`, `4 columns`) insert a columns block with that many stack children as
+### Inserting at a named position
+
+Each **+** opens the library and focuses the search field. Its description names the destination
+as `Adding to {collection}, position n of m`. On a wide screen **Browse all blocks** expands
+the docked library. **Dock in sidebar** retains the pending destination and focuses search.
+A block, pattern or command palette insert that cannot use that position is disabled.
+
+While the search field contains text, `Escape` belongs to the field. Pressing `Escape` in the empty
+field or elsewhere in the chooser clears the pending destination and returns to the dock on wide
+screens. The destination also expires when the library closes, the selection changes (including
+`selectNode()`), the author leaves the structure view or a move, removal, undo or redo changes
+the destination collection.
+
+An empty page offers **Add to page**. Each empty container has a native button labelled
+`Add block into {slot} of {parent} ({id})` in the **Empty containers** group under the page.
+The identifier distinguishes otherwise identical containers. The column cards
+(`2 columns`, `3 columns`, `4 columns`) insert a columns block with that many stack children as
 one undoable step, announced once, and those stacks' entries read `Stack, column n of N`.
 
 ## Command palette
@@ -82,12 +88,13 @@ the `Empty containers` list under the page. A drag that ends over the disc keeps
 block with an empty slot (a card without actions, for instance) draws no band over its content; its button
 in the list is the way in.
 
-Dragging is a pure enhancement (SR-017). The selected outline entry exposes a native destination selector
-containing every valid root/slot position, and the command palette exposes the same destinations. All three
-paths use the same candidate set and semantic dispatcher. Candidate labels name the parent node ID as well
-as the slot and exact position, so no spatial inference is required. Slot accepts/cardinality, source-slot
-minimums, session permissions, modes, locked subtrees and hybrid composition boundaries remove invalid
-choices before geometry is considered.
+Drag a row's handle in the Outline. Drop on the upper or lower half of another row to place
+the block before or after it. Drop on a marked empty slot or a visible slot heading to append
+the block. You can also drop it directly on the editable page. The selected row's **Move block
+to another position or slot** selector and the command palette offer the same valid destinations
+(SR-017, SR-039). Each choice names the parent node ID, slot and exact position. Slot constraints,
+session permissions, modes, locked subtrees and hybrid composition boundaries determine the valid
+choices before the shell considers geometry.
 
 The SVG drop indicator is paired with a textual status naming the destination. `Escape` is captured for an
 active drag even if pointer capture or rerender changed focus; `pointercancel` has the same effect. Either
@@ -114,41 +121,43 @@ control.
 
 ## Inspector
 
-The inspector edits the selected node without leaving the keyboard. Every control is a native
-input, select, button, or disclosure, so `Tab` moves through them in one documented order. Ordinary
-typed controls come first: native text, multi-line, number, integer, and switch controls for the
-block's declared scalar ports (an Entry-bound port edits the Entry value through the guarded value
-adapter and never replaces the binding); Studio-owned authoring controls; typed controls for scalar
-property schemas; the recipe selector when the active theme offers a matching recipe; declared
-Design token selectors and their `Remove` buttons; the Layout size-role section; then resource
-binding controls. The `Advanced properties and bindings` disclosure follows and holds the raw
-editors: identifier and type facts, base property rows whose value inputs hold the JSON
-serialization of the property (value input, then `Unset`); the add-property row (name, value,
-`Add property`); model field selectors and their `Remove` buttons, or the legacy binding rows and
-set-binding form when no model port is negotiated; and — when the host supplies viewports — the
-responsive rows for the active viewport and the add-override form. In read-only or
-mode-incompatible sessions the corresponding controls are disabled.
+The inspector opens one section at a time. `Tab` visits the section summaries and the open
+section's controls in document order. Use `Enter` or `Space` on a summary to open that section,
+or `Arrow Left` and `Arrow Right` to move between summaries in visual order. Selecting an open
+Settings or Advanced summary returns to Content.
 
-A single click on a rendered block selects it, reveals its outline entry and opens the details view without
-moving focus to any control; `Back` returns to the structure view with that entry focused and scrolled into
-view. Activating a rendered block on the visual canvas — a double-click on its measured region, or
-`Enter`/`F2` while the canvas stage has focus and a block is selected — keeps the page visible, opens the
-details view and moves focus to that block's first enabled typed control in the inspector (or to the
-header's `Back` control when no typed control can take focus). Value editing remains a canonical command
-over the Entry or Blueprint draft; the rendered markup is never edited in place.
+- **Content** starts with typed port editors, custom controls and resource bindings. A block with
+  only properties puts its typed editors here too. Containers list children by slot. Choose a
+  child to edit it, or add a block to an available slot. **Dynamic content** opens Advanced at
+  the projected field controls where available. Selection actions follow the editors.
+- **Settings** groups typed properties, theme recipes, design tokens and layout sizing. Without
+  a theme vocabulary the raw size identifiers are inside **Layout**.
+- **Advanced** shows projected field bindings first when available, followed by the block's
+  identifier and type, JSON property values with **Unset** and **Add property**, remaining
+  binding controls and active viewport overrides. A host may label the section using its existing
+  **Advanced properties and bindings** translation.
+
+Permissions apply in every section. Editing a bound value uses the authorized Entry adapter and
+preserves the Blueprint binding. **Back** and `Escape` from the panel controls return from a child
+opened through Content to its parent inspector and focus that item's button. Continue back to
+return to the selected Outline entry. Text editors, inputs and selectors retain their own keyboard behavior.
+
+Clicking a block on the page opens its details without moving focus into the editor. Double-click
+the block or press `Enter` or `F2` with the stage focused to focus the first available editing
+control. The header's **Back** control is the fallback when no editor accepts focus.
 
 Every responsive value carries its provenance as text, never as color or position alone: an
 override row states `Overridden for the {viewport} viewport: {value}`, a property the active
 viewport does not override states `Inherited from base: {value}`, and base property rows are
 marked `Base value`.
 
-| Keys              | Operation                                                                                                                             |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `Tab`             | Move through the inspector controls in the documented order                                                                           |
-| `Enter`           | In a value input, parse the text as JSON and commit it                                                                                |
-| `Escape`          | In a value input, revert to the committed value and announce the cancel                                                               |
-| `Escape`          | From `Back` or another button, switch or disclosure of the panel chrome, return to the structure view with the selected entry focused |
-| `Enter` / `Space` | Activate the focused unset, add, set-binding, or remove button                                                                        |
+| Keys              | Operation                                                                                           |
+| ----------------- | --------------------------------------------------------------------------------------------------- |
+| `Tab`             | Move through the inspector controls in the documented order                                         |
+| `Enter`           | In a raw property input, parse the text as JSON and commit it                                       |
+| `Escape`          | In a raw property input, revert to the committed value and announce the cancellation                |
+| `Escape`          | From a panel button, switch or disclosure, return to the parent inspector or selected Outline entry |
+| `Enter` / `Space` | Activate the focused unset, add, set-binding, or remove button                                      |
 
 Property commits dispatch `set-property`, unset buttons `unset-property`, a model field selection or the
 legacy binding form dispatches `set-binding`, and binding removal dispatches `remove-binding`. A model field
@@ -241,7 +250,11 @@ selection that reveals the outline entry without moving focus to a control (SR-0
 navigation with its returns, focus targets and single announcements (SR-035), explicit insertion
 destinations carried by every add control with their non-drag parity (SR-036), columns created as one batch
 and one undo step (SR-037), holder stability of imperatively mounted controls across layers (SR-038), and
-the documented focus targets are all verified there. The browser assertion in
+the documented focus targets are all verified there.
+The section controls (SR-040) and bound Entry editing (SR-041) have focused coverage in
+`packages/studio-lit/test/inspector-tabs.test.ts` and `packages/studio-lit/test/hosted-canvas.test.ts`.
+`e2e/specs/structure-map.spec.ts` covers outline dragging (SR-039). `e2e/specs/builder.spec.ts`
+checks the chooser, sidebar and selection toolbar (SR-042). The browser assertion in
 `e2e/specs/visual-canvas.spec.ts` proves the real SVG hit target, pointer/keyboard `move-node` identity,
 cancelled-drag no-op and zero CSP violations. A change to this table without a matching assertion change is
 a contract violation.

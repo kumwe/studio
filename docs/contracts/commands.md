@@ -87,9 +87,9 @@ surface is an intent projection only; every row still passes through the same he
 | `insert-node`                       | Block palette click, measured canvas drop from the palette, and command palette                            |
 | `remove-node`                       | Inspector and outline actions, Delete key and command palette                                              |
 | `restore-node`                      | Restore-last-deleted command-palette action backed by a journal bounded to `maxHistoryEntries`             |
-| `move-node`                         | Measured canvas reparent, outline destination selector and command-palette destination                     |
+| `move-node`                         | Canvas or outline drag to a new collection, outline destination selector and command palette               |
 | `duplicate-node`                    | Inspector and outline actions, Ctrl/Meta+D and command palette                                             |
-| `reorder-children`                  | Measured canvas reorder, Alt+Arrow, inspector and outline actions/destination selector and command palette |
+| `reorder-children`                  | Canvas or outline drag, Alt+Arrow, inspector and outline actions/destination selector, and command palette |
 | `set-property` / `unset-property`   | Inspector base and responsive controls                                                                     |
 | `reset-inherited-property`          | Inspector responsive-property reset action                                                                 |
 | `set-size-role` / `unset-size-role` | Inspector Layout controls                                                                                  |
@@ -104,8 +104,10 @@ records only successful shell deletions, revalidates the recorded subtree and de
 state, and drops entries outside the configured bound. The journal is not persisted or treated as host
 recovery authority.
 
-`set-field-value` and `add-model-field` belong to entry and content-model authoring surfaces respectively;
-they are intentionally not represented as Blueprint controls.
+`set-field-value` belongs to the Entry and `add-model-field` to the Model. The location of a
+control in the workspace MUST NOT change its command target. In particular, editing an authorized
+Entry value from a block's Content section MUST retain the field binding and address the Entry's
+own revision. Rebinding the port through Advanced requires separate Blueprint permission.
 
 ## Contextual command coverage
 

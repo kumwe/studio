@@ -114,6 +114,73 @@ describe('standalone local Studio runtime', () => {
     expect(target.childElementCount).toBe(0);
   });
 
+  it('shows the incoming outline and clean status when replacing a dirty page', async () => {
+    const element = createStudioStandaloneRuntime();
+    document.body.append(element);
+    const shell = await ready(element);
+    paletteButtons(shell)[0]?.click();
+    await ready(element);
+    const context = element.contextualElement;
+    const footer = (): string | null | undefined =>
+      context?.shadowRoot?.querySelector('.dirty-summary')?.getAttribute('data-dirty');
+    expect(footer()).toBe('true');
+    const clean = element.project;
+    clean.state.dirty = [];
+    element.importProjectJson(clean);
+    const reloaded = await ready(element);
+    expect(reloaded.shadowRoot?.querySelector('.workspace')?.getAttribute('data-library')).toBe(
+      'closed',
+    );
+    expect(footer()).toBe('false');
+    expect(element.project.state.dirty).toEqual([]);
+    element.remove();
+  });
+
+  it('lets authors edit a new card summary without a media service or a synthetic binding', async () => {
+    const element = createStudioStandaloneRuntime();
+    document.body.append(element);
+    const shell = await ready(element);
+    shell.shadowRoot
+      ?.querySelector<HTMLButtonElement>(
+        'button.pattern-apply[data-pattern-id="studio.pattern/feature-grid"]',
+      )
+      ?.click();
+    await ready(element);
+    const card = shell.document?.roots[0]?.slots.items?.[0];
+    if (!card) throw new Error('Missing card in feature grid');
+    shell.selectNode(card.id);
+    shell.revealInspector();
+    await shell.updateComplete;
+    await shell.authoringReady;
+
+    const summary = shell.shadowRoot?.querySelector<HTMLElement>(
+      '[data-authoring-name="summary"] [data-studio-rich-text-surface="strict-csp"] .studio-rich-text-field',
+    );
+    if (!summary) throw new Error('Missing empty summary editor');
+    expect(summary.textContent).toBe('');
+    expect(shell.shadowRoot?.querySelector('[data-authoring-name="media"]')?.textContent).toContain(
+      'connected media library',
+    );
+    expect(shell.shadowRoot?.textContent).not.toContain('authoring control is unavailable');
+    expect(shell.document?.roots[0]?.slots.items?.[0]?.bindings.summary).toBeUndefined();
+
+    summary.textContent = 'Safe to edit';
+    summary.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    await vi.waitFor(() =>
+      expect(shell.document?.roots[0]?.slots.items?.[0]?.bindings.summary?.source).toEqual({
+        kind: 'static-value',
+        value: {
+          type: 'doc',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Safe to edit' }] }],
+        },
+      }),
+    );
+    shell.undo();
+    await shell.updateComplete;
+    await shell.authoringReady;
+    expect(shell.document?.roots[0]?.slots.items?.[0]?.bindings.summary).toBeUndefined();
+  });
+
   it.each(createCoreProductionPatterns())(
     'reopens a local project after applying $id',
     async ({ id, revision, version }) => {
@@ -251,7 +318,7 @@ describe('standalone local Studio runtime', () => {
     button('.outline-controls button.outline-add-before').click();
     await flush();
     expect(blueprint.shadowRoot?.querySelector('p.library-destination')?.textContent?.trim()).toBe(
-      'Adding to document roots, position 1 of 2',
+      'Adding to the page, position 1 of 2',
     );
     button('.palette-block[data-block-type="studio.core/heading"]').click();
     await flush();

@@ -132,6 +132,9 @@ export interface StudioExtensionAuthoringControl {
   ): Promise<StudioAuthoringControlHandle> | StudioAuthoringControlHandle;
 }
 
+/** An optional host capability is absent. Failures from connected libraries stay distinct. */
+export class MediaServicesRequiredError extends Error {}
+
 /**
  * Studio-owned registry for first-party page controls. Hosts see stable
  * control identifiers and canonical values, never Editor.js/CodeMirror/chart
@@ -270,7 +273,9 @@ export class StudioAuthoringControlRegistry {
 
   #requireMedia(): StudioMediaAuthoringServices {
     if (this.#media === undefined) {
-      throw new Error('Studio media controls require host-injected media services.');
+      throw new MediaServicesRequiredError(
+        'Studio media controls require host-injected media services.',
+      );
     }
     return this.#media;
   }

@@ -1563,7 +1563,7 @@ describe('explicit insertion', () => {
 
     add.click();
     await settle(element);
-    expect(libraryDestination(element)).toBe('Adding to document roots, position 1 of 1');
+    expect(libraryDestination(element)).toBe('Adding to the page, position 1 of 1');
     expect(element.shadowRoot?.activeElement).toBe(librarySearch(element));
     expect(workspace(element).getAttribute('data-library')).toBe('open');
     // Choosing a destination is not announced; the insertion is, once.
@@ -1709,7 +1709,7 @@ describe('explicit insertion', () => {
     });
     addToPageControl(element).click();
     await settle(element);
-    expect(libraryDestination(element)).toBe('Adding to document roots, position 3 of 3');
+    expect(libraryDestination(element)).toBe('Adding to the page, position 3 of 3');
     element.shadowRoot?.querySelector<HTMLButtonElement>('button.add-blocks-toggle')?.click();
     await settle(element);
     expect(workspace(element).getAttribute('data-library')).toBe('closed');

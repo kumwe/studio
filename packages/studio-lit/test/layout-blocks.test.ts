@@ -439,7 +439,7 @@ describe('columns as one batch', () => {
       ?.querySelector<HTMLButtonElement>('div.outline-level-add > button.outline-add-page')
       ?.click();
     await settle(element);
-    expect(libraryDestination(element)).toBe('Adding to document roots, position 1 of 1');
+    expect(libraryDestination(element)).toBe('Adding to the page, position 1 of 1');
     const before = structuredClone(element.document);
 
     columnsCard(element, 2).click();

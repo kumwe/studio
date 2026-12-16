@@ -42,16 +42,21 @@ wiring remain advanced composition APIs for applications that already own a live
 
 ## Building a page
 
-Choose a starter on an empty page or use **Add to page**. The searchable library shows illustrations
-for built-in blocks, column layouts and patterns. A search for “button” also finds Call To Action.
-On a wide screen, drag a card onto the highlighted position. For a precise placement without dragging,
-select a block, choose **Add before** or **Add after**, then activate a card. On small screens use
-**Blocks** to browse and **Inspector** to edit a selection.
+1. **Place a block.** Choose a starter on an empty page or use **Add to page**. For a precise
+   position, select an Outline row and use **Add block before**, **Add block after** or a slot's
+   **+**. Search the grouped library and choose a card. Searching for “button” also finds Call To
+   Action. Each pattern or column layout takes one undo step.
+2. **Arrange the page.** Existing layouts open with the Outline. Choose **Add blocks** to dock
+   the library and drag a card onto the page. Move an existing block by dragging its Outline
+   handle or selecting its row and choosing a destination.
+3. **Edit in context.** Click a block on the page. Use **Content** for its values and nested
+   items, **Settings** for presentation and **Advanced** for bindings and overrides. **Back**
+   retraces nested items. Double-click a block or press Enter on the focused canvas to focus
+   its editor. On a small screen switch between **Canvas**, **Blocks**, **Outline** and **Inspector**.
 
-Select text on the page to reveal its controls. Double-click a block or press Enter on the focused
-canvas to focus the editor. The inspector also offers move, duplicate and delete controls. Each
-pattern and each column layout takes one undo step. Hosts with their own translations can supply
-the new catalog 1.12.0 messages. English defaults cover missing keys. Projects require no migration.
+Hosts can translate the new catalog 1.13.0 messages. English defaults cover missing keys.
+Existing projects require no migration. Editing an authorized Entry field from the page preserves
+its Blueprint binding and Model definition.
 
 ## One browser deployment path
 
@@ -235,9 +240,12 @@ studio.authoringControlRegistry = new StudioAuthoringControlRegistry({
 await studio.authoringReady;
 ```
 
-Editor.js remains Studio's private default rich-text surface. A host enforcing strict style CSP and
-Trusted Types without a `default` policy selects Studio's feature-capable sink-free surface without
-learning an editor-specific API:
+Standalone Studio selects the strict CSP rich text editor automatically. An empty field starts
+with one blank paragraph in memory and stays unchanged until an edit. A media field without a
+connected media library explains what is missing at the field.
+
+Hosted registries keep the private Editor.js default. A host enforcing strict style CSP and
+Trusted Types can select the same surface as standalone Studio.
 
 ```ts
 studio.authoringControlRegistry = new StudioAuthoringControlRegistry({

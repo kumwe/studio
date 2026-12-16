@@ -26,9 +26,9 @@ Commands identify artifact version, target node or field, operation, arguments, 
   never moves focus or scrolls the panel; a focused outline entry is indicated on the page distinctly from
   hover and selection.
 - After insert, move, or delete, focus moves to a documented logical target and is announced when necessary.
-- The structure panel is layered: a single click on the page opens the selected block's details without
-  moving focus; `Back`, `Arrow Left` and `Escape` unwind one layer and place focus on the entry whose level
-  or details were open.
+- A single click on the page opens the selected block's details without moving focus. Opening a
+  child from its parent's inspector adds a return step. Back retraces that step. Returning to the
+  structure puts focus on the selected entry.
 - Nested interactive previews have an explicit edit/operate boundary so an author can select a block without accidentally activating it.
 - Escape unwinds the current interaction layer; it never silently discards a draft.
 
@@ -61,9 +61,10 @@ Keyboard movement must support:
 - announce the result and new position.
 
 The outline destination selector is the reference shell's discoverable keyboard move mode: it enumerates
-every compatible root/slot position with parent identity and exact ordinal. `Escape` or `pointercancel`
-cancels an active pointer gesture without a command; the structural fallback canvas retains equivalent
-same-collection controls when preview geometry is unavailable.
+every compatible root/slot position with parent identity and exact ordinal. A drag from the outline
+uses this same set of positions. Its column is a visual cue only. `Escape` or `pointercancel` cancels the
+gesture without sending a command. The fallback canvas retains controls for reordering blocks in the
+same collection when preview measurements are unavailable.
 
 ## Sizing and responsive intent
 

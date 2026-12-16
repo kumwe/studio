@@ -734,7 +734,7 @@ describe('explicit insertion destinations', () => {
     expect(addLabel(addToPage)).toBe('Add to page');
     addToPage.click();
     await settle(element);
-    expect(libraryDestination(element)).toBe('Adding to document roots, position 2 of 2');
+    expect(libraryDestination(element)).toBe('Adding to the page, position 2 of 2');
     expect(activeElement(element)).toBe(librarySearch(element));
     expect(paletteBlock(element, 'studio.core/section').disabled).toBe(false);
     paletteBlock(element, 'studio.core/text').click();
@@ -871,7 +871,7 @@ describe('explicit insertion destinations', () => {
       ?.querySelector<HTMLButtonElement>('div.outline-level-add > button.outline-add-page')
       ?.click();
     await settle(page);
-    expect(libraryDestination(page)).toBe('Adding to document roots, position 4 of 4');
+    expect(libraryDestination(page)).toBe('Adding to the page, position 4 of 4');
     page.execute(removeNodeCommand(page, 'gamma'));
     await settle(page);
     expect(libraryDestination(page)).toBeNull();
@@ -885,7 +885,7 @@ describe('explicit insertion destinations', () => {
     await selectNode(page, 'beta');
     addControl(page, 'outline-add-after').click();
     await settle(page);
-    expect(libraryDestination(page)).toBe('Adding to document roots, position 3 of 4');
+    expect(libraryDestination(page)).toBe('Adding to the page, position 3 of 4');
     addControl(page, 'outline-move-up').click();
     await settle(page);
     expect(page.document?.roots.map((root) => root.id)).toEqual(['beta', 'alpha', 'gamma']);

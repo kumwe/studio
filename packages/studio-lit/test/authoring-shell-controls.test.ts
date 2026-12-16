@@ -19,6 +19,7 @@ import {
   createStudioStandaloneSetup,
   defineKumweStudio,
   KumweStudioElement,
+  StudioAuthoringControlRegistry,
   type StudioResourceSearchService,
 } from '../src/index.js';
 
@@ -202,6 +203,34 @@ describe('Studio shell authoring-control lifecycle', () => {
       element.shadowRoot?.querySelector<HTMLInputElement>('[aria-label="Exact decimal amount"]')
         ?.value,
     ).toBe('19.95');
+  });
+
+  it('keeps an absent bound rich-text value read-only and reports malformed documents', async () => {
+    const content: FieldBinding = {
+      onError: 'error',
+      onNull: 'empty',
+      source: { kind: 'entry-field', fieldPath: ['body'] },
+      transforms: [],
+    };
+    const element = await mount([productionNode('rich', 'studio.core/rich-text', { content })]);
+    element.authoringControlRegistry = new StudioAuthoringControlRegistry({
+      strictContentSecurityPolicy: true,
+    });
+    const write = vi.fn();
+    element.entryValues = { read: () => undefined, write };
+    await select(element, 'rich');
+    const field = element.shadowRoot?.querySelector<HTMLElement>('.studio-rich-text-field');
+    expect(field?.contentEditable).toBe('false');
+    expect(field?.textContent).toBe('');
+
+    element.entryValues = { read: () => ({ type: 'doc', content: [] }), write };
+    await element.updateComplete;
+    await element.authoringReady;
+    expect(
+      element.shadowRoot?.querySelector('[data-authoring-name="content"]')?.textContent,
+    ).toContain('must contain at least one block node');
+    expect(write).not.toHaveBeenCalled();
+    expect(element.document?.roots[0]?.bindings.content).toEqual(content);
   });
 
   it('mounts governed property controls, forwards read-only state and surfaces failures', async () => {

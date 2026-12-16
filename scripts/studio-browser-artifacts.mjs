@@ -20,6 +20,7 @@ import {
   RELEASE_ARCHIVE_BUDGET_BYTES,
   assertReleaseRuntimeAsset,
   contentHashedAssetName,
+  minifyReleaseCss,
   minifyReleaseJavaScript,
   pinReleaseBuildEnvironment,
   releaseAssetIdentity,
@@ -131,6 +132,24 @@ export async function buildStudioBrowserAssets(
         sourcemap: false,
         target: 'es2022',
       },
+      // JS minifiers leave tagged template whitespace untouched. Only compact
+      // static editor styles, never authored content or renderer styles.
+      plugins: [
+        {
+          name: 'studio-static-editor-css',
+          enforce: 'pre',
+          transform(source, id) {
+            if (dirname(resolve(id)) !== dirname(entry)) return null;
+            const match = /\b\w*Styles: CSSResult = (css`([^`]*)`);/iu.exec(source);
+            if (!match || match[2].includes('${') || match[2].includes('\\')) return null;
+            const css = minifyReleaseCss(match[2], {
+              fileName: basename(id, '.ts') + '.css',
+            }).toString('utf8');
+            if (css.includes('${') || css.includes('`') || css.includes('\\')) return null;
+            return source.replace(match[1], () => 'css`' + css + '`');
+          },
+        },
+      ],
       configFile: false,
       logLevel: 'warn',
       root: rootPath,

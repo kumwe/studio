@@ -32,14 +32,16 @@ Keyboard operations use documented shortcuts and discoverable menus. They do not
 - Selection, focus and hover are distinct states with non-color indicators.
 - Hovering a rendered block and hovering its outline entry show the same hovered state on both; a focused
   outline entry shows a dashed focused indicator on the page that is distinct from hover and selection.
-- The structure panel navigates in layers and never drops focus: opening a container as a level focuses its
-  first listed entry, opening a block's details from the keyboard or its `Edit` action focuses the first
-  typed control, a page click opens the details without moving focus, and returning with `Back`,
-  `Arrow Left` or `Escape` focuses the entry whose level or details were open, or the Outline region itself
-  when no block is selected; focus that sits in a region about to hide moves to the header's `Back` control
-  (the details region itself in the contextual Content and Model modes, which render no `Back`), and a level
-  whose last child leaves the document falls back to its parent with the container focused. Each layer
-  change, and a new block shown in the details view, is announced once through the polite live region.
+- Opening a container as a level focuses its first listed entry. Opening details from the keyboard or
+  `Edit` targets the first enabled, visible editing control. A page click opens details without taking
+  focus from the page. A hidden section MUST NOT receive focus.
+- `Back` from a child opened inside a container's inspector MUST return to that parent while the
+  relationship remains valid. Returning to the Outline focuses the selected entry or the Outline
+  region itself when no block is selected. A level whose last child leaves the document falls back
+  to its parent with the container focused.
+- When opening details hides the focused control, move focus to the header's `Back` control or
+  the details region itself in the contextual Content and Model modes, which render no `Back`. Announce each
+  layer change and each new block shown in the details view once through the polite live region.
 - Focus indicators meet at least WCAG 2.2 focus appearance requirements and remain visible over theme previews.
 
 ## Canvas semantics
@@ -47,8 +49,10 @@ Keyboard operations use documented shortcuts and discoverable menus. They do not
 The accessible representation of a Blueprint is the semantic outline/tree, not arbitrary visual geometry. It exposes block name, position, parent slot, locked state, issues and relevant content summary without leaking inaccessible values.
 
 The complete tree is the default and always reachable with `Show whole tree`; an opened level lists one
-container's non-empty slots and their direct children under a header naming the parent, and never replaces
-the complete tree as the accessible representation.
+container's slots and their direct children under a header naming the parent. Grouping those entries
+visually into columns MUST preserve logical reading order and keyboard traversal. A drag handle or
+hover shortcut MUST have an equivalent action available without hovering or dragging. An outline drop
+MUST resolve to a destination available through the same structural controls.
 
 Tree interaction follows an established ARIA pattern only when fully implemented; otherwise a nested list with explicit action menus is preferred. Custom elements expose correct roles, names, states, descriptions and relationships through the accessibility tree.
 
@@ -112,14 +116,20 @@ never share an accessible name.
 
 The workspace grid collapses below its container breakpoint into a visible pane switcher of pressed-state
 buttons over mutually exclusive Library, Outline, and Inspector sheets with the canvas central; a completed
-insertion returns to the canvas sheet, and the command palette remains reachable from every sheet. At wide
-widths the block palette is an `Add blocks` disclosure beside the outline; while closed its landmark is
-absent, as a hidden sheet is; it opens by default on an empty document, and a replaced document or session
-never closes a library that holds keyboard focus. Above the breakpoint the column shows one layer at a time,
-structure or details: the Outline and the `Add blocks` disclosure are hidden while details are shown, and the
-Inspector while the structure is shown, so one of those two landmarks is absent at a time; hiding a layer
-changes visibility only, so imperatively mounted authoring controls keep their holder elements across layer
-changes.
+insertion returns to the canvas sheet, and the command palette remains reachable from every sheet. On wide
+screens a blank page opens the library. An existing layout opens with the Outline and **Add blocks**.
+A new document or session MUST NOT close a library that holds keyboard focus. The expanded chooser
+and docked library MUST present the same admitted choices. Docking MUST preserve the explicit
+insertion point. Each icon action needs an accessible name, and the current destination must be
+available as text.
+The selection toolbar on the page MUST preserve access to trusted preview controls outside edit
+mode. Each toolbar operation MUST remain available through the Outline or inspector.
+
+The structure view contains the Outline and its `Add blocks` disclosure. The details view contains
+the inspector. Hidden regions MUST leave the focus order and accessibility tree. Changing a layer
+or a section for the same block MUST preserve the holder elements of mounted authoring controls.
+Opening Content, Settings or Advanced MUST NOT change the contextual authoring mode, the current
+permissions or the artifact targeted by a control.
 
 Pointer movement uses an activation threshold and capture has two no-op cancellation paths:
 `pointercancel` and document-level `Escape`. A cancelled gesture dispatches no command. Preview geometry

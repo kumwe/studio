@@ -2,7 +2,7 @@
   "$schema": "https://schemas.kumwe.org/studio/v1/authoring-message-catalog.schema.json",
   "kind": "authoring-message-catalog",
   "contractVersion": "0.1-draft",
-  "catalogVersion": "1.12.0",
+  "catalogVersion": "1.13.0",
   "locale": "en",
   "messages": {
     "studio.contextual/add-field": {
@@ -633,6 +633,38 @@
       "defaultMessage": "Start with {label}",
       "parameters": ["label"]
     },
+    "studio.shell/chooser-basic": {
+      "defaultMessage": "Content",
+      "parameters": []
+    },
+    "studio.shell/chooser-close": {
+      "defaultMessage": "Close block chooser",
+      "parameters": []
+    },
+    "studio.shell/chooser-common": {
+      "defaultMessage": "Essentials",
+      "parameters": []
+    },
+    "studio.shell/chooser-count": {
+      "defaultMessage": "{count} results",
+      "parameters": ["count"]
+    },
+    "studio.shell/chooser-dock": {
+      "defaultMessage": "Dock in sidebar",
+      "parameters": []
+    },
+    "studio.shell/chooser-expand": {
+      "defaultMessage": "Browse all blocks",
+      "parameters": []
+    },
+    "studio.shell/chooser-groups": {
+      "defaultMessage": "Collections",
+      "parameters": []
+    },
+    "studio.shell/chooser-page": {
+      "defaultMessage": "the page",
+      "parameters": []
+    },
     "studio.shell/command-apply-pattern": {
       "defaultMessage": "Apply pattern {pattern}",
       "parameters": ["pattern"]
@@ -733,6 +765,10 @@
       "defaultMessage": "Advanced properties and bindings",
       "parameters": []
     },
+    "studio.shell/inspector-advanced-short": {
+      "defaultMessage": "Advanced",
+      "parameters": []
+    },
     "studio.shell/inspector-binding-accepts": {
       "defaultMessage": "Accepts {cardinality} {value-type} value",
       "parameters": ["cardinality", "value-type"]
@@ -801,6 +837,10 @@
       "defaultMessage": "Bindings",
       "parameters": []
     },
+    "studio.shell/inspector-content": {
+      "defaultMessage": "Content",
+      "parameters": []
+    },
     "studio.shell/inspector-design-heading": {
       "defaultMessage": "Design",
       "parameters": []
@@ -811,6 +851,10 @@
     },
     "studio.shell/inspector-design-unset": {
       "defaultMessage": "Remove",
+      "parameters": []
+    },
+    "studio.shell/inspector-dynamic": {
+      "defaultMessage": "Dynamic content",
       "parameters": []
     },
     "studio.shell/inspector-empty": {
@@ -827,6 +871,10 @@
     },
     "studio.shell/inspector-identifier": {
       "defaultMessage": "Identifier",
+      "parameters": []
+    },
+    "studio.shell/inspector-items": {
+      "defaultMessage": "Items",
       "parameters": []
     },
     "studio.shell/inspector-layout-axis-block": {
@@ -961,6 +1009,10 @@
       "defaultMessage": "Set binding",
       "parameters": []
     },
+    "studio.shell/inspector-settings": {
+      "defaultMessage": "Settings",
+      "parameters": []
+    },
     "studio.shell/inspector-type": {
       "defaultMessage": "Type",
       "parameters": []
@@ -1035,6 +1087,18 @@
     },
     "studio.shell/local-canvas-unavailable": {
       "defaultMessage": "The local canvas could not render this draft. The document and structural controls remain available.",
+      "parameters": []
+    },
+    "studio.shell/map-drag": {
+      "defaultMessage": "Drag to move",
+      "parameters": []
+    },
+    "studio.shell/map-linked": {
+      "defaultMessage": "Uses dynamic content",
+      "parameters": []
+    },
+    "studio.shell/media-service-required": {
+      "defaultMessage": "To choose media, open Studio with a connected media library.",
       "parameters": []
     },
     "studio.shell/missing-content": {
@@ -1199,6 +1263,14 @@
     },
     "studio.shell/severity-warning": {
       "defaultMessage": "Warning",
+      "parameters": []
+    },
+    "studio.shell/side-hide": {
+      "defaultMessage": "Hide sidebar",
+      "parameters": []
+    },
+    "studio.shell/side-show": {
+      "defaultMessage": "Show sidebar",
       "parameters": []
     },
     "studio.shell/status-label": {

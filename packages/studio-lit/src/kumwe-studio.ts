@@ -91,6 +91,10 @@ import {
   type StudioEntryValueAdapter,
 } from './scalar-controls.js';
 import { renderBlockPreview, renderColumnsPreview, renderPatternPreview } from './block-preview.js';
+import { builderIcon } from './builder-icon.js';
+import { builderStyles } from './builder-styles.js';
+import { inspectorStyles } from './inspector-styles.js';
+import { mapStyles } from './map-styles.js';
 import { canvasWorkspaceStyles } from './workspace-styles.js';
 import { messageText, type StudioMessageKey, type StudioMessageOverrides } from './messages.js';
 import {
@@ -127,6 +131,7 @@ import {
   type StudioPreviewState,
 } from './preview-surface.js';
 import {
+  MediaServicesRequiredError,
   STUDIO_AUTHORING_CONTROL_IDS,
   StudioAuthoringControlRegistry,
   type StudioAuthoringControlChange,
@@ -243,7 +248,15 @@ interface CanvasDropTarget extends MoveDestinationOption {
   specificity: number;
 }
 
+interface MapDrop {
+  edge: 'before' | 'after' | 'inside';
+  nodeId: NodeId;
+  option: MoveDestinationOption;
+  slot: string | undefined;
+}
+
 interface PreviewCanvasDragState {
+  map?: { document: BlueprintDocument; destinations: MoveDestinationOption[]; drop?: MapDrop };
   active: boolean;
   capture?: Element;
   label: string;
@@ -1055,6 +1068,9 @@ export class KumweStudioElement extends LitElement {
     }
 
     ${canvasWorkspaceStyles}
+    ${mapStyles}
+    ${inspectorStyles}
+    ${builderStyles}
 
     /* SR-019: no chrome motion is essential, so a reduced-motion preference
        zeroes every animation and transition the shell declares now or later. */
@@ -1419,7 +1435,7 @@ export class KumweStudioElement extends LitElement {
   protected override willUpdate(changed: PropertyValues<this>): void {
     // A host can replace the card holding capture before pointerup reaches it.
     if (
-      this.#paletteDrag?.cancelled === false &&
+      (this.#paletteDrag?.cancelled === false || this.#previewDrag?.map !== undefined) &&
       (changed.has('document') ||
         changed.has('configuration') ||
         changed.has('commandSession') ||
@@ -1439,6 +1455,15 @@ export class KumweStudioElement extends LitElement {
     }
     // The pane is protected state, outside `keyof this` as Lit types it.
     const changedKeys: ReadonlyMap<PropertyKey, unknown> = changed;
+    if (changedKeys.has('selectedNodeId')) {
+      this.#inspectorSection = 'content';
+    }
+    if (this.panelView !== 'details' || this.#detailPath.at(-1)?.child !== this.selectedNodeId) {
+      this.#detailPath = [];
+    }
+    if (this.#pendingFocusNodeId !== undefined || changed.has('inspectorMode')) {
+      this.#sidebarHidden = false;
+    }
     if (
       changedKeys.has('activePane') ||
       (changed.has('inspectorMode') && this.inspectorMode !== undefined)
@@ -1486,8 +1511,9 @@ export class KumweStudioElement extends LitElement {
         !isDestinationCurrent(this.document?.roots ?? [], destination) ||
         (changed.has('document') && !this.#pendingInsertEntriesUnchanged(destination)))
     ) {
-      this.pendingInsertDestination = undefined;
+      this.#clearInsertDestination();
     }
+    if (!this.libraryOpen || this.panelView !== 'structure') this.#chooserExpanded = false;
   }
 
   protected override updated(changed: PropertyValues<this>): void {
@@ -1626,6 +1652,27 @@ export class KumweStudioElement extends LitElement {
       this.libraryFilter === 'all' || this.libraryFilter === 'layout'
         ? this.#renderColumnsCards()
         : nothing;
+    const expanded = this.#chooserExpanded && this.libraryOpen && this.panelView === 'structure';
+    const count =
+      listed.length + visiblePatterns.length + (columnsCards === nothing ? 0 : columnsCards.length);
+    const group = (entry: BlockDefinition): StudioMessageKey => {
+      if (this.libraryFilter === 'all' && frequentTypes.includes(entry.type))
+        return 'studio.shell/chooser-common';
+      if (mediaTypes.includes(entry.type)) return 'studio.shell/library-media';
+      if (entry.slots.length === 0) return 'studio.shell/chooser-basic';
+      return Object.values<string>(CORE_LAYOUT_BLOCK_TYPES).includes(entry.type)
+        ? 'studio.shell/library-layout'
+        : 'studio.shell/chooser-groups';
+    };
+    // Keep card identity and keyboard order stable across docking and expanding.
+    const order = [
+      'studio.shell/chooser-common',
+      'studio.shell/chooser-basic',
+      'studio.shell/library-media',
+      'studio.shell/library-layout',
+      'studio.shell/chooser-groups',
+    ];
+    listed.sort((left, right) => order.indexOf(group(left)) - order.indexOf(group(right)));
     const noMatches =
       listed.length === 0 &&
       visiblePatterns.length === 0 &&
@@ -1635,10 +1682,16 @@ export class KumweStudioElement extends LitElement {
       <div
         class="workspace"
         data-pane=${this.activePane}
+        data-chooser=${expanded ? 'expanded' : 'docked'}
+        data-carrying=${String(this.#paletteDrag?.active === true && !this.#paletteDrag.cancelled)}
+        data-sidebar=${this.#sidebarHidden ? 'hidden' : 'shown'}
         data-contextual=${this.inspectorMode === undefined ? 'false' : 'true'}
         data-library=${this.libraryOpen ? 'open' : 'closed'}
         data-panel-view=${this.panelView}
         data-panel-scope=${this.panelScopeId ?? nothing}
+        @pointerdown=${(event: PointerEvent): void => {
+          if (event.pointerId === this.#cancelledPointerId) this.#cancelledPointerId = undefined;
+        }}
         @keydown=${(event: KeyboardEvent): void => {
           this.#onWorkspaceKeydown(event);
         }}
@@ -1658,7 +1711,20 @@ export class KumweStudioElement extends LitElement {
           )}
         </nav>
         ${this.#renderCommandPalette()} ${this.#renderCarryLabel()}
+        ${expanded ? html`<div class="chooser-shade" @click=${(): void => this.#dockLibrary()}></div>` : nothing}
         <aside
+          @focusout=${(event: FocusEvent): void => {
+            if (
+              this.#chooserExpanded &&
+              event.relatedTarget instanceof Node &&
+              event.currentTarget instanceof HTMLElement &&
+              !event.currentTarget.contains(event.relatedTarget)
+            ) {
+              this.#chooserExpanded = false;
+              this.#returnToOutline = false;
+              this.requestUpdate();
+            }
+          }}
           class="panel library"
           id="library"
           aria-label=${this.#text('studio.shell/palette-label')}
@@ -1673,8 +1739,32 @@ export class KumweStudioElement extends LitElement {
           }}
         >
           <div class="library-tools">
-            <h2 class="assistive">${this.#text('studio.shell/palette-heading')}</h2>
+            <div class="library-heading">
+              <h2>${this.#text('studio.shell/palette-heading')}</h2>
+              ${expanded ? html`<span class="chooser-count">${this.#text('studio.shell/chooser-count', { count: String(count) })}</span>` : nothing}
+              <button
+                type="button"
+                class="chooser-toggle"
+                @click=${(): void => {
+                  if (expanded) this.#dockLibrary();
+                  else this.#expandLibrary();
+                }}
+              >
+                ${builderIcon(expanded ? 'collapse' : 'expand')}
+                ${this.#text(expanded ? 'studio.shell/chooser-dock' : 'studio.shell/chooser-expand')}
+              </button>
+              <button
+                type="button"
+                class="chooser-close"
+                title=${this.#text('studio.shell/chooser-close')}
+                aria-label=${this.#text('studio.shell/chooser-close')}
+                @click=${(): void => this.#toggleLibrary()}
+              >
+                ${builderIcon('close')}
+              </button>
+            </div>
             <label class="library-search">
+              ${builderIcon('search')}
               <span class="assistive">${this.#text('studio.shell/library-search')}</span>
               <input
                 type="search"
@@ -1706,8 +1796,8 @@ export class KumweStudioElement extends LitElement {
                     </button>`,
               )}
             </div>
+            ${this.#renderLibraryDestination()}
           </div>
-          ${this.#renderLibraryDestination()}
           ${
             noMatches
               ? html`<p class="hint" role="status">
@@ -1741,7 +1831,13 @@ export class KumweStudioElement extends LitElement {
           }
           <ul class="palette">
             ${listed.map(
-              (definition) => html`
+              (definition, index) => html`
+                ${
+                  expanded &&
+                  (index === 0 || group(listed[index - 1] ?? definition) !== group(definition))
+                    ? html`<li class="chooser-group"><h3>${this.#text(group(definition))}</h3></li>`
+                    : nothing
+                }
                 <li>
                   <button
                     type="button"
@@ -1753,7 +1849,8 @@ export class KumweStudioElement extends LitElement {
                       this.#onPaletteBlockPointerDown(event, definition);
                     }}
                   >
-                    ${renderBlockPreview(definition.type)} ${referenceText(definition.label)}
+                    ${expanded ? builderIcon(definition.type, 'block-symbol') : renderBlockPreview(definition.type)}
+                    ${referenceText(definition.label)}
                   </button>
                 </li>
                 ${definition.type === CORE_LAYOUT_BLOCK_TYPES.columns ? columnsCards : nothing}
@@ -1850,6 +1947,19 @@ export class KumweStudioElement extends LitElement {
           }}
         >
           <div class="canvas-toolbar">
+            <button
+              class="sidebar-toggle"
+              type="button"
+              aria-expanded=${String(!this.#sidebarHidden)}
+              aria-label=${this.#text(this.#sidebarHidden ? 'studio.shell/side-show' : 'studio.shell/side-hide')}
+              title=${this.#text(this.#sidebarHidden ? 'studio.shell/side-show' : 'studio.shell/side-hide')}
+              @click=${(): void => {
+                this.#sidebarHidden = !this.#sidebarHidden;
+                this.requestUpdate();
+              }}
+            >
+              ${builderIcon(this.#sidebarHidden ? 'expand' : 'collapse')}
+            </button>
             ${this.#renderViewportSwitcher()}
             <button
               type="button"
@@ -1859,7 +1969,7 @@ export class KumweStudioElement extends LitElement {
                 this.#togglePalette(event);
               }}
             >
-              ${this.#text('studio.shell/command-palette-toggle')}
+              ${builderIcon('search')} ${this.#text('studio.shell/command-palette-toggle')}
             </button>
             <div
               class="toolbar"
@@ -1868,21 +1978,27 @@ export class KumweStudioElement extends LitElement {
             >
               <button
                 type="button"
+                title=${this.#text('studio.shell/undo')}
                 ?disabled=${session?.canUndo !== true || readOnly}
                 @click=${(): void => {
                   this.undo();
                 }}
               >
-                ${this.#text('studio.shell/undo')}
+                ${builderIcon('undo')}<span class="toolbar-label"
+                  >${this.#text('studio.shell/undo')}</span
+                >
               </button>
               <button
                 type="button"
+                title=${this.#text('studio.shell/redo')}
                 ?disabled=${session?.canRedo !== true || readOnly}
                 @click=${(): void => {
                   this.redo();
                 }}
               >
-                ${this.#text('studio.shell/redo')}
+                ${builderIcon('redo')}<span class="toolbar-label"
+                  >${this.#text('studio.shell/redo')}</span
+                >
               </button>
             </div>
             ${this.#renderCanvasEditToggle()}
@@ -1934,6 +2050,24 @@ export class KumweStudioElement extends LitElement {
         </footer>
       </div>
     `;
+  }
+
+  #expandLibrary(): void {
+    this.#chooserExpanded = !this.#sheetsActive();
+    this.requestUpdate();
+    void this.updateComplete.then(() => {
+      if (this.#chooserExpanded)
+        this.shadowRoot?.querySelector<HTMLElement>('.library-search input')?.focus();
+    });
+  }
+
+  #dockLibrary(): void {
+    this.#returnToOutline = false;
+    this.#chooserExpanded = false;
+    this.requestUpdate();
+    void this.updateComplete.then(() => {
+      this.shadowRoot?.querySelector<HTMLElement>('.library-search input')?.focus();
+    });
   }
 
   #filterLibrary(filter: LibraryFilter): void {
@@ -2031,6 +2165,9 @@ export class KumweStudioElement extends LitElement {
     const previewDrag = this.#previewDrag;
     if (previewDrag !== undefined) {
       this.#previewDrag = undefined;
+      // Escape releases capture before pointerup. Do not let an empty-slot
+      // disc under that abandoned drag interpret its release as a fresh add.
+      this.#cancelledPointerId = previewDrag.pointerId;
       this.#releasePreviewDragCapture(previewDrag);
       if (previewDrag.active) {
         this.#announce('studio.shell/announce-drag-cancelled', { label: previewDrag.label });
@@ -2042,6 +2179,7 @@ export class KumweStudioElement extends LitElement {
     if (paletteDrag !== undefined && !paletteDrag.cancelled) {
       // The state survives until pointerup so the click that completes the
       // cancelled gesture is recognised and does not insert.
+      this.#cancelledPointerId = paletteDrag.pointerId;
       paletteDrag.cancelled = true;
       delete paletteDrag.target;
       this.#releasePaletteDragCapture(paletteDrag);
@@ -2315,6 +2453,7 @@ export class KumweStudioElement extends LitElement {
     for (const entry of entries) {
       if (entry.dataset.nodeId === nodeId) {
         entry.focus();
+        entry.scrollIntoView?.({ block: 'nearest' });
         return;
       }
     }
@@ -2364,6 +2503,7 @@ export class KumweStudioElement extends LitElement {
 
   /** After a shell-run insertion: select and focus the new block, announce it once and end the destination. */
   #completeInsert(nodeId: NodeId, label: string): void {
+    if (this.#returnToOutline && this.#chooserExpanded) this.libraryOpen = false;
     this.#selectNode(nodeId);
     this.activePane = 'canvas';
     this.#pendingFocusNodeId = nodeId;
@@ -2585,6 +2725,11 @@ export class KumweStudioElement extends LitElement {
   }
 
   #clearInsertDestination(): void {
+    this.#returnToOutline = false;
+    if (this.#chooserExpanded) {
+      this.#chooserExpanded = false;
+      this.requestUpdate();
+    }
     this.pendingInsertDestination = undefined;
   }
 
@@ -2612,7 +2757,7 @@ export class KumweStudioElement extends LitElement {
     let collection: string;
     let length: number;
     if (destination.parentNodeId === undefined || destination.slot === undefined) {
-      collection = this.#text('studio.shell/document-roots');
+      collection = this.#text('studio.shell/chooser-page');
       length = roots.length;
     } else {
       const parent = findOutlineLocation(roots, destination.parentNodeId)?.node;
@@ -3252,6 +3397,7 @@ export class KumweStudioElement extends LitElement {
       // panel's own chrome may trigger.
       if (!event.defaultPrevented && this.#libraryEscapeClearsDestination(event)) {
         event.preventDefault();
+        if (this.#chooserExpanded) this.#dockLibrary();
         this.#clearInsertDestination();
         return;
       }
@@ -3279,7 +3425,7 @@ export class KumweStudioElement extends LitElement {
    * (clearing its text) while it has text.
    */
   #libraryEscapeClearsDestination(event: KeyboardEvent): boolean {
-    if (this.pendingInsertDestination === undefined) {
+    if (this.pendingInsertDestination === undefined && !this.#chooserExpanded) {
       return false;
     }
     const origin = event.composedPath()[0];
@@ -3367,6 +3513,7 @@ export class KumweStudioElement extends LitElement {
       type: 'studio.command/apply-pattern',
     };
     if (this.#runShellCommand(command)) {
+      if (this.#returnToOutline && this.#chooserExpanded) this.libraryOpen = false;
       this.#clearInsertDestination();
       const first = command.payload.idMap[pattern.roots[0]?.id ?? ''];
       if (first !== undefined) {
@@ -3689,6 +3836,10 @@ export class KumweStudioElement extends LitElement {
   }
 
   #rebuildSession(): void {
+    this.#detailPath = [];
+    this.#sidebarHidden = false;
+    this.#chooserExpanded = false;
+    this.#returnToOutline = false;
     this.hoveredNodeId = undefined;
     this.focusedEntryNodeId = undefined;
     this.pendingInsertDestination = undefined;
@@ -3708,22 +3859,21 @@ export class KumweStudioElement extends LitElement {
       // focus that sat in the closing layer lands on the structure region.
       if (detailsHeldFocus) {
         void this.updateComplete.then(() => {
-          if (this.panelView === 'structure' && this.#shadowActiveElement() === null) {
+          if (
+            this.panelView === 'structure' &&
+            (this.#shadowActiveElement() === null || this.#inspectorHoldsFocus())
+          ) {
             this.shadowRoot?.querySelector<HTMLElement>('aside.outline')?.focus();
           }
         });
       }
       this.#announceLayer('structure', undefined);
     }
-    // Show the library next to editable local pages, including imported examples.
+    // A blank page starts with blocks. Existing pages start with their structure.
     // A replacement must never hide the library while its search field has focus.
     const empty = (this.document?.roots.length ?? 0) === 0;
     if (!this.#libraryHoldsFocus()) {
-      this.libraryOpen =
-        empty ||
-        (this.#usesLocalCanvas() &&
-          this.commandSession?.sessionState !== 'read-only' &&
-          this.configuration?.session.sessionState !== 'read-only');
+      this.libraryOpen = empty;
       this.libraryFilter = 'all';
     }
     if (this.commandSession !== undefined) {
@@ -3820,7 +3970,11 @@ export class KumweStudioElement extends LitElement {
       return nothing;
     }
     return html`
-      <nav class="breadcrumb" aria-label=${this.#text('studio.shell/breadcrumb-label')}>
+      <nav
+        class="breadcrumb"
+        data-single=${String(ancestry.length === 1)}
+        aria-label=${this.#text('studio.shell/breadcrumb-label')}
+      >
         <ol>
           ${ancestry.map((node, index) =>
             index === ancestry.length - 1
@@ -4011,50 +4165,185 @@ export class KumweStudioElement extends LitElement {
     `;
   }
 
-  /**
-   * The editable inspector: contract facts, then keyboard-complete editors
-   * for base properties, bindings, and active-viewport overrides. Tab order
-   * follows the DOM order documented in docs/experience/keyboard.md. Each
-   * mutating section derives its disabled state from the canonical session
-   * mode; read-only sessions additionally state the reason textually.
-   */
+  /** Navigation state only. Editing continues to use the current permission-bound session. */
+  #inspectorSection: 'content' | 'settings' | 'advanced' = 'content';
+
+  // Keep the native disclosures and mounted controls stable when changing section.
+  // A section change is local navigation and never a command or a mode change.
+  #inspectorSummary(section: 'content' | 'settings' | 'advanced'): TemplateResult {
+    const advanced = this.#text('studio.shell/inspector-advanced');
+    const label =
+      section === 'content'
+        ? this.#text('studio.shell/inspector-content')
+        : section === 'settings'
+          ? this.#text('studio.shell/inspector-settings')
+          : (this.messages?.['studio.shell/inspector-advanced']?.defaultMessage ??
+            this.#text('studio.shell/inspector-advanced-short'));
+    return html`<summary
+      title=${section === 'advanced' ? advanced : nothing}
+      @click=${(event: MouseEvent): void => {
+        event.preventDefault();
+        this.#inspectorSection = this.#inspectorSection === section ? 'content' : section;
+        this.requestUpdate();
+      }}
+      @keydown=${(event: KeyboardEvent): void => {
+        if (
+          (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') ||
+          event.altKey ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.shiftKey ||
+          !(event.currentTarget instanceof HTMLElement)
+        )
+          return;
+        const summary = event.currentTarget;
+        const next =
+          (event.key === 'ArrowRight') !== (getComputedStyle(summary).direction === 'rtl');
+        const rows = [
+          ...(this.shadowRoot?.querySelectorAll<HTMLElement>(
+            '.inspector-sections > details > summary',
+          ) ?? []),
+        ];
+        const target = rows[(rows.indexOf(summary) + (next ? 1 : -1) + rows.length) % rows.length];
+        event.preventDefault();
+        target?.focus();
+        if (!target?.parentElement?.hasAttribute('open')) target?.click();
+      }}
+    >
+      ${label}
+    </summary>`;
+  }
+
+  #renderInspectorItems(node: BlueprintNode): TemplateResult[] {
+    const definition = this.#findDefinition(node);
+    return levelSlots(node, definition).map(({ slot, children }) => {
+      const declared = definition?.slots.find((entry) => entry.id === slot);
+      const label = declared === undefined ? slot : referenceText(declared.label);
+      const destination = this.#slotDestination(node, slot);
+      return html`<section class="inspector-section inspector-items">
+        <h3>
+          ${slot === 'items' && declared === undefined ? this.#text('studio.shell/inspector-items') : label}
+        </h3>
+        <ul class="inspector-rows">
+          ${children.map((child) => {
+            const title = this.#mapCaption(child);
+            const type = this.#nodeLabel(child);
+            return html`<li>
+              <button
+                type="button"
+                class="inspector-item"
+                data-node-id=${child.id}
+                @pointerenter=${(): void => {
+                  this.hoveredNodeId = child.id;
+                }}
+                @pointerleave=${(): void => {
+                  if (this.hoveredNodeId === child.id) this.hoveredNodeId = undefined;
+                }}
+                @click=${(): void => {
+                  this.hoveredNodeId = undefined;
+                  this.#drillIntoNode(child.id);
+                }}
+              >
+                <span dir="auto">${title?.length ? title : type}</span>
+                ${title ? html`<small>${type}</small>` : nothing}
+                <span class="inspector-next" aria-hidden="true">›</span>
+              </button>
+            </li>`;
+          })}
+        </ul>
+        ${
+          destination === undefined
+            ? nothing
+            : this.#renderAddButton(
+                'inspector-item-add',
+                this.#text('studio.shell/add-block-into', { slot: label }),
+                destination,
+                slot,
+                node.id,
+              )
+        }
+      </section>`;
+    });
+  }
+
   #renderInspector(node: BlueprintNode): TemplateResult {
     const readOnly = this.#isReadOnly();
+    const propertiesDisabled = !this.#permits('studio.command/set-property');
+    const bindingsDisabled = !this.#permits('studio.command/set-binding');
+    const definition = this.#findDefinition(node);
+    // Property-only contributed blocks keep their typed fields up front.
+    const propertiesAreContent = !definition?.ports.length && !definition?.slots.length;
+    const properties = this.#renderScalarProperties(node, propertiesDisabled);
+    const projected =
+      this.#bindingProjection?.nodes.some(
+        (entry) => entry.nodeId === node.id && entry.ports.length > 0,
+      ) === true;
+    const bindings = this.#renderInspectorBindings(node, bindingsDisabled);
     return html`
       <h3 class="inspector-selection">${this.#nodeLabel(node)}</h3>
       ${readOnly ? html`<p class="hint inspector-read-only">${this.#text('studio.shell/inspector-read-only')}</p>` : nothing}
-      ${this.#renderScalarPorts(node, readOnly)}
-      ${this.#renderInspectorAuthoringControls(node, readOnly)}
-      ${this.#renderScalarProperties(node, !this.#permits('studio.command/set-property'))}
-      ${this.#renderSelectionActions(node)}
-      ${this.#renderInspectorRecipes(node, !this.#permits('studio.command/batch'))}
-      ${this.#renderInspectorDesign(node, !this.#permits('studio.command/set-property'))}
-      ${
-        this.#sizeRoleVocabulary() === undefined
-          ? html` <details class="inspector-sizing">
-              <summary>${this.#text('studio.shell/inspector-layout-heading')}</summary>
-              ${this.#renderInspectorLayout(node, !this.#permits('studio.command/set-size-role'))}
-            </details>`
-          : this.#renderInspectorLayout(node, !this.#permits('studio.command/set-size-role'))
-      }
-      ${this.#renderInspectorResourceBindings(node, !this.#permits('studio.command/set-binding'))}
-      <details class="inspector-advanced">
-        <summary>${this.#text('studio.shell/inspector-advanced')}</summary>
-        <p class="hint">${this.#text('studio.shell/inspector-hint')}</p>
-        <dl>
-          <div>
-            <dt>${this.#text('studio.shell/inspector-identifier')}</dt>
-            <dd>${node.id}</dd>
-          </div>
-          <div>
-            <dt>${this.#text('studio.shell/inspector-type')}</dt>
-            <dd>${node.type}@${node.version}</dd>
-          </div>
-        </dl>
-        ${this.#renderInspectorProperties(node, !this.#permits('studio.command/set-property'))}
-        ${this.#renderInspectorBindings(node, !this.#permits('studio.command/set-binding'))}
-        ${this.#renderInspectorOverrides(node, !this.#permits('studio.command/set-property'))}
-      </details>
+      <div class="inspector-sections">
+        <details class="inspector-content" ?open=${this.#inspectorSection === 'content'}>
+          ${this.#inspectorSummary('content')} ${this.#renderScalarPorts(node, readOnly)}
+          ${this.#renderInspectorAuthoringControls(node, readOnly)}
+          ${this.#renderInspectorResourceBindings(node, bindingsDisabled)}
+          ${propertiesAreContent ? properties : nothing} ${this.#renderInspectorItems(node)}
+          ${
+            projected
+              ? html`<button
+                  type="button"
+                  class="inspector-dynamic"
+                  @click=${(): void => {
+                    this.#inspectorSection = 'advanced';
+                    this.requestUpdate();
+                    void this.updateComplete.then(() => {
+                      this.shadowRoot
+                        ?.querySelector<HTMLElement>('.inspector-advanced[open] > summary')
+                        ?.focus();
+                    });
+                  }}
+                >
+                  ${builderIcon('link')}${this.#text('studio.shell/inspector-dynamic')}<span
+                    class="inspector-next"
+                    aria-hidden="true"
+                    >›</span
+                  >
+                </button>`
+              : nothing
+          }
+          ${this.#renderSelectionActions(node)}
+        </details>
+        <details class="inspector-settings" ?open=${this.#inspectorSection === 'settings'}>
+          ${this.#inspectorSummary('settings')} ${propertiesAreContent ? nothing : properties}
+          ${this.#renderInspectorRecipes(node, !this.#permits('studio.command/batch'))}
+          ${this.#renderInspectorDesign(node, propertiesDisabled)}
+          ${
+            this.#sizeRoleVocabulary() === undefined
+              ? html`<details class="inspector-sizing">
+                  <summary>${this.#text('studio.shell/inspector-layout-heading')}</summary>
+                  ${this.#renderInspectorLayout(node, !this.#permits('studio.command/set-size-role'))}
+                </details>`
+              : this.#renderInspectorLayout(node, !this.#permits('studio.command/set-size-role'))
+          }
+        </details>
+        <details class="inspector-advanced" ?open=${this.#inspectorSection === 'advanced'}>
+          ${this.#inspectorSummary('advanced')} ${projected ? bindings : nothing}
+          <dl>
+            <div>
+              <dt>${this.#text('studio.shell/inspector-identifier')}</dt>
+              <dd>${node.id}</dd>
+            </div>
+            <div>
+              <dt>${this.#text('studio.shell/inspector-type')}</dt>
+              <dd>${node.type}@${node.version}</dd>
+            </div>
+          </dl>
+          <p class="hint">${this.#text('studio.shell/inspector-hint')}</p>
+          ${this.#renderInspectorProperties(node, propertiesDisabled)}
+          ${projected ? nothing : bindings}
+          ${this.#renderInspectorOverrides(node, propertiesDisabled)}
+        </details>
+      </div>
     `;
   }
 
@@ -4271,7 +4560,10 @@ export class KumweStudioElement extends LitElement {
               binding.source.kind === 'entry-field' &&
               this.#canEditEntryField(binding.source.fieldPath)
             )),
-        value,
+        value:
+          value === undefined && metadata.control === STUDIO_AUTHORING_CONTROL_IDS.richText
+            ? defaultAuthoringControlValue(metadata.control)
+            : value,
       });
     }
     return targets;
@@ -4347,6 +4639,11 @@ export class KumweStudioElement extends LitElement {
         this.#setAuthoringDiagnostic(target.key, undefined);
         if (restoreFocus) handle.focus();
       } catch (error) {
+        if (error instanceof MediaServicesRequiredError) {
+          holder.textContent = this.#text('studio.shell/media-service-required');
+          this.#setAuthoringDiagnostic(target.key, undefined);
+          continue;
+        }
         holder.replaceChildren(
           document.createTextNode(
             error instanceof Error
@@ -5660,42 +5957,52 @@ export class KumweStudioElement extends LitElement {
       <button
         type="button"
         class="outline-move-up"
+        title=${this.#text('studio.shell/move-up')}
         ?disabled=${reorderDisabled || first}
         @click=${(): void => {
           this.#moveNode(node, -1);
         }}
       >
-        ${this.#text('studio.shell/move-up')}
+        ${builderIcon('up')}<span class="action-label">${this.#text('studio.shell/move-up')}</span>
       </button>
       <button
         type="button"
         class="outline-move-down"
+        title=${this.#text('studio.shell/move-down')}
         ?disabled=${reorderDisabled || last}
         @click=${(): void => {
           this.#moveNode(node, 1);
         }}
       >
-        ${this.#text('studio.shell/move-down')}
+        ${builderIcon('down')}<span class="action-label"
+          >${this.#text('studio.shell/move-down')}</span
+        >
       </button>
       <button
         type="button"
         class="outline-duplicate"
+        title=${this.#text('studio.shell/duplicate')}
         ?disabled=${!this.#canMutateNode(node, 'studio.command/duplicate-node')}
         @click=${(): void => {
           this.#duplicateNode(node);
         }}
       >
-        ${this.#text('studio.shell/duplicate')}
+        ${builderIcon('duplicate')}<span class="action-label"
+          >${this.#text('studio.shell/duplicate')}</span
+        >
       </button>
       <button
         type="button"
         class="outline-delete"
+        title=${this.#text('studio.shell/delete')}
         ?disabled=${!this.#canMutateNode(node, 'studio.command/remove-node')}
         @click=${(): void => {
           this.#deleteNode(node);
         }}
       >
-        ${this.#text('studio.shell/delete')}
+        ${builderIcon('delete')}<span class="action-label"
+          >${this.#text('studio.shell/delete')}</span
+        >
       </button>
     `;
   }
@@ -5735,51 +6042,61 @@ export class KumweStudioElement extends LitElement {
         role="group"
         aria-label=${this.#text('studio.shell/block-actions')}
       >
-        ${this.#renderBlockActions(node)}
         <button
           type="button"
           class="outline-edit"
+          title=${this.#text('studio.shell/outline-edit')}
           @click=${(): void => {
             this.#activateNodeEditing(node.id);
           }}
         >
-          ${this.#text('studio.shell/outline-edit')}
+          ${builderIcon('edit')}<span class="action-label"
+            >${this.#text('studio.shell/outline-edit')}</span
+          >
         </button>
         ${
           hasListedChildren(node)
             ? html`<button
                 type="button"
                 class="outline-open"
+                title=${this.#text('studio.shell/outline-open')}
                 @click=${(): void => {
                   this.#openScope(node.id);
                 }}
               >
-                ${this.#text('studio.shell/outline-open')}
+                ${builderIcon('right')}<span class="action-label"
+                  >${this.#text('studio.shell/outline-open')}</span
+                >
               </button>`
             : nothing
         }
-        ${this.#renderAddButton(
-          'outline-add-before',
-          this.#text('studio.shell/add-block-before'),
-          this.#offeredDestination(beforeDestination(roots, node.id)),
-        )}
-        ${this.#renderAddButton(
-          'outline-add-after',
-          this.#text('studio.shell/add-block-after'),
-          this.#offeredDestination(afterDestination(roots, node.id)),
-        )}
-        ${(this.#findDefinition(node)?.slots ?? []).map((slot) =>
-          this.#renderAddButton(
-            'outline-add-into',
-            this.#text('studio.shell/add-block-into', { slot: referenceText(slot.label) }),
-            this.#slotDestination(node, slot.id),
-            slot.id,
-          ),
-        )}
+        ${this.#renderBlockActions(node)}
+        <div class="map-inserts">
+          ${this.#renderAddButton(
+            'outline-add-before',
+            this.#text('studio.shell/add-block-before'),
+            this.#offeredDestination(beforeDestination(roots, node.id)),
+          )}
+          ${this.#renderAddButton(
+            'outline-add-after',
+            this.#text('studio.shell/add-block-after'),
+            this.#offeredDestination(afterDestination(roots, node.id)),
+          )}
+          ${(this.#findDefinition(node)?.slots ?? []).map((slot) =>
+            this.#renderAddButton(
+              'outline-add-into',
+              this.#text('studio.shell/add-block-into', { slot: referenceText(slot.label) }),
+              this.#slotDestination(node, slot.id),
+              slot.id,
+            ),
+          )}
+        </div>
         <label class="outline-move-destination-label">
-          <span>${this.#text('studio.shell/move-destination-label')}</span>
+          <span class="assistive">${this.#text('studio.shell/move-destination-label')}</span>
+          ${builderIcon('move')}
           <select
             class="outline-move-destination"
+            title=${this.#text('studio.shell/move-destination-label')}
             ?disabled=${destinations.length === 0}
             @change=${(event: Event): void => {
               const target = event.currentTarget;
@@ -5863,6 +6180,8 @@ export class KumweStudioElement extends LitElement {
     return html`<button
       type="button"
       class=${className}
+      title=${label}
+      aria-label=${label}
       data-parent-id=${parentId ?? nothing}
       data-slot=${slot ?? nothing}
       ?disabled=${destination === undefined}
@@ -5870,7 +6189,7 @@ export class KumweStudioElement extends LitElement {
         if (destination !== undefined) this.#beginInsert(destination);
       }}
     >
-      <span class="add-glyph" aria-hidden="true">+</span>${label}
+      <span class="add-glyph" aria-hidden="true">+</span><span class="add-label">${label}</span>
     </button>`;
   }
 
@@ -5887,6 +6206,7 @@ export class KumweStudioElement extends LitElement {
    */
   #renderPanelHeader(view: 'structure' | 'details'): TemplateResult {
     if (view === 'details') {
+      const parent = this.#detailParent();
       const returnable = this.inspectorMode === undefined || this.inspectorMode === 'blueprint';
       return html`
         <div class="panel-header">
@@ -5900,7 +6220,11 @@ export class KumweStudioElement extends LitElement {
                   }}
                 >
                   <span class="panel-back-glyph" aria-hidden="true">&lsaquo;</span>
-                  ${this.#text('studio.shell/panel-back')}
+                  ${
+                    parent === undefined
+                      ? this.#text('studio.shell/panel-back')
+                      : this.#text('studio.shell/panel-back-to', { label: this.#nodeLabel(parent) })
+                  }
                 </button>`
               : nothing
           }
@@ -5922,6 +6246,7 @@ export class KumweStudioElement extends LitElement {
         this.#toggleLibrary();
       }}
     >
+      ${builderIcon(this.libraryOpen ? 'close' : 'plus')}
       ${this.#text(
         this.#usesLocalCanvas() && this.libraryOpen
           ? 'studio.shell/library-hide'
@@ -5967,34 +6292,277 @@ export class KumweStudioElement extends LitElement {
     `;
   }
 
+  // Pointer capture sends a synthetic click to the original button on drop.
+  // A new press (or a keyboard click with detail zero) is always independent.
+  #mapMoved = false;
+
+  #canMoveFromMap(node: BlueprintNode): boolean {
+    const roots = this.document?.roots;
+    return (
+      (this.inspectorMode === undefined || this.inspectorMode === 'blueprint') &&
+      !(roots?.length === 1 && roots[0]?.id === node.id) &&
+      !this.#isReadOnly() &&
+      this.#permits('studio.command/move-node') &&
+      this.#canMutateNode(node, 'studio.command/reorder-children')
+    );
+  }
+
+  #beginMapDrag(event: PointerEvent, node: BlueprintNode, canDrag: boolean): void {
+    this.#mapMoved = false;
+    if (
+      !canDrag ||
+      event.button !== 0 ||
+      !event.isPrimary ||
+      this.document === undefined ||
+      this.#previewDrag !== undefined ||
+      this.#paletteDrag?.cancelled === false ||
+      !(event.currentTarget instanceof HTMLElement) ||
+      (event.pointerType === 'touch' &&
+        !(event.target instanceof Element && event.target.closest('.map-handle')))
+    )
+      return;
+    const destinations = this.#moveDestinations(node);
+    if (destinations.length === 0) return;
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Without capture even a small movement could strand the drag off the button.
+      return;
+    }
+    this.#previewDrag = {
+      active: false,
+      capture: event.currentTarget,
+      label: this.#nodeLabel(node),
+      map: { document: this.document, destinations },
+      nodeId: node.id,
+      originX: event.clientX,
+      originY: event.clientY,
+      pointerId: event.pointerId,
+    };
+  }
+
+  /** Hit testing chooses only from the same post-removal positions as Move to. */
+  #mapDropAt(event: PointerEvent, drag: PreviewCanvasDragState): MapDrop | undefined {
+    const map = drag.map;
+    const hit = this.shadowRoot?.elementFromPoint(event.clientX, event.clientY);
+    if (!map || !hit?.closest('aside.outline')) return undefined;
+    const roots = map.document.roots;
+    const source = findOutlineLocation(roots, drag.nodeId);
+    if (!source) return undefined;
+    const row = hit.closest<HTMLElement>('.map-row');
+    const slotPanel = hit.closest<HTMLElement>('.map-slot');
+    const nodeId = row?.dataset.nodeId ?? slotPanel?.dataset.parentId;
+    const slot = row ? undefined : slotPanel?.dataset.slot;
+    if (nodeId === undefined || nodeId === drag.nodeId) return undefined;
+    let edge: MapDrop['edge'];
+    let destination: CommandDestination | undefined;
+    if (row) {
+      const box = row.getBoundingClientRect();
+      edge = event.clientY < box.top + box.height / 2 ? 'before' : 'after';
+      destination =
+        edge === 'before' ? beforeDestination(roots, nodeId) : afterDestination(roots, nodeId);
+    } else if (slot !== undefined && hit.closest('.outline-controls') === null) {
+      edge = 'inside';
+      const parent = findOutlineLocation(roots, nodeId)?.node;
+      if (parent) destination = slotEndDestination(parent, slot);
+    } else return undefined;
+    if (!destination) return undefined;
+    const { parentNodeId, position, slot: targetSlot } = destination;
+    const offset =
+      source.parentNodeId === parentNodeId && source.slot === targetSlot && source.index < position
+        ? 1
+        : 0;
+    const option = map.destinations.find(
+      ({ destination: candidate }) =>
+        candidate.parentNodeId === parentNodeId &&
+        candidate.slot === targetSlot &&
+        candidate.position === position - offset,
+    );
+    return option === undefined ? undefined : { edge, nodeId, option, slot };
+  }
+
+  #moveMapDrag(event: PointerEvent): void {
+    const drag = this.#previewDrag;
+    if (drag?.pointerId !== event.pointerId || !drag.map) return;
+    if (!drag.active && Math.hypot(event.clientX - drag.originX, event.clientY - drag.originY) < 4)
+      return;
+    drag.active = true;
+    this.#mapMoved = true;
+    this.#trackCarry(event);
+    const outline = this.shadowRoot?.querySelector('aside.outline');
+    const bounds = outline?.getBoundingClientRect();
+    if (outline && bounds && event.clientX >= bounds.left && event.clientX <= bounds.right) {
+      const y = event.clientY;
+      if (y > bounds.bottom - 32 && y < bounds.bottom) outline.scrollTop += 12;
+      if (y > bounds.top && y < bounds.top + 56) outline.scrollTop -= 12;
+    }
+    delete drag.target;
+    delete drag.map.drop;
+    const drop = this.#mapDropAt(event, drag);
+    if (drop) {
+      drag.map.drop = drop;
+    } else if (this.canvasDirectManipulation === true) {
+      const point = this.#paletteCanvasPoint(event);
+      const node = findOutlineLocation(drag.map.document.roots, drag.nodeId)?.node;
+      if (point && node) {
+        const target = this.#resolvePreviewDropTarget(node, point.x, point.y);
+        if (target) drag.target = target;
+      }
+    }
+    this.requestUpdate();
+  }
+
+  #endMapDrag(event: PointerEvent): void {
+    const drag = this.#previewDrag;
+    if (drag?.pointerId !== event.pointerId || !drag.map) return;
+    this.#previewDrag = undefined;
+    this.#releasePreviewDragCapture(drag);
+    if (!drag.active) return;
+    this.requestUpdate();
+    const node =
+      this.document === drag.map.document
+        ? findOutlineLocation(drag.map.document.roots, drag.nodeId)?.node
+        : undefined;
+    const option = drag.map.drop?.option ?? drag.target;
+    const current = drag.map.drop
+      ? this.#mapDropAt(event, drag)?.option
+      : this.canvasDirectManipulation === true && this.#paletteCanvasPoint(event)
+        ? drag.target
+        : undefined;
+    if (
+      !node ||
+      !option ||
+      option !== current ||
+      !this.#canMoveFromMap(node) ||
+      !this.#canMoveNodeTo(node, option.destination)
+    ) {
+      this.#announce('studio.shell/announce-drag-cancelled', { label: drag.label });
+      return;
+    }
+    this.#moveNodeToOption(node, option);
+  }
+
+  /** A wireframe shows the same declared grid as the page, bounded by panel space. */
+  #mapColumns(node: BlueprintNode, slot: string): number {
+    if (slot !== 'items' || (node.type !== block.columns && node.type !== block.grid)) return 1;
+    const viewport = this.activeViewport?.id ?? 'expanded';
+    const overrides = node.responsive?.columns;
+    const columns =
+      overrides?.[viewport] ??
+      (viewport === 'expanded' ? overrides?.medium : undefined) ??
+      node.properties.columns;
+    return typeof columns === 'number' && Number.isInteger(columns) && columns > 0
+      ? Math.min(columns, 4)
+      : 1;
+  }
+
+  /** A short, static caption helps distinguish similar sections without reading Entry data. */
+  #mapCaption(node: BlueprintNode): string | undefined {
+    if (node.type === block.section || node.type === block.stack || node.type === block.columns) {
+      for (const child of Object.values(node.slots).flat()) {
+        const caption = this.#mapCaption(child);
+        if (caption) return caption;
+      }
+    }
+    const source =
+      node.type === block.heading
+        ? node.bindings.text?.source
+        : node.type === block.card ||
+            node.type === block.callout ||
+            node.type === block.article ||
+            node.type === block.notice ||
+            node.type === block.accordionItem ||
+            node.type === block.tab
+          ? node.bindings.title?.source
+          : undefined;
+    return source?.kind === 'static-value' && typeof source.value === 'string'
+      ? source.value.trim().slice(0, 100)
+      : undefined;
+  }
+
+  /** The hover shortcuts mirror controls available by selecting the row. */
+  #renderMapShortcuts(node: BlueprintNode): TemplateResult {
+    const destination = this.#offeredDestination(
+      afterDestination(this.document?.roots ?? [], node.id),
+    );
+    return html`
+      <div class="map-shortcuts">
+        <button
+          type="button"
+          class="map-edit"
+          title=${this.#text('studio.shell/outline-edit')}
+          aria-label=${this.#text('studio.shell/outline-edit')}
+          @click=${(): void => this.#activateNodeEditing(node.id)}
+        >
+          ${builderIcon('edit')}
+        </button>
+        ${
+          !this.#isReadOnly() &&
+          (this.inspectorMode === undefined || this.inspectorMode === 'blueprint') &&
+          this.#canMutateNode(node, 'studio.command/duplicate-node')
+            ? html`<button
+                type="button"
+                class="map-duplicate"
+                title=${this.#text('studio.shell/duplicate')}
+                aria-label=${this.#text('studio.shell/duplicate')}
+                @click=${(): void => this.#duplicateNode(node)}
+              >
+                ${builderIcon('duplicate')}
+              </button>`
+            : nothing
+        }
+      </div>
+      ${
+        destination === undefined
+          ? nothing
+          : this.#renderAddButton(
+              'map-after',
+              this.#text('studio.shell/add-block-after'),
+              destination,
+            )
+      }
+    `;
+  }
+
   #renderSlotSection(
     node: BlueprintNode,
     slot: string,
     children: readonly BlueprintNode[],
     nested: boolean,
-    options: { add?: boolean } = {},
+    options: { add?: boolean; simple?: boolean } = {},
   ): TemplateResult {
-    // The slot name is visible text, not only a region label, so the
-    // composition structure stays perceivable in the outline.
     const slotText = this.#slotLabel(node, slot);
+    const empty = children.length === 0;
+    const level = options.add === true;
+    const destination = level || empty ? this.#slotDestination(node, slot) : undefined;
+    const drop = this.#previewDrag?.map?.drop;
     return html`
-      <section class="node-children" aria-label=${slotText}>
+      <section
+        class="node-children map-slot"
+        aria-label=${slotText}
+        data-parent-id=${node.id}
+        data-slot=${slot}
+        data-level=${String(level)}
+        data-simple=${options.simple ? 'true' : nothing}
+        data-drop=${drop?.nodeId === node.id && drop.slot === slot ? drop.edge : nothing}
+      >
         <span class="outline-slot-label">${slotText}</span>
         ${
-          children.length === 0
+          empty
             ? nothing
-            : html`<ul class="tree">
+            : html`<ul class="tree" data-columns=${String(this.#mapColumns(node, slot))}>
                 ${children.map((child) => this.#renderOutlineNode(child, { nested }))}
               </ul>`
         }
         ${
-          options.add === true
+          level || (empty && destination !== undefined)
             ? html`<div class="outline-level-add">
                 ${this.#renderAddButton(
-                  'outline-add-into',
+                  level ? 'outline-add-into' : 'map-add-empty',
                   this.#text('studio.shell/add-block-into', { slot: this.#slotName(node, slot) }),
-                  this.#slotDestination(node, slot),
+                  destination,
                   slot,
+                  node.id,
                 )}
               </div>`
             : nothing
@@ -6006,45 +6574,104 @@ export class KumweStudioElement extends LitElement {
   #renderOutlineNode(node: BlueprintNode, options: { nested: boolean }): TemplateResult {
     const definition = this.#findDefinition(node);
     const selected = this.selectedNodeId === node.id;
-    const nested = options.nested ? Object.entries(node.slots) : [];
+    // Preserve the authored order, including undeclared non-empty slots.
+    // Empty, declared slots follow so a drop can also start a new column.
+    const nested = options.nested
+      ? [
+          ...Object.entries(node.slots).filter(([, children]) => children.length > 0),
+          ...(definition?.slots ?? [])
+            .filter(({ id }) => !node.slots[id]?.length)
+            .map(({ id }): [string, BlueprintNode[]] => [id, []]),
+        ]
+      : [];
+    const simple =
+      nested.length === 1 &&
+      (node.type === block.section ||
+        node.type === block.columns ||
+        node.type === block.grid ||
+        node.type === block.stack);
+    const hovered = this.#entryHovered(node);
+    const drag = this.#previewDrag;
+    const drop = drag?.map?.drop;
+    const linked = Object.values(node.bindings).some(
+      (binding) => binding.source.kind !== 'static-value',
+    );
+    const label = this.#nodeLabel(node);
+    const caption =
+      node.type === block.stack || node.type === block.columns ? undefined : this.#mapCaption(node);
+    const canDrag = this.#canMoveFromMap(node);
     return html`
-      <li>
-        <button
-          type="button"
-          class="outline-entry"
+      <li
+        class="map-item"
+        data-drop=${drop?.nodeId === node.id && drop.slot === undefined ? drop.edge : nothing}
+        data-section=${String(node.type === block.section)}
+      >
+        <div
+          class="map-row"
           data-node-id=${node.id}
-          data-hovered=${this.#entryHovered(node) ? 'true' : 'false'}
-          aria-pressed=${selected ? 'true' : 'false'}
-          @click=${(): void => {
-            this.#selectNode(node.id);
-          }}
-          @keydown=${(event: KeyboardEvent): void => {
-            this.#onOutlineKeydown(event, node);
-          }}
           @pointerenter=${(): void => {
             this.hoveredNodeId = node.id;
           }}
           @pointerleave=${(): void => {
             if (this.hoveredNodeId === node.id) this.hoveredNodeId = undefined;
           }}
-          @focus=${(): void => {
-            this.focusedEntryNodeId = node.id;
-          }}
-          @blur=${(): void => {
-            if (this.focusedEntryNodeId === node.id) this.focusedEntryNodeId = undefined;
-          }}
         >
-          ${
-            definition === undefined
-              ? html`${node.type}
-                  <span class="unresolved">${this.#text('studio.shell/unresolved-block')}</span>`
-              : this.#nodeLabel(node)
-          }
-        </button>
+          <button
+            type="button"
+            class="outline-entry"
+            data-node-id=${node.id}
+            data-hovered=${String(hovered)}
+            data-carrying=${drag?.active === true && drag.nodeId === node.id ? 'true' : nothing}
+            aria-pressed=${String(selected)}
+            aria-description=${linked ? this.#text('studio.shell/map-linked') : nothing}
+            title=${caption ? `${label} · ${caption}` : label}
+            @click=${(event: MouseEvent): void => {
+              if (event.detail === 0 || !this.#mapMoved) this.#selectNode(node.id);
+            }}
+            @keydown=${(event: KeyboardEvent): void => {
+              this.#onOutlineKeydown(event, node);
+            }}
+            @pointerdown=${(event: PointerEvent): void => this.#beginMapDrag(event, node, canDrag)}
+            @pointermove=${(event: PointerEvent): void => this.#moveMapDrag(event)}
+            @pointerup=${(event: PointerEvent): void => this.#endMapDrag(event)}
+            @pointercancel=${(event: PointerEvent): void => this.#onPreviewCanvasPointerCancel(event)}
+            @lostpointercapture=${(event: PointerEvent): void => this.#onPreviewCanvasPointerCancel(event)}
+            @pointerenter=${(): void => {
+              this.hoveredNodeId = node.id;
+            }}
+            @pointerleave=${(event: PointerEvent): void => {
+              const next = event.relatedTarget;
+              if (
+                next instanceof Element &&
+                next.closest('.map-row') === (event.currentTarget as Element).parentElement
+              )
+                return;
+              if (this.hoveredNodeId === node.id) this.hoveredNodeId = undefined;
+            }}
+            @focus=${(): void => {
+              this.focusedEntryNodeId = node.id;
+            }}
+            @blur=${(): void => {
+              if (this.focusedEntryNodeId === node.id) this.focusedEntryNodeId = undefined;
+            }}
+          >
+            ${canDrag ? html`<span class="map-handle" title=${this.#text('studio.shell/map-drag')} aria-hidden="true">${builderIcon('move')}</span>` : nothing}
+            ${builderIcon(node.type)}
+            <span class="map-label">${label}</span>
+            ${
+              definition === undefined
+                ? html`<span class="unresolved"
+                    >${this.#text('studio.shell/unresolved-block')}</span
+                  >`
+                : nothing
+            }
+            ${caption ? html`<span class="map-caption" aria-hidden="true" dir="auto">${caption}</span>` : nothing}
+            ${linked ? html`<span class="map-link" aria-hidden="true" title=${this.#text('studio.shell/map-linked')}>${builderIcon('link')}</span>` : nothing}
+          </button>
+          ${!selected && hovered && !drag?.active ? this.#renderMapShortcuts(node) : nothing}
+        </div>
         ${selected ? this.#renderOutlineControls(node) : nothing}
-        ${nested.map(([slot, children]) =>
-          children.length === 0 ? nothing : this.#renderSlotSection(node, slot, children, true),
-        )}
+        ${nested.map(([slot, children]) => this.#renderSlotSection(node, slot, children, true, { simple }))}
       </li>
     `;
   }
@@ -6228,7 +6855,86 @@ export class KumweStudioElement extends LitElement {
               `
         }
       </svg>
+      ${this.#renderCanvasTools(geometry)}
     `;
+  }
+
+  /** The same permission-checked commands are available in the inspector and on the page.
+   * Use the accepted measurement coordinate system. Never inspect the preview document. */
+  #renderCanvasTools(geometry: StudioPreviewGeometry): TemplateResult | typeof nothing {
+    const id = this.selectedNodeId;
+    if (
+      !id ||
+      !this.canvasDirectManipulation ||
+      this.#isReadOnly() ||
+      this.#previewDrag?.active ||
+      this.#paletteDrag?.active ||
+      (this.inspectorMode !== undefined && this.inspectorMode !== 'blueprint')
+    )
+      return nothing;
+    const roots = this.document?.roots ?? [];
+    const node = findOutlineLocation(roots, id)?.node;
+    const rect = boundingPreviewRect(geometry.measurements[id] ?? []);
+    const { width, height } = geometry.viewport;
+    if (
+      !rect ||
+      !node ||
+      width < 144 ||
+      rect.width <= 0 ||
+      rect.height <= 0 ||
+      rect.y + rect.height <= 0 ||
+      rect.y >= height ||
+      rect.x >= width ||
+      rect.x + rect.width <= 0
+    )
+      return nothing;
+    const top = rect.y >= 36 ? rect.y - 36 : rect.y + rect.height + 2;
+    if (top + 34 > height) return nothing;
+    const left = Math.min(width - 140, Math.max(0, rect.x + rect.width - 140));
+    const edit = this.#text('studio.shell/canvas-edit-block', { label: this.#nodeLabel(node) });
+    const duplicate = this.#text('studio.shell/duplicate');
+    const remove = this.#text('studio.shell/delete');
+    return html`<svg class="canvas-tool-layer" width=${String(width)} height=${String(height)}>
+      <foreignObject x=${String(left)} y=${String(top)} width="140" height="34">
+        <div
+          class="canvas-tools"
+          role="group"
+          aria-label=${this.#text('studio.shell/selection-actions')}
+        >
+          <button
+            type="button"
+            title=${edit}
+            aria-label=${this.#text('studio.shell/outline-edit')}
+            @click=${(): void => this.#activateNodeEditing(id)}
+          >
+            ${builderIcon('edit')}
+          </button>
+          <button
+            type="button"
+            title=${duplicate}
+            aria-label=${duplicate}
+            ?disabled=${!this.#canMutateNode(node, 'studio.command/duplicate-node')}
+            @click=${(): void => this.#duplicateNode(node)}
+          >
+            ${builderIcon('duplicate')}
+          </button>
+          ${this.#renderAddButton(
+            'canvas-insert-after',
+            this.#text('studio.shell/selection-add-after'),
+            this.#offeredDestination(afterDestination(roots, id)),
+          )}
+          <button
+            type="button"
+            title=${remove}
+            aria-label=${remove}
+            ?disabled=${!this.#canMutateNode(node, 'studio.command/remove-node')}
+            @click=${(): void => this.#deleteNode(node)}
+          >
+            ${builderIcon('delete')}
+          </button>
+        </div>
+      </foreignObject>
+    </svg>`;
   }
 
   /**
@@ -6266,6 +6972,7 @@ export class KumweStudioElement extends LitElement {
       const add = (event: PointerEvent): void => {
         if (
           event.button === 0 &&
+          event.pointerId !== this.#cancelledPointerId &&
           this.#previewDrag?.active !== true &&
           this.#paletteDrag?.active !== true
         ) {
@@ -7020,13 +7727,15 @@ export class KumweStudioElement extends LitElement {
             <button
               type="button"
               class="viewport-option"
+              title=${referenceText(viewport.label)}
               data-viewport-id=${viewport.id}
               aria-pressed=${active?.id === viewport.id ? 'true' : 'false'}
               @click=${(): void => {
                 this.#selectViewport(viewport);
               }}
             >
-              ${referenceText(viewport.label)}
+              ${builderIcon(viewport.previewWidth < 600 ? 'mobile' : viewport.previewWidth < 960 ? 'tablet' : viewport.previewWidth < 1360 ? 'laptop' : 'desktop')}
+              <span class="toolbar-label">${referenceText(viewport.label)}</span>
             </button>
           `,
         )}
@@ -7490,7 +8199,38 @@ export class KumweStudioElement extends LitElement {
    * alone, as a page click does. Either way focus that would otherwise sit in
    * a region the details view hides moves to the `Back` control.
    */
+  #detailPath: { parent: NodeId; child: NodeId }[] = [];
+  #sidebarHidden = false;
+  #chooserExpanded = false;
+  #returnToOutline = false;
+  #cancelledPointerId: number | undefined;
+
+  // Remember only explicit inspector navigation. A selection made elsewhere
+  // must always lead straight back to the structure it came from.
+  #drillIntoNode(child: NodeId): void {
+    const parent = this.selectedNodeId;
+    if (parent === undefined) return;
+    const path = this.#detailPath;
+    this.#activateNodeEditing(child);
+    if (this.selectedNodeId === child) this.#detailPath = [...path, { parent, child }];
+  }
+
+  #detailParent(): BlueprintNode | undefined {
+    const step = this.#detailPath.at(-1);
+    if (step === undefined || step.child !== this.selectedNodeId) return undefined;
+    const roots = this.document?.roots ?? [];
+    const parent = findOutlineLocation(roots, step.parent)?.node;
+    return parent !== undefined &&
+      findOutlineLocation(roots, step.child)?.parentNodeId === step.parent
+      ? parent
+      : undefined;
+  }
+
   #openDetails(nodeId: NodeId, options: { focus: 'control' | 'none' }): void {
+    this.#detailPath = [];
+    this.#sidebarHidden = false;
+    this.#inspectorSection = 'content';
+    this.requestUpdate();
     if (this.selectedNodeId !== nodeId) {
       this.#selectNode(nodeId);
     }
@@ -7528,6 +8268,21 @@ export class KumweStudioElement extends LitElement {
    */
   #showStructure(): void {
     if (this.inspectorMode === 'content' || this.inspectorMode === 'model') {
+      return;
+    }
+    const parent = this.#detailParent();
+    if (parent !== undefined) {
+      const path = this.#detailPath.slice(0, -1);
+      const child = this.selectedNodeId;
+      this.#openDetails(parent.id, { focus: 'none' });
+      this.#detailPath = path;
+      void this.updateComplete.then(() => {
+        if (this.selectedNodeId !== parent.id || this.panelView !== 'details') return;
+        const items = this.shadowRoot?.querySelectorAll<HTMLElement>('button.inspector-item');
+        const entry = Array.from(items ?? []).find((item) => item.dataset.nodeId === child);
+        if (entry === undefined) this.#focusPanelBack();
+        else entry.focus();
+      });
       return;
     }
     const roots = this.document?.roots ?? [];
@@ -7664,17 +8419,20 @@ export class KumweStudioElement extends LitElement {
 
   /** The first enabled typed control of the details view, in the order `Enter` on the stage uses. */
   #firstDetailsControl(): HTMLElement | null {
-    const selector = ':is(input, select, textarea):not(:disabled)';
-    const shadowDefault = this.shadowRoot?.querySelector<HTMLElement>('.inspector-default');
+    const selector =
+      ':is(input, select, textarea):not(:disabled, [hidden] *, details:not([open]) *)';
+    const active = this.shadowRoot?.querySelector<HTMLElement>(
+      '.inspector-default:not([hidden]) .inspector-sections > details[open]',
+    );
     return (
-      (shadowDefault?.hasAttribute('hidden') === false
-        ? (shadowDefault.querySelector<HTMLElement>(`.scalar-control ${selector}`) ??
-          shadowDefault.querySelector<HTMLElement>(
-            '.studio-rich-text-strict-blocks [contenteditable="true"]',
-          ))
-        : null) ??
+      active?.querySelector<HTMLElement>(`.scalar-control ${selector}`) ??
+      active?.querySelector<HTMLElement>(
+        '.studio-rich-text-strict-blocks [contenteditable="true"]',
+      ) ??
       this.querySelector<HTMLElement>(`[slot="contextual-inspector"] ${selector}`) ??
-      this.shadowRoot?.querySelector<HTMLElement>(`.inspector-default:not([hidden]) ${selector}`) ??
+      active?.querySelector<HTMLElement>(selector) ??
+      active?.querySelector<HTMLElement>('.inspector-item, .inspector-item-add') ??
+      active?.querySelector<HTMLElement>('summary') ??
       null
     );
   }
@@ -7744,6 +8502,9 @@ export class KumweStudioElement extends LitElement {
   #beginInsert(destination: CommandDestination): void {
     this.libraryQuery = '';
     this.#filterLibrary('all');
+    this.#sidebarHidden = false;
+    this.#returnToOutline = !this.libraryOpen;
+    this.#chooserExpanded = !this.#sheetsActive();
     this.pendingInsertDestination = destination;
     this.#pendingInsertEntries = destinationEntries(this.document?.roots ?? [], destination);
     // The contextual Content and Model views offer no `+` (`#offeredDestination`).
@@ -8419,7 +9180,7 @@ function isStudioAuthoringControlId(value: string): value is StudioAuthoringCont
 function defaultAuthoringControlValue(control: StudioAuthoringControlId): unknown {
   switch (control) {
     case 'studio.control/rich-text':
-      return { content: [], type: 'doc' };
+      return { content: [{ type: 'paragraph' }], type: 'doc' };
     case 'studio.control/source':
       return '';
     case 'studio.control/chart':

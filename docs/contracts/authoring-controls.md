@@ -46,8 +46,11 @@ history, dirty state, preview scheduling, and host change events. Non-static
 bindings are always mounted read-only. A custom registry may inject host media
 and trusted-preview services, but it cannot bypass those rules.
 
-Editor.js is Studio's private default rich-text surface. A host with strict style CSP and Trusted
-Types sets `strictContentSecurityPolicy: true` when constructing the registry. The registry then
+The standalone mount selects Studio's strict CSP surface so a blank rich text control can open
+under Trusted Types. An absent rich text value starts with an empty paragraph in the editor.
+Opening that editor MUST NOT write the paragraph into the draft. Hosted registries retain the
+private Editor.js default. A host with strict style CSP and Trusted Types sets
+`strictContentSecurityPolicy: true` when constructing the registry. The registry then
 uses Studio's sink-free rich-text surface with the same profiles, canonical document, tools, and
 authoring lifecycle. This option is a Studio security capability: it neither exposes an editor
 vendor nor permits a host to configure one. It does not weaken the page policy or create a Trusted
@@ -122,8 +125,10 @@ appearance remains semantic design intent governed by the theme contract.
 
 Media and drawing controls use the same registry identifiers but require their
 dedicated Studio-owned services. Media persists only canonical references;
-asset bytes and delivery URLs remain host-owned. Drawing persists only the
-bounded canonical vector document and never SVG, canvas commands, or data URLs.
+asset bytes and delivery URLs remain host-owned. If the optional media service is absent, the
+shell explains the missing connection at the field. A failure from a configured service MUST still
+follow the control's error path. Drawing persists only the bounded canonical vector document
+and never SVG, canvas commands, or data URLs.
 
 ## Binding and accessibility rules
 
@@ -131,9 +136,11 @@ Within `StudioAuthoringControlRegistry`, only a `static-value` binding is
 mutable. Entry, context, resource, and query bindings are read-only regardless
 of a host's requested option. The dedicated resource-binding browser described
 below is the sole opt-in exception and never mounts through that value-control
-registry. Every guided operation has a labelled native control and a keyboard
-path. Read-only controls remain inspectable, previews are opt-in, destructive
-actions are explicit, and invalid input never replaces the last valid value.
+registry. These rules govern binding mutation. The contextual shell can edit an authorized
+Entry value through its separate Entry adapter while preserving the binding.
+Every guided operation has a labelled native control and a keyboard path. Read-only controls remain
+inspectable, previews are opt-in, destructive actions are explicit, and invalid input never replaces
+the last valid value.
 
 ## Resource discovery and opt-in selection
 
