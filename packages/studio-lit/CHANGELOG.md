@@ -1,5 +1,25 @@
 # @kumwe/studio
 
+## 0.1.0-beta.17
+
+### Patch Changes
+
+- [#102](https://github.com/kumwe/studio/pull/102) [`d972d43`](https://github.com/kumwe/studio/commit/d972d43342b7d47693835e3e01e6bc21e9ad9edd) Thanks [@Rolinevdm](https://github.com/Rolinevdm)! - Open a block's editor with one click, tap or Enter in the Outline. Back restores the row and its
+  position. Panel transitions respect reduced motion. Give blocks thin borders, highlight the active
+  row and reveal its drag grip on demand. Space and Block actions select a row for structural edits.
+
+  Expose the existing block animation choices under Settings when the block declares presentation
+  controls. Keep linked fields, other design values and host-supplied controls intact. Refresh the
+  English authoring catalog and matching corpus records.
+
+- Updated dependencies [[`d972d43`](https://github.com/kumwe/studio/commit/d972d43342b7d47693835e3e01e6bc21e9ad9edd)]:
+  - @kumwe/studio-protocol@0.1.0-beta.17
+  - @kumwe/studio-core@0.1.0-beta.17
+  - @kumwe/studio-media@0.1.0-beta.17
+  - @kumwe/studio-preview@0.1.0-beta.17
+  - @kumwe/studio-renderer-web@0.1.0-beta.17
+  - @kumwe/studio-rich-text@0.1.0-beta.17
+
 ## 0.1.0-beta.16
 
 ### Patch Changes
