@@ -204,12 +204,18 @@ describe('hosted canvas editing', () => {
     expect(shell.shadowRoot?.querySelector('.workspace')?.getAttribute('data-panel-view')).toBe(
       'structure',
     );
-    const selected = shell.shadowRoot?.querySelector(
+    const selected = shell.shadowRoot?.querySelector<HTMLButtonElement>(
       'button.outline-entry[data-node-id="node-name"]',
     );
     expect(selected?.getAttribute('aria-pressed')).toBe('true');
     expect(selected?.getAttribute('aria-description')).toBe('Uses dynamic content');
     expect(selected?.textContent).not.toContain('Daypack');
+    // Reopening the row goes straight to the same bound field without issuing another edit.
+    selected?.click();
+    await shell.updateComplete;
+    await shell.updateComplete;
+    expect(shell.shadowRoot?.activeElement).toBe(input);
+    expect(input.value).toBe(edited);
     expect(changes).toMatchObject([
       {
         artifact: 'entry',

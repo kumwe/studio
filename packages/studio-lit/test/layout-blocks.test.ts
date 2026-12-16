@@ -157,6 +157,13 @@ async function selectGrid(element: KumweStudioElement): Promise<void> {
   await element.updateComplete;
 }
 
+async function selectForStructure(element: KumweStudioElement, nodeId: string): Promise<void> {
+  outlineEntry(element, nodeId).dispatchEvent(
+    new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: ' ' }),
+  );
+  await settle(element);
+}
+
 function liveRegionText(element: KumweStudioElement): string {
   return element.shadowRoot?.querySelector('[aria-live="polite"]')?.textContent ?? '';
 }
@@ -473,7 +480,7 @@ describe('columns as one batch', () => {
 
   it('columns cards follow the pending destination and are hidden without both layout definitions', async () => {
     const element = await mount();
-    await selectGrid(element);
+    await selectForStructure(element, 'grid-1');
     const into = element.shadowRoot?.querySelector<HTMLButtonElement>(
       '.outline-controls button.outline-add-into[data-slot="items"]',
     );
@@ -531,7 +538,7 @@ describe('columns as one batch', () => {
       cards.slice(columnsIndex + 1, columnsIndex + 4).map((card) => card.dataset.columns),
     ).toEqual(['2', '3', '4']);
 
-    await selectGrid(element);
+    await selectForStructure(element, 'grid-1');
     element.shadowRoot
       ?.querySelector<HTMLButtonElement>(
         '.outline-controls button.outline-add-into[data-slot="items"]',
@@ -659,8 +666,7 @@ describe('insertion destinations in a host-extended layout family', () => {
   }
 
   async function openSlot(element: KumweStudioElement, slot: string): Promise<void> {
-    outlineEntry(element, 'container-1').click();
-    await settle(element);
+    await selectForStructure(element, 'container-1');
     const into = element.shadowRoot?.querySelector<HTMLButtonElement>(
       `.outline-controls button.outline-add-into[data-slot="${slot}"]`,
     );

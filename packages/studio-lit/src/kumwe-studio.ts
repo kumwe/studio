@@ -12,6 +12,7 @@ import {
   BlockRegistry,
   CORE_LAYOUT_BLOCK_TYPES,
   CORE_PRODUCTION_BLOCK_TYPES as block,
+  CORE_PRODUCTION_CONTROL_IDS,
   RECIPE_MARKER_PROPERTY,
   coreProductionInitialProperties,
   createCoreProductionBlockDefinitions,
@@ -553,70 +554,6 @@ export class KumweStudioElement extends LitElement {
       overflow-wrap: anywhere;
     }
 
-    /* The header stays in view while the tree scrolls, so the disclosure
-       control is reachable from any entry the panel has scrolled to. */
-    .panel-header {
-      align-items: center;
-      background: var(--studio-panel);
-      /* A sticky box holds at the scrollport's content edge, so the panel's
-         own top padding is painted by the shadow rather than pulled over by
-         a negative margin, which would only push the header onto the row
-         below it. */
-      box-shadow: 0 -0.875rem 0 0 var(--studio-panel);
-      display: flex;
-      gap: 0.5rem;
-      inset-block-start: 0;
-      justify-content: space-between;
-      padding-block: 0 0.25rem;
-      position: sticky;
-      z-index: 1;
-    }
-
-    .panel-header > h2 {
-      margin: 0;
-    }
-
-    .add-blocks-toggle,
-    .panel-back,
-    .outline-whole-tree {
-      font-size: 0.8125rem;
-    }
-
-    .panel-back-glyph {
-      margin-inline-end: 0.25rem;
-    }
-
-    /* An opened level lays its header out as two lines: the way back beside
-       the disclosure, then the level's name beside the way to the whole tree. */
-    .panel-header[data-scope] {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      justify-items: start;
-    }
-
-    .panel-header[data-scope] > .add-blocks-toggle,
-    .panel-header[data-scope] > .outline-whole-tree {
-      justify-self: end;
-    }
-
-    .outline-scope-heading {
-      overflow-wrap: anywhere;
-    }
-
-    /* The inset ring is the non-colour hover indicator, mirrored by the page
-       rect; it composes with the pressed bar so a hovered selected entry
-       still shows both states. */
-    .outline-entry[data-hovered='true'] {
-      background: color-mix(in srgb, var(--studio-primary), transparent 92%);
-      box-shadow: inset 0 0 0 1px var(--studio-primary);
-    }
-
-    .outline-entry[data-hovered='true'][aria-pressed='true'] {
-      box-shadow:
-        inset 0.1875rem 0 0 var(--studio-primary),
-        inset 0 0 0 1px var(--studio-primary);
-    }
-
     .unresolved {
       background: #fbe9e9;
       border: 1px solid #e5b6b6;
@@ -626,36 +563,8 @@ export class KumweStudioElement extends LitElement {
       padding: 0 0.25rem;
     }
 
-    .outline-controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.375rem;
-      margin-top: 0.375rem;
-    }
-
-    .outline-controls button,
-    .outline-level-add button,
     .canvas-add-zones button {
       font-size: 0.8125rem;
-      padding: 0.375rem 0.5rem;
-    }
-
-    .outline-move-destination-label {
-      display: grid;
-      flex-basis: 100%;
-      font-size: 0.75rem;
-      gap: 0.25rem;
-      min-inline-size: 0;
-    }
-
-    .outline-move-destination {
-      border: 1px solid var(--studio-border);
-      border-radius: 0.375rem;
-      box-sizing: border-box;
-      font: inherit;
-      inline-size: 100%;
-      max-inline-size: 100%;
-      min-inline-size: 0;
       padding: 0.375rem 0.5rem;
     }
 
@@ -1518,6 +1427,7 @@ export class KumweStudioElement extends LitElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     this.#synchronizeLocalCanvas(changed);
+    this.#transitionPanel(changed);
     if (this.selectedNodeId !== this.#lastEmittedSelection) {
       this.#lastEmittedSelection = this.selectedNodeId;
       this.dispatchEvent(
@@ -2445,15 +2355,31 @@ export class KumweStudioElement extends LitElement {
     );
   }
 
+  #returnRow: { nodeId: NodeId; offset: number } | undefined;
+
   #focusOutlineEntry(nodeId: NodeId): void {
+    const origin = this.#returnRow;
+    this.#returnRow = undefined;
     const entries = this.shadowRoot?.querySelectorAll<HTMLButtonElement>('button.outline-entry');
     if (entries === undefined) {
       return;
     }
     for (const entry of entries) {
       if (entry.dataset.nodeId === nodeId) {
-        entry.focus();
-        entry.scrollIntoView?.({ block: 'nearest' });
+        const outline = entry.closest('aside.outline');
+        if (
+          origin?.nodeId === nodeId &&
+          outline &&
+          origin.offset > 0 &&
+          origin.offset + entry.offsetHeight <= outline.clientHeight
+        ) {
+          entry.focus({ preventScroll: true });
+          outline.scrollTop +=
+            entry.getBoundingClientRect().top - outline.getBoundingClientRect().top - origin.offset;
+        } else {
+          entry.focus();
+          entry.scrollIntoView?.({ block: 'nearest' });
+        }
         return;
       }
     }
@@ -3299,6 +3225,11 @@ export class KumweStudioElement extends LitElement {
   }
 
   #onOutlineKeydown(event: KeyboardEvent, node: BlueprintNode): void {
+    if (event.key === ' ') {
+      event.preventDefault();
+      this.#selectNode(node.id);
+      return;
+    }
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.preventDefault();
       const direction: -1 | 1 = event.key === 'ArrowUp' ? -1 : 1;
@@ -3847,6 +3778,7 @@ export class KumweStudioElement extends LitElement {
     // re-derived from the contextual mode rather than reset: the docked
     // Content and Model panels live in the details layer and must survive the
     // wrapper's first update and every save reconciliation.
+    this.#returnRow = undefined;
     const previousView = this.panelView;
     const detailsHeldFocus = this.#inspectorHoldsFocus();
     this.panelScopeId = undefined;
@@ -3989,7 +3921,8 @@ export class KumweStudioElement extends LitElement {
                     class="breadcrumb-entry"
                     data-node-id=${node.id}
                     @click=${(): void => {
-                      this.#selectNode(node.id);
+                      this.#returning = true;
+                      this.#activateNodeEditing(node.id);
                     }}
                   >
                     ${this.#nodeLabel(node)}
@@ -4315,6 +4248,7 @@ export class KumweStudioElement extends LitElement {
         </details>
         <details class="inspector-settings" ?open=${this.#inspectorSection === 'settings'}>
           ${this.#inspectorSummary('settings')} ${propertiesAreContent ? nothing : properties}
+          ${this.#renderAnimation(node, definition, propertiesDisabled)}
           ${this.#renderInspectorRecipes(node, !this.#permits('studio.command/batch'))}
           ${this.#renderInspectorDesign(node, propertiesDisabled)}
           ${
@@ -5113,6 +5047,64 @@ export class KumweStudioElement extends LitElement {
         </label>
       </section>
     `;
+  }
+
+  /** Motion is a base presentation value. Hosts may replace the whole presentation
+   * control. A legacy block or an unrelated design property stays untouched. */
+  #renderAnimation(
+    node: BlueprintNode,
+    definition: BlockDefinition | undefined,
+    disabled: boolean,
+  ): TemplateResult | typeof nothing {
+    const control = CORE_PRODUCTION_CONTROL_IDS.presentation;
+    if (
+      !definition?.propertyControls?.some(
+        (item) => item.property === 'design' && item.control === control,
+      ) ||
+      (this.authoringControlRegistry ?? this.#defaultAuthoringControlRegistry).supports(control)
+    )
+      return nothing;
+    const fields = (definition.propertySchema.properties as JsonSchema | undefined)?.design as
+      JsonSchema | undefined;
+    const animation = (fields?.properties as JsonSchema | undefined)?.animation;
+    const { design = {} } = node.properties;
+    if (
+      !isScalarControlSchema(animation) ||
+      !Array.isArray(animation.enum) ||
+      design === null ||
+      typeof design !== 'object' ||
+      Array.isArray(design)
+    )
+      return nothing;
+
+    const choices = [
+      ['none', 'studio.shell/block-animation-none'],
+      ['fade', 'studio.shell/block-animation-fade'],
+      ['slide', 'studio.shell/block-animation-slide'],
+      ['scale', 'studio.shell/block-animation-scale'],
+      ['parallax', 'studio.shell/block-animation-parallax'],
+    ] as const;
+    const values = animation.enum;
+    const allowed = choices.filter(([value]) => values.includes(value));
+    const current = design.animation ?? 'none';
+    if (!allowed.some(([value]) => value === current)) return nothing;
+    return html`<label class="scalar-control" data-scalar-key="property:design.animation">
+      <span>${this.#text('studio.shell/block-animation')}</span>
+      <select
+        data-current-value=${current}
+        ?disabled=${disabled}
+        @change=${(event: Event): void => {
+          const input = event.currentTarget;
+          if (disabled || !(input instanceof HTMLSelectElement)) return;
+          const value = input.value;
+          if (value !== current && allowed.some(([id]) => id === value)) {
+            this.#setNodeProperty(node, 'design', { ...design, animation: value }, undefined);
+          }
+        }}
+      >
+        ${allowed.map(([value, label]) => html`<option value=${value} .selected=${current === value}>${this.#text(label)}</option>`)}
+      </select>
+    </label>`;
   }
 
   /** Typed theme controls bound to this block definition's declared vocabulary. */
@@ -6093,7 +6085,6 @@ export class KumweStudioElement extends LitElement {
         </div>
         <label class="outline-move-destination-label">
           <span class="assistive">${this.#text('studio.shell/move-destination-label')}</span>
-          ${builderIcon('move')}
           <select
             class="outline-move-destination"
             title=${this.#text('studio.shell/move-destination-label')}
@@ -6489,12 +6480,16 @@ export class KumweStudioElement extends LitElement {
       <div class="map-shortcuts">
         <button
           type="button"
-          class="map-edit"
-          title=${this.#text('studio.shell/outline-edit')}
-          aria-label=${this.#text('studio.shell/outline-edit')}
-          @click=${(): void => this.#activateNodeEditing(node.id)}
+          class="map-actions"
+          title=${this.#text('studio.shell/block-actions')}
+          aria-label=${this.#text('studio.shell/block-actions')}
+          @click=${(): void => {
+            this.#selectNode(node.id);
+            this.#pendingFocusNodeId = node.id;
+            this.requestUpdate();
+          }}
         >
-          ${builderIcon('edit')}
+          ${builderIcon('more')}
         </button>
         ${
           !this.#isReadOnly() &&
@@ -6584,12 +6579,15 @@ export class KumweStudioElement extends LitElement {
             .map(({ id }): [string, BlueprintNode[]] => [id, []]),
         ]
       : [];
+    const [onlySlot] = nested;
     const simple =
       nested.length === 1 &&
+      onlySlot !== undefined &&
       (node.type === block.section ||
         node.type === block.columns ||
         node.type === block.grid ||
-        node.type === block.stack);
+        node.type === block.stack ||
+        (onlySlot[1].length > 0 && definition?.slots[0]?.id === onlySlot[0]));
     const hovered = this.#entryHovered(node);
     const drag = this.#previewDrag;
     const drop = drag?.map?.drop;
@@ -6626,7 +6624,19 @@ export class KumweStudioElement extends LitElement {
             aria-description=${linked ? this.#text('studio.shell/map-linked') : nothing}
             title=${caption ? `${label} · ${caption}` : label}
             @click=${(event: MouseEvent): void => {
-              if (event.detail === 0 || !this.#mapMoved) this.#selectNode(node.id);
+              if (event.detail !== 0 && this.#mapMoved) return;
+              const row = event.currentTarget;
+              if (row instanceof HTMLElement) {
+                const outline = row.closest('aside.outline');
+                if (outline) {
+                  this.#returnRow = {
+                    nodeId: node.id,
+                    offset: row.getBoundingClientRect().top - outline.getBoundingClientRect().top,
+                  };
+                }
+              }
+              this.hoveredNodeId = undefined;
+              this.#activateNodeEditing(node.id);
             }}
             @keydown=${(event: KeyboardEvent): void => {
               this.#onOutlineKeydown(event, node);
@@ -6655,7 +6665,7 @@ export class KumweStudioElement extends LitElement {
               if (this.focusedEntryNodeId === node.id) this.focusedEntryNodeId = undefined;
             }}
           >
-            ${canDrag ? html`<span class="map-handle" title=${this.#text('studio.shell/map-drag')} aria-hidden="true">${builderIcon('move')}</span>` : nothing}
+            ${canDrag ? html`<span class="map-handle" title=${this.#text('studio.shell/map-drag')} aria-hidden="true"></span>` : nothing}
             ${builderIcon(node.type)}
             <span class="map-label">${label}</span>
             ${
@@ -7698,7 +7708,7 @@ export class KumweStudioElement extends LitElement {
     ) {
       return;
     }
-    this.#selectNode(nodeId);
+    this.#selectNode(nodeId, { smooth: this.#motionAllowed() });
     this.activePane = 'inspector';
     this.#openDetails(nodeId, { focus: 'control' });
   }
@@ -7992,7 +8002,12 @@ export class KumweStudioElement extends LitElement {
 
   #selectNode(
     nodeId: NodeId,
-    options: { notifyPreview?: boolean; revealOnCanvas?: boolean; revealEntry?: boolean } = {},
+    options: {
+      notifyPreview?: boolean;
+      revealOnCanvas?: boolean;
+      revealEntry?: boolean;
+      smooth?: boolean;
+    } = {},
   ): void {
     const { notifyPreview = true, revealOnCanvas = true, revealEntry = false } = options;
     const session = this.#session;
@@ -8014,7 +8029,7 @@ export class KumweStudioElement extends LitElement {
       this.#previewSurface?.selectNode(nodeId);
     }
     if (revealOnCanvas) {
-      this.#localCanvas?.reveal(nodeId);
+      this.#localCanvas?.reveal(nodeId, options.smooth);
     }
     if (revealEntry) {
       void this.updateComplete.then(() => {
@@ -8180,6 +8195,7 @@ export class KumweStudioElement extends LitElement {
       return;
     }
     const parent = parentScopeOf(roots, previous);
+    this.#returning = true;
     this.panelScopeId = parent;
     this.#pendingFocusNodeId = previous;
     this.#announceLayer('structure', parent);
@@ -8187,6 +8203,7 @@ export class KumweStudioElement extends LitElement {
 
   /** Returns to the page level; the container that was opened takes focus. */
   #showWholeTree(): void {
+    this.#returning = true;
     const previous = this.panelScopeId;
     this.panelScopeId = undefined;
     this.#pendingFocusNodeId = previous;
@@ -8199,7 +8216,58 @@ export class KumweStudioElement extends LitElement {
    * alone, as a page click does. Either way focus that would otherwise sit in
    * a region the details view hides moves to the `Back` control.
    */
-  #detailPath: { parent: NodeId; child: NodeId }[] = [];
+  #detailPath: { parent: NodeId; child: NodeId; scrollTop: number }[] = [];
+  #returning = false;
+  #panelMotion: Animation[] = [];
+
+  #motionAllowed(): boolean {
+    return (
+      this.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: no-preference)')
+        .matches === true
+    );
+  }
+
+  /** Animate the incoming panel only. Hidden controls stay out of the focus order
+   * and typing, pointer movement and preview refreshes never restart the slide. */
+  #transitionPanel(changes: ReadonlyMap<PropertyKey, unknown>): void {
+    const back = this.#returning;
+    this.#returning = false;
+    if (changes.has('configuration') || changes.has('commandSession')) return;
+    const details = this.panelView === 'details';
+    const sheet = changes.has('activePane') && this.#sheetsActive();
+    if (
+      !changes.has('panelView') &&
+      !changes.has('panelScopeId') &&
+      !changes.has('inspectorMode') &&
+      !(details && changes.has('selectedNodeId')) &&
+      !sheet
+    )
+      return;
+    const name = sheet ? this.activePane : details ? 'inspector' : 'outline';
+    const panel = this.shadowRoot?.querySelector<HTMLElement>(`aside.${name}`);
+    for (const animation of this.#panelMotion) animation.cancel();
+    this.#panelMotion = [];
+    if (!panel) return;
+    if (name === 'inspector' && !back) panel.scrollTop = 0;
+    if (!this.#motionAllowed() || !panel.animate) return;
+    const reverse = back || (changes.get('panelView') === 'details' && !details);
+    // Keep the frame and sticky Back control fixed. Move the contents within
+    // the panel padding so the page and the neighbouring controls never move.
+    const shift = reverse !== (getComputedStyle(panel).direction === 'rtl') ? -12 : 12;
+    for (const content of panel.querySelectorAll(':scope > :not(.panel-header, [hidden])')) {
+      const animation = content.animate(
+        [
+          { opacity: 0.35, transform: `translateX(${shift}px)` },
+          { opacity: 1, transform: 'translateX(0)' },
+        ],
+        { duration: 200, easing: 'cubic-bezier(.2,.75,.3,1)' },
+      );
+      // Changing panels mid-slide cancels the previous animation.
+      void animation.finished.catch(() => undefined);
+      this.#panelMotion.push(animation);
+    }
+  }
+
   #sidebarHidden = false;
   #chooserExpanded = false;
   #returnToOutline = false;
@@ -8211,8 +8279,9 @@ export class KumweStudioElement extends LitElement {
     const parent = this.selectedNodeId;
     if (parent === undefined) return;
     const path = this.#detailPath;
+    const scrollTop = this.shadowRoot?.querySelector('aside.inspector')?.scrollTop ?? 0;
     this.#activateNodeEditing(child);
-    if (this.selectedNodeId === child) this.#detailPath = [...path, { parent, child }];
+    if (this.selectedNodeId === child) this.#detailPath = [...path, { parent, child, scrollTop }];
   }
 
   #detailParent(): BlueprintNode | undefined {
@@ -8272,6 +8341,8 @@ export class KumweStudioElement extends LitElement {
     }
     const parent = this.#detailParent();
     if (parent !== undefined) {
+      this.#returning = true;
+      const scrollTop = this.#detailPath.at(-1)?.scrollTop ?? 0;
       const path = this.#detailPath.slice(0, -1);
       const child = this.selectedNodeId;
       this.#openDetails(parent.id, { focus: 'none' });
@@ -8281,7 +8352,11 @@ export class KumweStudioElement extends LitElement {
         const items = this.shadowRoot?.querySelectorAll<HTMLElement>('button.inspector-item');
         const entry = Array.from(items ?? []).find((item) => item.dataset.nodeId === child);
         if (entry === undefined) this.#focusPanelBack();
-        else entry.focus();
+        else {
+          const panel = entry.closest('aside.inspector');
+          if (panel) panel.scrollTop = scrollTop;
+          entry.focus({ preventScroll: true });
+        }
       });
       return;
     }

@@ -32,13 +32,15 @@ Keyboard operations use documented shortcuts and discoverable menus. They do not
 - Selection, focus and hover are distinct states with non-color indicators.
 - Hovering a rendered block and hovering its outline entry show the same hovered state on both; a focused
   outline entry shows a dashed focused indicator on the page that is distinct from hover and selection.
-- Opening a container as a level focuses its first listed entry. Opening details from the keyboard or
-  `Edit` targets the first enabled, visible editing control. A page click opens details without taking
+- Opening a container as a level focuses its first listed entry. A click, tap or `Enter` on an Outline
+  row opens details and targets the first enabled, visible editing control, as does `Edit`.
+  `Space` and **Block actions** select the row for structural work. A page click opens details without taking
   focus from the page. A hidden section MUST NOT receive focus.
 - `Back` from a child opened inside a container's inspector MUST return to that parent while the
   relationship remains valid. Returning to the Outline focuses the selected entry or the Outline
   region itself when no block is selected. A level whose last child leaves the document falls back
-  to its parent with the container focused.
+  to its parent with the container focused. Restore the row position where possible. Panel transitions
+  and smooth scrolling MUST respect the reduced-motion preference.
 - When opening details hides the focused control, move focus to the header's `Back` control or
   the details region itself in the contextual Content and Model modes, which render no `Back`. Announce each
   layer change and each new block shown in the details view once through the polite live region.
@@ -52,7 +54,8 @@ The complete tree is the default and always reachable with `Show whole tree`; an
 container's slots and their direct children under a header naming the parent. Grouping those entries
 visually into columns MUST preserve logical reading order and keyboard traversal. A drag handle or
 hover shortcut MUST have an equivalent action available without hovering or dragging. An outline drop
-MUST resolve to a destination available through the same structural controls.
+MUST resolve to a destination available through the same structural controls. An invisible grip MUST
+NOT intercept a touch scroll. Selecting a movable row exposes a touch target without requiring hover.
 
 Tree interaction follows an established ARIA pattern only when fully implemented; otherwise a nested list with explicit action menus is preferred. Custom elements expose correct roles, names, states, descriptions and relationships through the accessibility tree.
 

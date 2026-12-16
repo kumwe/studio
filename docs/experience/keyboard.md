@@ -11,7 +11,8 @@ does not depend on this document.
 | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `Tab`                                                                            | Enter and leave the outline region in document order                                                                                                                                                               |
 | `Arrow Up / Arrow Down`                                                          | Move focus between outline entries                                                                                                                                                                                 |
-| `Enter` / `Space`                                                                | Select the focused entry                                                                                                                                                                                           |
+| `Enter`                                                                          | Open details and focus the first available editing control                                                                                                                                                         |
+| `Space`                                                                          | Select the focused entry and stay in the Outline for structural actions                                                                                                                                            |
 | `Alt+Arrow Up`                                                                   | Move the focused node earlier in its collection (`reorder-children`)                                                                                                                                               |
 | `Alt+Arrow Down`                                                                 | Move the focused node later in its collection (`reorder-children`)                                                                                                                                                 |
 | `Ctrl+D` / `Meta+D`                                                              | Duplicate the focused node (`duplicate-node`)                                                                                                                                                                      |
@@ -88,7 +89,9 @@ the `Empty containers` list under the page. A drag that ends over the disc keeps
 block with an empty slot (a card without actions, for instance) draws no band over its content; its button
 in the list is the way in.
 
-Drag a row's handle in the Outline. Drop on the upper or lower half of another row to place
+A click or tap on an Outline row opens its details. To stay in the Outline, use **Block actions**
+or press **Space**. Drag a row with the mouse. On a touch screen, tap the block and choose
+**Back**, then drag the selected row's dotted grip. Swipe elsewhere to scroll. Drop on the upper or lower half of another row to place
 the block before or after it. Drop on a marked empty slot or a visible slot heading to append
 the block. You can also drop it directly on the editable page. The selected row's **Move block
 to another position or slot** selector and the command palette offer the same valid destinations

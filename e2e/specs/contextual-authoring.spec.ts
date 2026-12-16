@@ -228,7 +228,7 @@ test('the real contextual shell completes every standalone host-authoring outcom
     .locator('kumwe-studio')
     .getByRole('complementary', { name: 'Outline' })
     .getByRole('button', { name: 'Section', exact: true });
-  await section.click();
+  await section.press('Space');
   await openBlocks(studio.locator('kumwe-studio'));
   await studio
     .locator('kumwe-studio')

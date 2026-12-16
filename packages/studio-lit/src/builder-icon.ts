@@ -68,7 +68,6 @@ const paths = new Map<string, string>([
   ['down', 'M12 4v16m-6-6 6 6 6-6'],
   ['right', 'M4 12h16m-6-6 6 6-6 6'],
   ['left', 'M20 12H4m6-6-6 6 6 6'],
-  ['move', 'M2 12h20M12 2v20M5 9l-3 3 3 3M19 9l3 3-3 3M9 5l3-3 3 3M9 19l3 3 3-3'],
   ['more', `M4 12${dot}M11.3 12${dot}M18.6 12${dot}`],
   ['close', 'M5 5l14 14M19 5 5 19'],
   ['search', search],

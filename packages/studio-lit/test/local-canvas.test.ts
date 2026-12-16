@@ -164,7 +164,7 @@ describe('public standalone visual canvas', () => {
     expect(shell.shadowRoot?.activeElement).toBeNull();
   });
 
-  it('reveals a panel-selected node on the local canvas', async () => {
+  it('reveals the heading on the local canvas and focuses its editor with one outline click', async () => {
     const element = createStudioStandaloneRuntime({
       initialProject: headingProject('Revealed title'),
     });
@@ -186,8 +186,10 @@ describe('public standalone visual canvas', () => {
     expect(scrollIntoView.mock.contexts).toContain(rendered);
     // A panel-originated selection never scrolls the panel itself.
     expect(scrollIntoView.mock.contexts).not.toContain(entry);
-    // Selecting through the structure view does not change the layer.
-    expect(panelView(shell)).toBe('structure');
+    expect(panelView(shell)).toBe('details');
+    expect(liveRegionText(shell)).toBe('Showing Inspector for Heading');
+    expect(shell.shadowRoot?.activeElement?.closest('aside.inspector')).not.toBeNull();
+    expect(shell.shadowRoot?.activeElement).toHaveProperty('value', 'Revealed title');
   });
 
   it('demotes the local-canvas heading and keeps its caption', async () => {

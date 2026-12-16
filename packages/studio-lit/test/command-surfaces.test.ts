@@ -143,7 +143,7 @@ function outlineEntry(element: KumweStudioElement, nodeId: string): HTMLButtonEl
 }
 
 async function selectNode(element: KumweStudioElement, nodeId: string): Promise<void> {
-  outlineEntry(element, nodeId).click();
+  outlineEntry(element, nodeId).dispatchEvent(keydown({ key: ' ' }));
   await element.updateComplete;
 }
 

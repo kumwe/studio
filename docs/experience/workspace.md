@@ -25,7 +25,10 @@ On wide screens, the Outline sits beside the page. It starts with the whole tree
 blocks stack inside columns. Hovering links a block and its row. Focusing a row highlights its
 block on the page. A link symbol marks dynamic content. Use **Open** to work inside one container,
 **Back** to return to its parent or **Show whole tree** to see the page again. To rearrange the page,
-drag by a row's handle, drag on the editable canvas or select a row and choose a destination.
+drag a row, drag on the editable canvas or select a row and choose a destination. Each block has
+a thin outline. Hovering or focusing a movable row reveals its grip. Use **Block actions** (…)
+or press **Space** to select a row and stay in the Outline. On touch screens, tap a block and
+choose **Back** to reveal its grip. Drag the grip to move the block, or swipe the row to scroll.
 
 #### Add a block
 
@@ -49,13 +52,23 @@ leaves the container itself available for selection.
 
 #### Edit a block
 
-Click a block to see its details. Double-click to focus its first available editor. When the
+Click or tap a row in the Outline, or press **Enter**, to open the editor and focus the first
+available field. The page highlights the same block. **Back** reverses the short transition and
+restores your place in the Outline. With reduced motion enabled, the panels switch immediately.
+
+On the page, click a block to see its details. Double-click to focus its first available editor. When the
 editable page has room, a toolbar beside the selection offers **Edit**, **Duplicate**, **Add
 after** and **Delete**. Use **Content** to edit a value or open an item inside a container.
 **Back** returns from the item to the parent, then to the Outline. Use **Settings** for presentation
 and **Advanced** for field bindings, raw properties and viewport overrides. With a projected
 field, **Dynamic content** takes you straight to the binding controls. Each section uses the
 existing permissions and keeps edits in the same session.
+
+On a core heading, **Settings** offers heading levels from H1 to H6. For blocks that declare
+the standard presentation control, **Animation** applies to the whole block. Choose **Fade**,
+**Slide**, **Scale** or **Parallax**, or choose **None** to turn it off. This changes the base
+design across viewport sizes and preserves the other design settings. A host can supply its own
+presentation control. Font and colour choices depend on what the theme and block expose.
 
 For example, a product name on the page may come from a field in the current Entry. To rename
 that product, edit the value in **Content** and choose **Save item**. The next product still uses

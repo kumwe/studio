@@ -336,7 +336,16 @@ describe('breadcrumb', () => {
     await element.updateComplete;
     expect(workspace.getAttribute('data-panel-view')).toBe('structure');
 
-    await selectNode(element, 'section-1');
+    const row = outlineEntry(element, 'section-1');
+    row.dispatchEvent(new PointerEvent('pointerenter'));
+    await element.updateComplete;
+    element.shadowRoot
+      ?.querySelector<HTMLButtonElement>('.map-row[data-node-id="section-1"] button.map-actions')
+      ?.click();
+    await element.updateComplete;
+    expect(element.shadowRoot?.activeElement).toBe(row);
+    expect(row.getAttribute('aria-pressed')).toBe('true');
+    expect(workspace.getAttribute('data-panel-view')).toBe('structure');
     element.shadowRoot?.querySelector<HTMLButtonElement>('button.outline-open')?.click();
     await element.updateComplete;
     expect(workspace.getAttribute('data-panel-view')).toBe('structure');
