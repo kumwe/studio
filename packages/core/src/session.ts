@@ -6,7 +6,6 @@ import type {
   ContentModelDocument,
   EntryDocument,
   NodeId,
-  QualifiedName,
   Revision,
   SetFieldValueCommand,
   StudioSessionMode,
@@ -21,13 +20,11 @@ import {
   assertModelWithinSessionPolicy,
   resolveStudioSessionPolicy,
   type ResolvedStudioSessionPolicy,
-  type StudioCommandPolicyLimits,
+  type StudioSessionPolicyOptions,
 } from './session-policy.js';
 
-export interface StudioSessionOptions {
+export interface StudioSessionOptions extends StudioSessionPolicyOptions {
   document: BlueprintDocument;
-  /** Command-time resource policy. Omitted members use immutable protocol maxima. */
-  limits?: Readonly<Partial<StudioCommandPolicyLimits>>;
   maximumHistoryEntries?: number;
   /**
    * The session mode fixed for the session's lifetime. When omitted it is
@@ -36,8 +33,6 @@ export interface StudioSessionOptions {
    * mode the session historically provided.
    */
   mode?: StudioSessionMode;
-  /** Exact resolved permission projection used by per-node authoring policy. */
-  permissions?: readonly QualifiedName[];
   sessionGeneration: Revision;
   /**
    * The legacy spelling of the read-only axis. Mode `read-only` is the
@@ -68,10 +63,7 @@ export class StudioSession {
   #selection: NodeId[] = [];
 
   public constructor(options: Readonly<StudioSessionOptions>) {
-    this.#policy = resolveStudioSessionPolicy({
-      ...(options.limits === undefined ? {} : { limits: options.limits }),
-      ...(options.permissions === undefined ? {} : { permissions: options.permissions }),
-    });
+    this.#policy = resolveStudioSessionPolicy(options);
     this.#history = new StudioHistory(
       options.document,
       options.maximumHistoryEntries ?? 100,

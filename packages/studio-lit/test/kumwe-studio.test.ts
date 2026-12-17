@@ -1048,8 +1048,9 @@ describe('layered structure navigation', () => {
     expect(outlineEntry(element, 'text-2').getAttribute('aria-pressed')).toBe('true');
     expect(liveRegionText(element)).toBe('Showing Outline for Page');
 
-    // After a layer change the same details layer is announced again, exactly once.
-    controlButton(element, 'outline-edit').click();
+    // Back leaves the row uncluttered. Reopening it announces the layer exactly once.
+    expect(element.shadowRoot?.querySelector('.outline-controls button.outline-edit')).toBeNull();
+    outlineEntry(element, 'text-2').click();
     await settle(element);
     expect(liveRegionText(element)).toBe('Showing Inspector for Text');
     element.remove();

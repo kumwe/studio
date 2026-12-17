@@ -48,6 +48,13 @@ implementation board below. A changelog entry means the behaviour exists and pas
 clean clone; it does not mean a work package is accepted — acceptance still requires a reproduced evidence
 bundle and an independent reviewer per the [evidence model](evidence.md).
 
+### Working tree
+
+[ADR 0040](../decisions/0040-section-layout-and-local-styles.md) covers section columns,
+grid item navigation, image framing, card styling and optional Blueprint text and motion
+overrides. Integration still requires coordinated host pins and a save, reopen and delivery
+check for each renderer capability. This work carries no release, profile or gate decision.
+
 ## Gate summary
 
 | Gate                                  | Criteria | Met | Partial | Not assessed | Decision     |

@@ -1,0 +1,21 @@
+{
+  "schema": "command.schema.json",
+  "description": "The typography command rejects unrecognized choices and URLs.",
+  "value": {
+    "artifactId": "vector.blueprint",
+    "baseStateVersion": 0,
+    "contractVersion": "0.1-draft",
+    "id": "vector.command.set-typography",
+    "kind": "command",
+    "payload": {
+      "nodeId": "text-a",
+      "typography": {
+        "heading": {
+          "font": "url(image)"
+        }
+      }
+    },
+    "sessionGeneration": "session-r1",
+    "type": "studio.command/set-typography"
+  }
+}

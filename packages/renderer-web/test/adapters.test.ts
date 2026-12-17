@@ -89,6 +89,12 @@ describe('optional exact advanced adapters', () => {
     );
     expect((await good.render('graph TD')).nodeName.toLowerCase()).toBe('svg');
     expect(initialize).toHaveBeenCalledWith({ securityLevel: 'strict', startOnLoad: false });
+    await good.render('graph TD', 'forest');
+    expect(initialize).toHaveBeenLastCalledWith({
+      securityLevel: 'strict',
+      startOnLoad: false,
+      theme: 'forest',
+    });
     const hostile = createMermaidAdapter(() =>
       Promise.resolve({
         initialize,

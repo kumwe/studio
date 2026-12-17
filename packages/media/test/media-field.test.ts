@@ -122,6 +122,54 @@ describe('StudioMediaFieldController', () => {
     field.dispose();
   });
 
+  it('remembers a description across decorative toggles and clears an empty caption', () => {
+    const field = new StudioMediaFieldController({
+      provider: new Provider(),
+      usage: 'studio.media/card',
+    });
+    field.select(ASSET);
+    field.setAltText('City lights');
+    field.setDecorative(true);
+    field.setDecorative(false);
+    expect(field.state.value?.accessibility).toEqual({
+      mode: 'informative',
+      altText: 'City lights',
+      caption: 'Namibia',
+    });
+    field.setCaption('');
+    expect(field.state.value?.accessibility).toEqual({
+      mode: 'informative',
+      altText: 'City lights',
+    });
+    field.dispose();
+  });
+
+  it('keeps a bound description through replacement and ignores an older host lookup', async () => {
+    const field = new StudioMediaFieldController({
+      provider: new Provider(),
+      usage: 'studio.media/card',
+      value: {
+        contractVersion: '0.1-draft',
+        kind: 'media-reference',
+        assetId: ASSET.id,
+        usage: 'studio.media/hero',
+        focalPoint: { x: 0.4, y: 0.25 },
+        accessibility: { mode: 'bound', altFieldPath: ['title'] },
+      },
+    });
+    const resolving = field.resolve();
+    field.select({ ...ASSET, id: 'other' });
+    await resolving;
+    expect(field.state.asset?.id).toBe('other');
+    expect(field.state.value).toMatchObject({
+      assetId: 'other',
+      usage: 'studio.media/hero',
+      focalPoint: { x: 0.4, y: 0.25 },
+      accessibility: { mode: 'bound', altFieldPath: ['title'] },
+    });
+    field.dispose();
+  });
+
   it('keeps every non-static binding read-only', () => {
     const field = new StudioMediaFieldController({
       binding: {

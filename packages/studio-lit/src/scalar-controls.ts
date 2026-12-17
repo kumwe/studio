@@ -14,6 +14,7 @@ export interface StudioScalarControl {
   readonly schema: Readonly<JsonSchema>;
   readonly value: unknown;
   readonly multiline?: boolean;
+  readonly optionLabel?: (value: JsonValue) => string;
   readonly onChange: (value: JsonValue) => void;
 }
 
@@ -59,7 +60,7 @@ export function renderScalarControl(control: StudioScalarControl): TemplateResul
         ${choices.map(
           (choice, index) =>
             html`<option value=${String(index)} .selected=${choice === value}>
-              ${String(choice)}
+              ${control.optionLabel?.(choice) ?? String(choice)}
             </option>`,
         )}
       </select>

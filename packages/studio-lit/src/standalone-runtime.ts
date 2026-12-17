@@ -807,7 +807,10 @@ function standaloneConfiguration(
         offlineRecovery: false,
       },
       hostCapabilities: {
-        capabilities: [],
+        capabilities: [
+          { id: 'studio.renderer/motion', version: '1.0.0' },
+          { id: 'studio.renderer/typography', version: '1.0.0' },
+        ],
         contractVersion: STUDIO_CONTRACT_VERSION,
         host: {
           generation: project.sessionGeneration,

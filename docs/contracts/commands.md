@@ -12,8 +12,8 @@ A command contains an ID, command type, artifact ID, base revision or local stat
 
 ## Current canonical subset
 
-The `0.1-draft` canonical schema supplies payload contracts and portable reducer expectations for
-sixteen commands:
+The `0.1-draft` canonical schema defines seventeen Blueprint commands, one Entry command and
+one Model command.
 
 - `studio.command/insert-node` (rejects with `duplicate-node` when any identifier of the inserted
   subtree — root or descendant — is already present in the document);
@@ -33,6 +33,7 @@ sixteen commands:
 - `studio.command/unset-size-role` (removes the base size-role assignment or one viewport
   override for one axis; fails with `property-not-found` when the addressed assignment is
   absent; batchable);
+- `studio.command/set-typography` and `studio.command/set-motion` (local style commands)
 - `studio.command/set-binding` and `studio.command/remove-binding`;
 - `studio.command/apply-pattern` (deterministic multi-root fragment application with ID remapping
   and per-root pattern provenance stamping; never nested inside a batch because its inverse is
@@ -77,6 +78,24 @@ verified inverses, and a theme switch can locate recipe-derived state through th
 
 Other namespaced commands are accepted by the generic envelope only when the active immutable registry supplies their payload schema, reducer contract, permission operation, migration behavior and conformance fixtures. Envelope acceptance alone does not make a command portable or part of Studio core.
 
+## Local style commands
+
+`studio.command/set-typography` takes `nodeId` and optional `typography`.
+`studio.command/set-motion` takes `nodeId` and optional `motion`. Each command replaces the
+[corresponding node member](blueprint.md#local-text-and-motion) in full. Omission removes that
+member. A partial editor MUST merge changes with untouched choices before dispatch. The inverse
+uses the same command with the previous value or omits it if originally absent. A missing target
+fails with `node-not-found`. Both commands are batchable and require Blueprint mode and the node's
+authoring permission. Changing the animation kind still uses `set-property` on `design`.
+
+Configured sessions require an exact feature in `hostCapabilities.capabilities` for each override.
+`studio.renderer/typography` at `1.0.0` enables typography. `studio.renderer/motion` at `1.0.0`
+enables motion parameters. Hosts MUST advertise a feature only when validation, storage, preview
+and published rendering support it. Missing support rejects the command with `unsupported-command`
+before any history change. Insert, restore, duplicate and pattern application MUST check each
+new subtree, including descendants and operations inside a batch. Existing overrides survive
+moves and unrelated edits. An unconfigured local session may use both features.
+
 ## Blueprint shell command coverage
 
 The reference Blueprint shell exposes every canonical command applicable to Blueprint composition. A
@@ -93,9 +112,10 @@ surface is an intent projection only; every row still passes through the same he
 | `set-property` / `unset-property`   | Inspector base and responsive controls                                                                     |
 | `reset-inherited-property`          | Inspector responsive-property reset action                                                                 |
 | `set-size-role` / `unset-size-role` | Inspector Layout controls                                                                                  |
+| `set-typography` / `set-motion`     | Inspector text styles and effect parameters                                                                |
 | `set-binding` / `remove-binding`    | Inspector binding controls                                                                                 |
 | `apply-pattern`                     | Validated pattern card, measured drop and command palette                                                  |
-| `batch`                             | Theme recipe selector, column layout card and measured column layout drop                                  |
+| `batch`                             | Theme recipes, section columns, column layout cards and measured column layout drops                       |
 
 The host supplies only active, schema-validated `PatternDocument` contributions. Before dispatch, the shell
 requires exact active block definitions for the complete fragment, allocates a deterministic collision-free

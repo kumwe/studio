@@ -141,6 +141,7 @@ class StrictCspRichTextSurface implements StudioRichTextSurface {
       ...this.#mounted.map((block, index) => this.#renderBlock(block, index)),
     );
     this.#root.append(this.#blocks);
+    if (!this.#options.readOnly) this.#root.append(this.#createBlockMenu());
   }
 
   #renderBlock(block: MountedStrictBlock, index: number): HTMLElement {
@@ -151,7 +152,8 @@ class StrictCspRichTextSurface implements StudioRichTextSurface {
     group.setAttribute('aria-label', `${title} block ${String(index + 1)}`);
     group.setAttribute('role', 'group');
 
-    if (!this.#options.readOnly) {
+    group.append(block.tool.render());
+    if (!this.#options.readOnly && this.#mounted.length > 1) {
       const controls = document.createElement('div');
       controls.className = 'studio-rich-text-strict-block-controls';
       controls.setAttribute('aria-label', `${title} block actions`);
@@ -168,23 +170,28 @@ class StrictCspRichTextSurface implements StudioRichTextSurface {
       );
       group.append(controls);
     }
-    group.append(block.tool.render());
     return group;
   }
 
-  #createToolbar(): HTMLElement {
+  #createBlockMenu(): HTMLElement {
     const tools = studioEditorJsTools();
+    const menu = document.createElement('details');
+    const summary = document.createElement('summary');
+    const single = this.#mounted.length === 1;
+    summary.textContent = single ? 'Add or remove a text block' : 'Add a text block';
     const toolbar = document.createElement('div');
     const select = document.createElement('select');
     select.setAttribute('aria-label', 'Rich text block type');
+    select.title = 'Choose the type of text block to add';
     for (const type of STUDIO_EDITOR_JS_TOOL_NAMES) {
       const option = document.createElement('option');
       option.textContent = tools[type].toolbox.title;
       option.value = type;
       select.append(option);
     }
-    toolbar.className = 'studio-rich-text-strict-toolbar';
-    toolbar.setAttribute('aria-label', 'Rich text tools');
+    select.value = 'paragraph';
+    toolbar.className = 'studio-rich-text-strict-insert';
+    toolbar.setAttribute('aria-label', 'Text blocks');
     toolbar.setAttribute('role', 'toolbar');
     toolbar.append(
       select,
@@ -193,6 +200,16 @@ class StrictCspRichTextSurface implements StudioRichTextSurface {
       }),
     );
 
+    if (single) toolbar.append(actionButton('Remove block', 'Remove', () => this.#remove(0)));
+    menu.append(summary, toolbar);
+    return menu;
+  }
+
+  #createToolbar(): HTMLElement {
+    const toolbar = document.createElement('div');
+    toolbar.className = 'studio-rich-text-strict-toolbar';
+    toolbar.setAttribute('aria-label', 'Rich text tools');
+    toolbar.setAttribute('role', 'toolbar');
     const tone = highlightToneControl();
     const formatButton = (
       format: InlineAction,
@@ -207,14 +224,15 @@ class StrictCspRichTextSurface implements StudioRichTextSurface {
       button.addEventListener('mousedown', (event) => event.preventDefault());
       return button;
     };
+    const highlight = document.createElement('span');
+    highlight.append(tone, formatButton('highlight', 'Highlight selected text', 'Highlight'));
     toolbar.append(
       formatButton('bold', 'Bold selected text', 'B'),
       formatButton('italic', 'Italicize selected text', 'I'),
       formatButton('strike', 'Strike selected text', 'S'),
       formatButton('code', 'Format selected text as code', '</>'),
-      tone,
-      formatButton('highlight', 'Highlight selected text', 'Highlight'),
       formatButton('hard-break', 'Insert line break', '↵'),
+      highlight,
     );
     return toolbar;
   }
@@ -296,6 +314,7 @@ function actionButton(
 function highlightToneControl(): HTMLSelectElement {
   const select = document.createElement('select');
   select.setAttribute('aria-label', 'Highlight tone');
+  select.title = 'Choose a highlight color, then select text and click Highlight';
   for (const tone of ['accent', 'info', 'success', 'warning', 'danger'] as const) {
     const option = document.createElement('option');
     option.textContent = tone;

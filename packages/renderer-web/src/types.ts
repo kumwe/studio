@@ -26,6 +26,8 @@ export interface StudioScopedStyleSheet {
   rules: readonly StudioScopedStyleRule[];
 }
 
+export type StudioDiagramTheme = 'dark' | 'forest' | 'neutral';
+
 export type StudioWebEnhancement =
   | { kind: 'chart'; nodeId: string; scope: string; spec: StudioChartSpec }
   | {
@@ -38,7 +40,7 @@ export type StudioWebEnhancement =
       target: string;
     }
   | { kind: 'navigation'; nodeId: string; scope: string }
-  | { kind: 'diagram'; nodeId: string; scope: string; source: string }
+  | { kind: 'diagram'; nodeId: string; scope: string; source: string; theme?: StudioDiagramTheme }
   | { kind: 'dialog'; modal: boolean; nodeId: string; scope: string }
   | { kind: 'math'; displayMode: boolean; nodeId: string; scope: string; source: string }
   | { kind: 'lightbox'; nodeId: string; scope: string }
@@ -92,9 +94,14 @@ export interface StudioMarkupEnhancer<TValue> {
   render(value: TValue): Promise<Node>;
 }
 
+/** Existing single-argument host adapters continue to receive the source as their first argument. */
+export interface StudioDiagramEnhancer {
+  render(source: string, theme?: StudioDiagramTheme): Promise<Node>;
+}
+
 export interface StudioWebAdvancedAdapters {
   chart?: StudioChartEnhancer;
-  diagram?: StudioMarkupEnhancer<string>;
+  diagram?: StudioDiagramEnhancer;
   math?: StudioMarkupEnhancer<{ displayMode: boolean; source: string }>;
 }
 

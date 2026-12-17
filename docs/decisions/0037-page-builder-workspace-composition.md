@@ -3,6 +3,8 @@
 - Status: proposed
 - Scope: workspace composition, structure navigation, hover and selection linkage, insertion destinations,
   column creation
+- [ADR 0040](0040-section-layout-and-local-styles.md) refines the Outline for grids and columns
+  and extends the inspector with local style commands.
 
 ## Context
 

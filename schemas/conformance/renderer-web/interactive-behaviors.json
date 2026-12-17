@@ -178,6 +178,8 @@
           "contractVersion": "0.1-draft",
           "kind": "media-reference",
           "assetId": "slide",
+          "focalPoint": { "x": 0.235, "y": 0.72 },
+          "renditionIntent": { "fit": "contain", "role": "content" },
           "usage": "studio.media/content",
           "accessibility": { "mode": "informative", "altText": "Slide" }
         }
@@ -234,18 +236,18 @@
       "data-studio-navigation-toggle",
       "data-studio-navigation-children"
     ],
-    "cssBytes": 6401,
-    "cssSha256": "86032042d65963c4bbbcf4c32c98213bfd19045b899c05de496a84be43b6d23e",
+    "cssBytes": 10235,
+    "cssSha256": "54de466e34c165423bacbfe661e2f32430dee4a66f6a4c00ca50bf3c8f8f3dfc",
     "htmlBytes": 4389,
     "htmlSha256": "ad9479263ec2c7534f9605522ec103a1b491f7d4a48b97b04fc8af05712c590f",
     "publicStyleAsset": {
-      "path": "assets/studio-public-86032042d65963c4.min.css",
+      "path": "assets/studio-public-54de466e34c16542.min.css",
       "role": "public-style",
       "mediaType": "text/css",
-      "bytes": 6401,
+      "bytes": 10235,
       "budgetBytes": 262144,
-      "contentHash": "86032042d65963c4bbbcf4c32c98213bfd19045b899c05de496a84be43b6d23e",
-      "integrity": "sha256-hgMgQtZZY8S7vPTDLJghO/0ZBFuJnAXeSWqEvkO20j4=",
+      "contentHash": "54de466e34c165423bacbfe661e2f32430dee4a66f6a4c00ca50bf3c8f8f3dfc",
+      "integrity": "sha256-VN5GbjTBZUI7rL/mYeLzJDDe5KZvakwAylC/PI+PPfw=",
       "minified": true
     },
     "htmlContains": [
@@ -269,7 +271,11 @@
       "<ul data-studio-navigation-children><li data-studio-navigation-item data-studio-block=\"navigation-item\" data-studio-node=\"behavior-navigation-child\""
     ],
     "htmlExcludes": ["<script", "onclick=", "javascript:"],
-    "cssContains": ["data-studio-dialog-presentation", "data-studio-lightbox-dialog"],
+    "cssContains": [
+      "object-fit:contain;object-position:23.5% 72%",
+      "data-studio-dialog-presentation",
+      "data-studio-lightbox-dialog"
+    ],
     "enhancements": [
       "tabs",
       "dialog",

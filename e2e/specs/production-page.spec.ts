@@ -81,6 +81,7 @@ test('Studio controls edit, upload, save, reload, and render canonical values', 
   );
 
   const media = page.locator('[data-reference-control="media"]');
+  await media.getByRole('button', { name: 'Replace media' }).click();
   await media.getByRole('button', { name: 'Search media library' }).click();
   await media.getByRole('button', { name: 'Select gallery-two.svg (image)' }).click();
   await expect(surface.locator('[data-studio-node="hero-image"] img')).toHaveAttribute(
@@ -117,6 +118,7 @@ test('Studio controls edit, upload, save, reload, and render canonical values', 
   expect(serialized).not.toMatch(/editorjs|codex|tunes/iu);
   expect(serialized).not.toContain('<svg');
 
+  await media.getByRole('button', { name: 'Replace media' }).click();
   await media.getByLabel('Upload media').setInputFiles({
     buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>'),
     mimeType: 'image/svg+xml',

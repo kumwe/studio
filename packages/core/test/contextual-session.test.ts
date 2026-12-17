@@ -921,6 +921,40 @@ describe('coordinated but separate contextual drafts', () => {
     expect(handle.session.dirty).toEqual({ blueprint: false, entry: false, model: false });
   });
 
+  it('honors the configured renderer capabilities in contextual Blueprint sessions', async () => {
+    const snapshot = snapshotFixture();
+    snapshot.state.blueprint.roots = [blueprintNodeFixture('existing-section')];
+    const { handle } = await openFixture({ kind: 'existing' }, snapshot, (configuration) => {
+      configuration.hostCapabilities.capabilities.push({
+        id: 'studio.renderer/motion',
+        version: '1.0.0',
+      });
+    });
+    const common = {
+      artifactId: handle.session.blueprint.id,
+      baseStateVersion: 0,
+      contractVersion: STUDIO_CONTRACT_VERSION,
+      expectedRevision: handle.session.coordinates.blueprint.revision,
+      kind: 'command',
+      sessionGeneration: 'session-r3',
+    } as const;
+    expect(() =>
+      handle.session.executeBlueprint({
+        ...common,
+        id: 'commands/set-text',
+        type: 'studio.command/set-typography',
+        payload: { nodeId: 'existing-section', typography: { heading: { font: 'serif' } } },
+      }),
+    ).toThrow(expect.objectContaining({ code: 'unsupported-command' }) as Error);
+    handle.session.executeBlueprint({
+      ...common,
+      id: 'commands/set-motion',
+      type: 'studio.command/set-motion',
+      payload: { nodeId: 'existing-section', motion: { duration: 300 } },
+    });
+    expect(handle.session.blueprint.roots[0]?.motion).toStrictEqual({ duration: 300 });
+  });
+
   it('enforces exact contextual permissions on protected Blueprint nodes', async () => {
     const snapshot = snapshotFixture();
     const protectedNode = blueprintNodeFixture(

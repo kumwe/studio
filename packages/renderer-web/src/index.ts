@@ -29,6 +29,8 @@ export type {
   SafeMarkupNode,
   SafeMarkupText,
   StudioChartEnhancer,
+  StudioDiagramEnhancer,
+  StudioDiagramTheme,
   StudioMarkupEnhancer,
   StudioScopedStyleRule,
   StudioScopedStyleSheet,
@@ -39,3 +41,5 @@ export type {
   StudioWebRenderContext,
   StudioWebRenderResult,
 } from './types.js';
+export { STUDIO_CARD_ICONS, isStudioCardIconName, studioCardIcon } from './card-icons.js';
+export { studioTextParts } from './typography.js';

@@ -236,6 +236,7 @@ export async function openStudioSession(
   assertBlueprintWithinSessionPolicy(document, configuration.limits);
   const session = new StudioSession({
     document,
+    hostCapabilities: configuration.hostCapabilities,
     limits: configuration.limits,
     maximumHistoryEntries: configuration.limits.maxHistoryEntries,
     mode: resolveSessionMode(configuration),

@@ -5,7 +5,10 @@ import type {
   StudioDrawingPoint,
   StudioDrawingStroke,
   StudioMoneyValue,
+  StudioMotion,
   StudioPresentationIntent,
+  StudioTextStyle,
+  StudioTypography,
   StudioTableDocument,
 } from '@kumwe/studio-protocol';
 
@@ -117,6 +120,68 @@ export function parseStudioMoneyValue(value: unknown): StudioMoneyValue {
     throw new TypeError('Money currency must be an uppercase ISO-style three-letter code.');
   }
   return { amount: record.amount, currency: record.currency };
+}
+
+/** Parse and detach local text overrides. Font sources and CSS declarations are excluded. */
+export function parseStudioTypography(value: unknown): StudioTypography {
+  const record = exactRecord(value, ['body', 'heading'], 'Typography');
+  const result: StudioTypography = {};
+  if (record.body !== undefined) result.body = parseTextStyle(record.body);
+  if (record.heading !== undefined) result.heading = parseTextStyle(record.heading);
+  return result;
+}
+
+function parseTextStyle(value: unknown): StudioTextStyle {
+  const record = exactRecord(
+    value,
+    ['color', 'decoration', 'font', 'style', 'weight'],
+    'Text style',
+  );
+  const { color } = record;
+  if (color !== undefined && (typeof color !== 'string' || !/^#[0-9A-Fa-f]{6}$/u.test(color))) {
+    throw new TypeError('Text color must be a six-digit hexadecimal RGB color.');
+  }
+  const decoration = optionalEnum(
+    record.decoration,
+    ['none', 'underline', 'line-through', 'overline'],
+    'decoration',
+  );
+  const font = optionalEnum(record.font, ['system', 'sans', 'serif', 'classic', 'mono'], 'font');
+  const style = optionalEnum(record.style, ['normal', 'italic'], 'style');
+  const weight = optionalEnum(record.weight, ['regular', 'medium', 'bold'], 'weight');
+  return {
+    ...(color === undefined ? {} : { color }),
+    ...(decoration === undefined ? {} : { decoration }),
+    ...(font === undefined ? {} : { font }),
+    ...(style === undefined ? {} : { style }),
+    ...(weight === undefined ? {} : { weight }),
+  };
+}
+
+/** Animation kind lives in design. Parameters are closed choices or bounded integers. */
+export function parseStudioMotion(value: unknown): StudioMotion {
+  const record = exactRecord(
+    value,
+    ['delay', 'direction', 'distance', 'duration', 'easing'],
+    'Motion',
+  );
+  const direction = optionalEnum(record.direction, ['down', 'left', 'right', 'up'], 'direction');
+  const easing = optionalEnum(
+    record.easing,
+    ['linear', 'ease', 'ease-in', 'ease-out', 'ease-in-out'],
+    'easing',
+  );
+  return {
+    ...(record.delay === undefined ? {} : { delay: integer(record.delay, 0, 5000, 'Delay') }),
+    ...(direction === undefined ? {} : { direction }),
+    ...(record.distance === undefined
+      ? {}
+      : { distance: integer(record.distance, 1, 150, 'Distance') }),
+    ...(record.duration === undefined
+      ? {}
+      : { duration: integer(record.duration, 100, 5000, 'Duration') }),
+    ...(easing === undefined ? {} : { easing }),
+  };
 }
 
 /** Parse closed presentation intent without accepting selectors, declarations, or measurements. */

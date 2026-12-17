@@ -1,3 +1,4 @@
+import { CORE_PRODUCTION_BLOCK_TYPES as block } from '@kumwe/studio-core';
 import type { BlueprintNode, NodeId } from '@kumwe/studio-protocol';
 import { findAncestry, findOutlineLocation } from './outline.js';
 
@@ -5,7 +6,7 @@ import { findAncestry, findOutlineLocation } from './outline.js';
  * Pure structure helpers for the layered structure panel. The shell keeps two
  * facts about the left column: which layer it shows (structure or details) and
  * which container, if any, the structure layer is opened into (the scope). A
- * scope of `undefined` is the page level, which lists the whole tree. These
+ * scope of `undefined` is the page level, which lists the tree up to each Grid. These
  * helpers answer which rows a scope lists and how scopes relate; they know
  * nothing about the DOM or about message catalogs.
  */
@@ -61,7 +62,9 @@ export function isNodeListed(
   if (location === undefined) {
     return false;
   }
-  return scopeId === undefined || location.parentNodeId === scopeId;
+  return scopeId === undefined
+    ? listedAncestorOf(roots, scopeId, nodeId) === nodeId
+    : location.parentNodeId === scopeId;
 }
 
 /** The listed row that stands for `nodeId` in this scope: itself when listed, else its nearest listed ancestor. */
@@ -75,7 +78,7 @@ export function listedAncestorOf(
     return undefined;
   }
   if (scopeId === undefined) {
-    return nodeId;
+    return ancestry.find((node) => node.type === block.grid)?.id ?? nodeId;
   }
   const scopeIndex = ancestry.findIndex((node) => node.id === scopeId);
   if (scopeIndex === -1 || scopeIndex === ancestry.length - 1) {

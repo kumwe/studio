@@ -107,8 +107,10 @@ export {
   parseStudioChartSpec,
   parseStudioDrawingDocument,
   parseStudioMoneyValue,
+  parseStudioMotion,
   parseStudioPresentationIntent,
   parseStudioTableDocument,
+  parseStudioTypography,
 } from './production-values.js';
 export {
   openStudioSession,
@@ -185,6 +187,8 @@ export {
   assertBlueprintWithinSessionPolicy,
   assertEntryWithinSessionPolicy,
   assertModelWithinSessionPolicy,
+  supportsStudioMotion,
+  supportsStudioTypography,
   STUDIO_PROTOCOL_MAXIMUM_COMMAND_POLICY_LIMITS,
   type StudioCommandPolicyLimits,
   type StudioSessionPolicyOptions,

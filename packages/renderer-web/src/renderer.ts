@@ -21,6 +21,11 @@ import {
   type StudioRichTextMark,
   type StudioRichTextNode,
 } from '@kumwe/studio-rich-text';
+import { STUDIO_CARD_ICONS, isStudioCardIconName, studioCardIcon } from './card-icons.js';
+import { blockStyles, responsiveStyles } from './block-styles.js';
+import { motionCss } from './motion.js';
+import { PRESENTATION_CSS } from './presentation-css.js';
+import { typographyCss } from './typography.js';
 import { assertCspNonce, compileStudioScopedStyleSheet } from './scoped-css.js';
 import { escapeAttribute, escapeHtml, renderSafeMarkupFragment } from './safe-markup.js';
 import type {
@@ -33,9 +38,10 @@ import type {
 } from './types.js';
 
 const BASE_CSS =
-  '[data-studio-block]{box-sizing:border-box;min-inline-size:0}.studio-visually-hidden{clip-path:inset(50%);white-space:nowrap;block-size:1px;inline-size:1px;position:absolute;overflow:hidden}[data-studio-align=center]{text-align:center}[data-studio-align=end]{text-align:end}[data-studio-align=stretch]{align-self:stretch}[data-studio-height=content]{block-size:fit-content}[data-studio-height=full]{block-size:100%}[data-studio-height=viewport]{min-block-size:100dvb}[data-studio-inverse=true]{background:var(--studio-inverse-background,CanvasText);color:var(--studio-inverse-foreground,Canvas)}[data-studio-margin=none]{margin:0}[data-studio-margin=compact]{margin:.5rem}[data-studio-margin=comfortable]{margin:1rem}[data-studio-margin=spacious]{margin:2rem}[data-studio-padding=none]{padding:0}[data-studio-padding=compact]{padding:.5rem}[data-studio-padding=comfortable]{padding:1rem}[data-studio-padding=spacious]{padding:2rem}[data-studio-marker=none]{list-style:none}[data-studio-marker=disc]{list-style:outside}[data-studio-marker=decimal]{list-style:decimal}[data-studio-marker=check]{list-style:"✓  "}[data-studio-position=relative]{position:relative}[data-studio-position=sticky]{z-index:10;position:sticky;inset-block-start:0}[data-studio-scroll=auto]{overflow:auto}[data-studio-scroll=clip]{overflow:clip}[data-studio-scroll=snap]{scroll-snap-type:block mandatory;overflow:auto}[data-studio-width=content]{inline-size:fit-content;max-inline-size:100%}[data-studio-width=full]{inline-size:100%}[data-studio-print=only],[data-studio-visible-compact=hidden]{display:none}[data-studio-motion]{opacity:0;transition:opacity .25s,transform .25s}[data-studio-motion=scale]{transform:scale(.98)}[data-studio-motion=slide]{transform:translateY(1rem)}[data-studio-motion-visible]{opacity:1;transform:none}[data-studio-motion=parallax]{opacity:1;transform:translateY(var(--studio-parallax-offset,0))}@media (width>=48rem){[data-studio-visible-medium=hidden]{display:none}[data-studio-visible-medium=visible]{display:block}}@media (width>=75rem){[data-studio-visible-expanded=hidden]{display:none}[data-studio-visible-expanded=visible]{display:block}}@media print{[data-studio-print=hide]{display:none!important}[data-studio-print=only]{display:block}}[data-studio-layout=section]{inline-size:100%}[data-studio-layout=stack]{gap:var(--studio-space,1rem);flex-direction:column;display:flex}[data-studio-layout=grid],[data-studio-layout=columns]{gap:var(--studio-space,1rem);grid-template-columns:repeat(var(--studio-columns-compact,1),minmax(0,1fr));display:grid}@media (width>=48rem){[data-studio-layout=grid],[data-studio-layout=columns]{grid-template-columns:repeat(var(--studio-columns-medium,var(--studio-columns-compact,1)),minmax(0,1fr))}}@media (width>=75rem){[data-studio-layout=grid],[data-studio-layout=columns]{grid-template-columns:repeat(var(--studio-columns-expanded,var(--studio-columns-medium,var(--studio-columns-compact,1))),minmax(0,1fr))}}[data-studio-gallery=grid]{grid-template-columns:repeat(var(--studio-gallery-columns,1),minmax(0,1fr));gap:1rem;display:grid}[data-studio-gallery=slideshow] [data-studio-slide]{scroll-snap-align:start}[data-studio-gallery=slideshow] [data-studio-part=content]{scroll-snap-type:x mandatory;display:flex;overflow-x:auto}[data-studio-gallery] figure{margin:0}[data-studio-block=drawing] svg,[data-studio-part=media]{block-size:auto;max-inline-size:100%}[data-studio-block=tabs] [data-studio-tab-list][hidden]{display:none}[data-studio-dialog],[data-studio-popover]{position:relative}[data-studio-dialog] summary,[data-studio-popover] summary{cursor:pointer}[data-studio-dialog-panel],[data-studio-popover-panel]{color:canvastext;background:canvas;border:1px solid;max-block-size:min(80vh,50rem);max-inline-size:min(90vw,50rem);padding:1rem;overflow:auto}[data-studio-dialog][open][data-studio-dialog-modal=true] [data-studio-dialog-panel]{z-index:1000;position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%)}[data-studio-dialog-presentation=offcanvas][open] [data-studio-dialog-panel]{z-index:1000;block-size:100dvb;max-block-size:none;max-inline-size:min(90vw,30rem);position:fixed;inset:0 0 0 auto;transform:none}[data-studio-dialog-presentation=overlay][open] [data-studio-dialog-panel]{z-index:1000;max-inline-size:none;position:fixed;inset:auto 1rem 1rem}[data-studio-popover-panel]{z-index:100;position:absolute;inset-block-start:100%;inset-inline-start:0}[data-studio-popover-placement=top] [data-studio-popover-panel]{inset-block:auto 100%}[data-studio-notice]{border-inline-start:.25rem solid;padding:.75rem 1rem}[data-studio-cover]{isolation:isolate;place-items:center;min-block-size:20rem;display:grid;position:relative;overflow:hidden}[data-studio-cover] img{object-fit:cover;z-index:-2;block-size:100%;inline-size:100%;position:absolute;inset:0}[data-studio-cover]:after{background:rgb(0 0 0/var(--studio-cover-overlay,.35));content:"";z-index:-1;position:absolute;inset:0}[data-studio-navigation] ul{flex-wrap:wrap;gap:.75rem;margin:0;padding:0;list-style:none;display:flex}[data-studio-navigation=breadcrumbs] li+li:before{content:"/";margin-inline-end:.75rem}[data-studio-navigation=navbar]{justify-content:space-between;align-items:center;display:flex}[data-studio-badge],[data-studio-label]{border-radius:.25rem;padding:.15em .5em;display:inline-block}[data-studio-badge=soft]{opacity:.85}[data-studio-badge=outline]{border:1px solid}[data-studio-spinner]{border:.2em solid;border-inline-end-color:#0000;border-radius:50%;block-size:1.5em;inline-size:1.5em;animation:1s linear infinite studio-spin;display:inline-block}@keyframes studio-spin{to{transform:rotate(1turn)}}[data-studio-lightbox-dialog]{color:canvastext;background:canvas;max-block-size:90dvb;inline-size:min(90vw,70rem);padding:1rem}[data-studio-lightbox-dialog] img{block-size:auto;max-block-size:75dvb;max-inline-size:100%}[data-studio-chart-table]{border-collapse:collapse;inline-size:100%}[data-studio-chart-table] th,[data-studio-chart-table] td{text-align:end;border:1px solid;padding:.35rem}[data-studio-chart-table] th:first-child{text-align:start}@media (prefers-reduced-motion:reduce){[data-studio-gallery=slideshow] [data-studio-part=content]{scroll-behavior:auto}[data-studio-motion]{opacity:1!important;transition:none!important;transform:none!important}}';
+  '[data-studio-block]{box-sizing:border-box;min-inline-size:0}.studio-visually-hidden{clip-path:inset(50%);white-space:nowrap;block-size:1px;inline-size:1px;position:absolute;overflow:hidden}[data-studio-align=center]{text-align:center}[data-studio-align=end]{text-align:end}[data-studio-align=stretch]{align-self:stretch}[data-studio-height=content]{block-size:fit-content}[data-studio-height=full]{block-size:100%}[data-studio-height=viewport]{min-block-size:100dvb}[data-studio-inverse=true]{background:var(--studio-inverse-background,CanvasText);color:var(--studio-inverse-foreground,Canvas)}[data-studio-margin=none]{margin:0}[data-studio-margin=compact]{margin:.5rem}[data-studio-margin=comfortable]{margin:1rem}[data-studio-margin=spacious]{margin:2rem}[data-studio-padding=none]{padding:0}[data-studio-padding=compact]{padding:.5rem}[data-studio-padding=comfortable]{padding:1rem}[data-studio-padding=spacious]{padding:2rem}[data-studio-marker=none]{list-style:none}[data-studio-marker=disc]{list-style:outside}[data-studio-marker=decimal]{list-style:decimal}[data-studio-marker=check]{list-style:"✓  "}[data-studio-position=relative]{position:relative}[data-studio-position=sticky]{z-index:10;position:sticky;inset-block-start:0}[data-studio-scroll=auto]{overflow:auto}[data-studio-scroll=clip]{overflow:clip}[data-studio-scroll=snap]{scroll-snap-type:block mandatory;overflow:auto}[data-studio-width=content]{inline-size:fit-content;max-inline-size:100%}[data-studio-width=full]{inline-size:100%}[data-studio-print=only],[data-studio-visible-compact=hidden]{display:none}[data-studio-motion]{opacity:0;transition:opacity .25s,transform .25s}[data-studio-motion=scale]{transform:scale(.98)}[data-studio-motion=slide]{transform:translateY(1rem)}[data-studio-motion-visible]{opacity:1;transform:none}[data-studio-motion=parallax]{opacity:1;transform:translateY(var(--studio-parallax-offset,0))}@media (width>=48rem){[data-studio-visible-medium=hidden]{display:none}[data-studio-visible-medium=visible]{display:block}}@media (width>=75rem){[data-studio-visible-expanded=hidden]{display:none}[data-studio-visible-expanded=visible]{display:block}}@media print{[data-studio-print=hide]{display:none!important}[data-studio-print=only]{display:block}}[data-studio-layout=section]{inline-size:100%}[data-studio-layout=stack]{gap:var(--studio-space,1rem);flex-direction:column;display:flex}[data-studio-layout=grid],[data-studio-layout=columns]{gap:var(--studio-space,1rem);grid-template-columns:repeat(var(--studio-columns-compact,1),minmax(0,1fr));display:grid}@media (width>=48rem){[data-studio-layout=grid],[data-studio-layout=columns]{grid-template-columns:repeat(var(--studio-columns-medium,var(--studio-columns-compact,1)),minmax(0,1fr))}}@media (width>=75rem){[data-studio-layout=grid],[data-studio-layout=columns]{grid-template-columns:repeat(var(--studio-columns-expanded,var(--studio-columns-medium,var(--studio-columns-compact,1))),minmax(0,1fr))}}[data-studio-gallery=grid]{grid-template-columns:repeat(var(--studio-gallery-columns,1),minmax(0,1fr));gap:1rem;display:grid}[data-studio-gallery=slideshow] [data-studio-slide]{scroll-snap-align:start}[data-studio-gallery=slideshow] [data-studio-part=content]{scroll-snap-type:x mandatory;display:flex;overflow-x:auto}[data-studio-gallery] figure{margin:0}[data-studio-block=drawing] svg,[data-studio-part=media]{block-size:auto;max-inline-size:100%}[data-studio-block=tabs] [data-studio-tab-list][hidden]{display:none}[data-studio-dialog],[data-studio-popover]{position:relative}[data-studio-dialog] summary,[data-studio-popover] summary{cursor:pointer}[data-studio-dialog-panel],[data-studio-popover-panel]{color:canvastext;background:canvas;border:1px solid;max-block-size:min(80vh,50rem);max-inline-size:min(90vw,50rem);padding:1rem;overflow:auto}[data-studio-dialog][open][data-studio-dialog-modal=true] [data-studio-dialog-panel]{z-index:1000;position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%)}[data-studio-dialog-presentation=offcanvas][open] [data-studio-dialog-panel]{z-index:1000;block-size:100dvb;max-block-size:none;max-inline-size:min(90vw,30rem);position:fixed;inset:0 0 0 auto;transform:none}[data-studio-dialog-presentation=overlay][open] [data-studio-dialog-panel]{z-index:1000;max-inline-size:none;position:fixed;inset:auto 1rem 1rem}[data-studio-popover-panel]{z-index:100;position:absolute;inset-block-start:100%;inset-inline-start:0}[data-studio-popover-placement=top] [data-studio-popover-panel]{inset-block:auto 100%}[data-studio-notice]{border-inline-start:.25rem solid;padding:.75rem 1rem}[data-studio-cover]{isolation:isolate;place-items:center;min-block-size:20rem;display:grid;position:relative;overflow:hidden}[data-studio-cover]>img{object-fit:cover;z-index:-2;block-size:100%;inline-size:100%;position:absolute;inset:0}[data-studio-cover]:after{background:rgb(0 0 0/var(--studio-cover-overlay,.35));content:"";z-index:-1;position:absolute;inset:0}[data-studio-navigation] ul{flex-wrap:wrap;gap:.75rem;margin:0;padding:0;list-style:none;display:flex}[data-studio-navigation=breadcrumbs] li+li:before{content:"/";margin-inline-end:.75rem}[data-studio-navigation=navbar]{justify-content:space-between;align-items:center;display:flex}[data-studio-badge],[data-studio-label]{border-radius:.25rem;padding:.15em .5em;display:inline-block}[data-studio-badge=soft]{opacity:.85}[data-studio-badge=outline]{border:1px solid}[data-studio-spinner]{border:.2em solid;border-inline-end-color:#0000;border-radius:50%;block-size:1.5em;inline-size:1.5em;animation:1s linear infinite studio-spin;display:inline-block}@keyframes studio-spin{to{transform:rotate(1turn)}}[data-studio-lightbox-dialog]{color:canvastext;background:canvas;max-block-size:90dvb;inline-size:min(90vw,70rem);padding:1rem}[data-studio-lightbox-dialog] img{block-size:auto;max-block-size:75dvb;max-inline-size:100%}[data-studio-chart-table]{border-collapse:collapse;inline-size:100%}[data-studio-chart-table] th,[data-studio-chart-table] td{text-align:end;border:1px solid;padding:.35rem}[data-studio-chart-table] th:first-child{text-align:start}@media (prefers-reduced-motion:reduce){[data-studio-gallery=slideshow] [data-studio-part=content]{scroll-behavior:auto}[data-studio-motion]{opacity:1!important;transition:none!important;transform:none!important}}';
 
 interface RenderState {
+  accordion?: string;
   context: Readonly<StudioWebRenderContext>;
   css: string[];
   enhancements: StudioWebEnhancement[];
@@ -48,7 +54,9 @@ export async function renderStudioWeb(
 ): Promise<StudioWebRenderResult> {
   const state: RenderState = { context, css: [], enhancements: [] };
   const html = (await renderNodes(document.roots, state)).join('');
-  const css = [BASE_CSS, ...state.css].filter((value) => value.length > 0).join('');
+  const css = [BASE_CSS, PRESENTATION_CSS, ...state.css]
+    .filter((value) => value.length > 0)
+    .join('');
   let nonce = '';
   if (context.cspNonce !== undefined) {
     assertCspNonce(context.cspNonce);
@@ -70,7 +78,15 @@ async function renderNode(node: Readonly<BlueprintNode>, state: RenderState): Pr
       ? scopedStyles[node.id]
       : undefined;
   if (scopedSheet !== undefined) state.css.push(compileStudioScopedStyleSheet(scope, scopedSheet));
-  const presentation = presentationAttributes(node, scope, state);
+  state.css.push(blockStyles(node, scope));
+  if (node.typography !== undefined) state.css.push(typographyCss(node, scope));
+  let presentation = presentationAttributes(node, scope, state);
+  const appearance = node.properties.appearance;
+  if (
+    node.type === CORE_PRODUCTION_BLOCK_TYPES.card &&
+    (appearance === 'bordered' || appearance === 'elevated')
+  )
+    presentation += ` data-studio-card="${appearance}"`;
   const content = await renderType(node, scope, state);
   const attributes = `data-studio-block="${escapeAttribute(blockName(node.type))}" data-studio-node="${escapeAttribute(node.id)}" data-studio-scope="${scope}"${presentation}`;
   if (node.type === CORE_PRODUCTION_BLOCK_TYPES.descriptionItem) {
@@ -85,10 +101,12 @@ async function renderNode(node: Readonly<BlueprintNode>, state: RenderState): Pr
 async function renderNodes(
   nodes: readonly Readonly<BlueprintNode>[],
   state: RenderState,
+  accordion?: string,
 ): Promise<string[]> {
   const rendered = await Promise.all(
     nodes.map(async (node) => {
       const local: RenderState = { context: state.context, css: [], enhancements: [] };
+      if (accordion !== undefined) local.accordion = accordion;
       const html = await renderNode(node, local);
       return { css: local.css, enhancements: local.enhancements, html };
     }),
@@ -119,7 +137,7 @@ async function renderType(
     case CORE_PRODUCTION_BLOCK_TYPES.richText:
       return richText(node, state);
     case CORE_PRODUCTION_BLOCK_TYPES.image:
-      return image(node, state);
+      return image(node, scope, state);
     case CORE_PRODUCTION_BLOCK_TYPES.gallery:
       return gallery(node, scope, state);
     case CORE_PRODUCTION_BLOCK_TYPES.video:
@@ -145,9 +163,14 @@ async function renderType(
     case CORE_PRODUCTION_BLOCK_TYPES.callToAction:
       return callToAction(node, state);
     case CORE_PRODUCTION_BLOCK_TYPES.card:
-      return card(node, state);
-    case CORE_PRODUCTION_BLOCK_TYPES.accordion:
-      return children(node, 'items', state);
+      return card(node, scope, state);
+    case CORE_PRODUCTION_BLOCK_TYPES.accordion: {
+      const items = node.slots.items ?? [];
+      // Native named details enforce exclusive expansion even without a script.
+      const group =
+        items.length > 1 && node.properties['allow-multiple'] !== true ? scope : undefined;
+      return (await renderNodes(items, state, group)).join('');
+    }
     case CORE_PRODUCTION_BLOCK_TYPES.accordionItem:
       return accordionItem(node, state);
     case CORE_PRODUCTION_BLOCK_TYPES.tabs:
@@ -306,7 +329,12 @@ async function responsiveLayout(
   scope: string,
   state: RenderState,
 ): Promise<string> {
-  const compact = integerProperty(node.properties.columns, 1, 12, 1);
+  const compact = integerProperty(
+    node.responsive?.columns?.compact ?? node.properties.columns,
+    1,
+    12,
+    1,
+  );
   const medium = integerProperty(node.responsive?.columns?.medium, 1, 12, compact);
   const expanded = integerProperty(node.responsive?.columns?.expanded, 1, 12, medium);
   state.css.push(
@@ -333,9 +361,50 @@ async function richText(node: Readonly<BlueprintNode>, state: RenderState): Prom
   }
 }
 
-async function image(node: Readonly<BlueprintNode>, state: RenderState): Promise<string> {
-  const media = await resolvedMedia(await bindingValue(node, 'asset', state), state);
+function frameImage(
+  scope: string,
+  selector: string,
+  value: unknown,
+  state: RenderState,
+  imageNode?: Readonly<BlueprintNode>,
+): void {
+  if (!isMediaReference(value)) return;
+  const candidate = value.renditionIntent?.fit;
+  const point = value.focalPoint;
+  if (
+    candidate === undefined &&
+    point === undefined &&
+    imageNode?.properties.fit === undefined &&
+    imageNode?.responsive?.fit === undefined
+  )
+    return;
+  const percent = (n: unknown): number =>
+    typeof n === 'number' && n >= 0 && n <= 1 ? Math.round(n * 10000) / 100 : 50;
+  const size =
+    selector === '[data-studio-cover]'
+      ? ''
+      : 'display:block;width:100%;height:auto;aspect-ratio:16/9;';
+  const style = (choice: unknown): string => {
+    const fit =
+      choice === 'contain' || choice === 'scale-down' || choice === 'fill' ? choice : 'cover';
+    return `[data-studio-scope=${scope}][data-studio-block]>${selector}>img{${size}object-fit:${fit};object-position:${percent(point?.x)}% ${percent(point?.y)}%}`;
+  };
+  state.css.push(
+    !imageNode || candidate !== undefined
+      ? style(candidate)
+      : responsiveStyles(imageNode, (read) => style(read('fit'))),
+  );
+}
+
+async function image(
+  node: Readonly<BlueprintNode>,
+  scope: string,
+  state: RenderState,
+): Promise<string> {
+  const reference = await bindingValue(node, 'asset', state);
+  const media = await resolvedMedia(reference, state);
   if (media === undefined) return '<p role="status">Image unavailable</p>';
+  frameImage(scope, 'figure', reference, state, node);
   const dimensions = mediaDimensions(media);
   const caption =
     media.caption === undefined ? '' : `<figcaption>${escapeHtml(media.caption)}</figcaption>`;
@@ -349,14 +418,30 @@ async function gallery(
 ): Promise<string> {
   const value = await bindingValue(node, 'items', state);
   const references = Array.isArray(value) ? value : [];
-  const media = (
-    await Promise.all(references.map((reference) => resolvedMedia(reference, state)))
-  ).filter((item): item is ResolvedWebMedia => item !== undefined);
+  const resolved = await Promise.all(
+    references.map((reference) => resolvedMedia(reference, state)),
+  );
+  const media: ResolvedWebMedia[] = [];
+  resolved.forEach((item, index) => {
+    if (item === undefined) return;
+    frameImage(
+      scope,
+      `[data-studio-gallery] [data-studio-slide="${media.length}"]${node.properties.lightbox === true ? '>a' : ''}`,
+      references[index],
+      state,
+    );
+    media.push(item);
+  });
   const presentation = node.properties.presentation === 'slideshow' ? 'slideshow' : 'grid';
   const lightbox = node.properties.lightbox === true;
   const autoplay = node.properties.autoplay === true;
-  const columns = integerProperty(node.properties.columns, 1, 12, 4);
-  state.css.push(`[data-studio-scope=${scope}]{--studio-gallery-columns:${columns}}`);
+  state.css.push(
+    responsiveStyles(
+      node,
+      (read) =>
+        `[data-studio-scope=${scope}]{--studio-gallery-columns:${integerProperty(read('columns'), 1, 12, 4)}}`,
+    ),
+  );
   if (presentation === 'slideshow' && media.length > 0) {
     state.enhancements.push({
       autoplay,
@@ -407,7 +492,14 @@ async function source(
 ): Promise<string> {
   const value = stringValue(await bindingValue(node, 'source', state));
   const selected = stringProperty(node.properties.language, language);
-  return `<pre data-studio-part="content"><code data-language="${escapeAttribute(selected)}">${escapeHtml(value)}</code></pre>`;
+  const code =
+    node.properties['show-line-numbers'] === true
+      ? value
+          .split(/\r\n?|\n/u)
+          .map((line, index) => `<span data-studio-line="${index + 1}">${escapeHtml(line)}</span>`)
+          .join('\n')
+      : escapeHtml(value);
+  return `<pre data-studio-part="content"><code data-language="${escapeAttribute(selected)}">${code}</code></pre>`;
 }
 
 async function math(
@@ -433,7 +525,14 @@ async function diagram(
   state: RenderState,
 ): Promise<string> {
   const sourceValue = stringValue(await bindingValue(node, 'source', state));
-  state.enhancements.push({ kind: 'diagram', nodeId: node.id, scope, source: sourceValue });
+  const theme = node.properties.theme;
+  state.enhancements.push({
+    kind: 'diagram',
+    nodeId: node.id,
+    scope,
+    source: sourceValue,
+    theme: theme === 'dark' || theme === 'forest' ? theme : 'neutral',
+  });
   return `<pre data-studio-diagram-source><code>${escapeHtml(sourceValue)}</code></pre>`;
 }
 
@@ -506,8 +605,15 @@ async function callToAction(node: Readonly<BlueprintNode>, state: RenderState): 
     : `<a data-studio-part="action" href="${escapeAttribute(href)}">${escapeHtml(label)}</a>`;
 }
 
-async function card(node: Readonly<BlueprintNode>, state: RenderState): Promise<string> {
-  const media = await resolvedMedia(await bindingValue(node, 'media', state), state);
+async function card(
+  node: Readonly<BlueprintNode>,
+  scope: string,
+  state: RenderState,
+): Promise<string> {
+  const reference = await bindingValue(node, 'media', state);
+  const media = await resolvedMedia(reference, state);
+  if (media !== undefined)
+    frameImage(scope, media.caption ? 'article>figure' : 'article', reference, state);
   const title = stringValue(await bindingValue(node, 'title', state));
   const summary = await bindingValue(node, 'summary', state);
   let body: string;
@@ -516,12 +622,26 @@ async function card(node: Readonly<BlueprintNode>, state: RenderState): Promise<
   } catch {
     body = escapeHtml(stringValue(summary));
   }
-  return `<article>${media === undefined ? '' : `<img data-studio-part="media" src="${escapeAttribute(media.src)}" alt="${escapeAttribute(media.altText)}"${mediaDimensions(media)}>`}<h3 data-studio-part="heading">${escapeHtml(title)}</h3><div data-studio-part="content">${body}</div><div data-studio-part="action">${await children(node, 'actions', state)}</div></article>`;
+  const leading = studioCardIcon(node);
+  const glyph = leading === undefined ? '' : await renderNode(leading, state);
+  const actions = await renderNodes(
+    (node.slots.actions ?? []).slice(leading === undefined ? 0 : 1),
+    state,
+  );
+  const picture =
+    media === undefined
+      ? ''
+      : `<img data-studio-part="media" src="${escapeAttribute(media.src)}" alt="${escapeAttribute(media.altText)}"${mediaDimensions(media)}>`;
+  const figure = media?.caption
+    ? `<figure>${picture}<figcaption>${escapeHtml(media.caption)}</figcaption></figure>`
+    : picture;
+  return `<article>${glyph}${figure}<h3 data-studio-part="heading">${escapeHtml(title)}</h3><div data-studio-part="content">${body}</div><div data-studio-part="action">${actions.join('')}</div></article>`;
 }
 
 async function accordionItem(node: Readonly<BlueprintNode>, state: RenderState): Promise<string> {
   const title = stringValue(await bindingValue(node, 'title', state));
-  return `<details${node.properties.expanded === true ? ' open' : ''}><summary>${escapeHtml(title)}</summary><div data-studio-part="content">${await children(node, 'content', state)}</div></details>`;
+  const group = state.accordion === undefined ? '' : ` name="studio-${state.accordion}"`;
+  return `<details${group}${node.properties.expanded === true ? ' open' : ''}><summary>${escapeHtml(title)}</summary><div data-studio-part="content">${await children(node, 'content', state)}</div></details>`;
 }
 
 async function tabs(
@@ -701,7 +821,9 @@ async function cover(
   scope: string,
   state: RenderState,
 ): Promise<string> {
-  const background = await resolvedMedia(await bindingValue(node, 'background', state), state);
+  const reference = await bindingValue(node, 'background', state);
+  const background = await resolvedMedia(reference, state);
+  if (background !== undefined) frameImage(scope, '[data-studio-cover]', reference, state);
   const overlay = stringProperty(node.properties.overlay, 'medium');
   const opacity =
     overlay === 'none' ? 0 : overlay === 'light' ? 0.2 : overlay === 'strong' ? 0.65 : 0.4;
@@ -747,7 +869,10 @@ async function icon(node: Readonly<BlueprintNode>, state: RenderState): Promise<
     : 'symbol';
   const decorative = node.properties.decorative !== false;
   const alternative = stringValue(await bindingValue(node, 'alternative-text', state)) || 'Icon';
-  return `<span data-studio-icon="${escapeAttribute(name)}" aria-hidden="true"></span>${decorative ? '' : `<span class="studio-visually-hidden">${escapeHtml(alternative)}</span>`}`;
+  const glyph = isStudioCardIconName(name)
+    ? `<svg width="2em" height="2em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="${STUDIO_CARD_ICONS[name]}"></path></svg>`
+    : '';
+  return `<span data-studio-icon="${escapeAttribute(name)}" aria-hidden="true">${glyph}</span>${decorative ? '' : `<span class="studio-visually-hidden">${escapeHtml(alternative)}</span>`}`;
 }
 
 async function label(node: Readonly<BlueprintNode>, state: RenderState): Promise<string> {
@@ -1152,6 +1277,7 @@ function presentationAttributes(
     return '';
   }
   if (intent.animation !== undefined && intent.animation !== 'none') {
+    state.css.push(motionCss(scope, intent.animation, node.motion));
     state.enhancements.push({
       animation: intent.animation,
       kind: 'motion',

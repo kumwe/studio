@@ -101,7 +101,7 @@ export const canvasWorkspaceStyles: CSSResult = css`
     pointer-events: none;
     fill: #253b83;
     font-size: 0.8125rem;
-    font-weight: 600;
+    font-weight: 550;
   }
   .carry-label text {
     fill: white;
@@ -133,7 +133,7 @@ export const canvasWorkspaceStyles: CSSResult = css`
 
   .library-filters button {
     font-size: 0.75rem;
-    font-weight: 600;
+    font-weight: 550;
     padding: 0.3rem 0.375rem;
     min-block-size: 1.9rem;
     border-color: transparent;
@@ -232,8 +232,9 @@ export const canvasWorkspaceStyles: CSSResult = css`
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .studio-rich-text-strict-toolbar,
-  .studio-rich-text-strict-block-controls {
+  .studio-rich-text-strict-surface [role='toolbar'],
+  .studio-rich-text-strict-toolbar > span {
+    align-items: center;
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem;
@@ -241,11 +242,20 @@ export const canvasWorkspaceStyles: CSSResult = css`
     font-size: 0.8125rem;
   }
 
-  .studio-rich-text-strict-block-controls {
+  .studio-rich-text-strict-toolbar > span {
+    flex: auto;
+    min-inline-size: 0;
+    margin: 0;
+  }
+  .studio-rich-text-strict-surface > details {
+    color: var(--studio-muted);
+    margin-block-start: 0.375rem;
+    font-size: 0.8125rem;
+  }
+  .studio-rich-text-strict-block-controls,
+  .studio-rich-text-strict-insert {
     justify-content: end;
-    border-block-start: 1px solid var(--studio-border);
-    margin-block-start: 0.5rem;
-    padding-block-start: 0.375rem;
+    margin-block: 0.375rem;
   }
 
   .studio-rich-text-strict-surface :is([role='toolbar'] button, [role='toolbar'] select) {
@@ -257,12 +267,20 @@ export const canvasWorkspaceStyles: CSSResult = css`
     max-inline-size: 100%;
   }
 
-  .studio-rich-text-strict-toolbar select:first-child {
-    flex: 1 1 calc(100% - 4rem);
+  .studio-rich-text-strict-surface [role='toolbar'] select {
+    flex: auto;
+    text-transform: capitalize;
+  }
+  .studio-rich-text-strict-toolbar > button[data-format] {
+    background: none;
+    border-color: transparent;
+  }
+  .studio-rich-text-strict-toolbar button:hover {
+    color: var(--studio-primary);
   }
 
   .studio-rich-text-strict-toolbar [data-format='bold'] {
-    font-weight: 800;
+    font-weight: 650;
   }
   .studio-rich-text-strict-toolbar [data-format='italic'] {
     font-style: italic;
@@ -313,7 +331,7 @@ export const canvasWorkspaceStyles: CSSResult = css`
     padding-block-start: 0.75rem;
   }
   .inspector-sizing summary {
-    font-weight: 600;
+    font-weight: 550;
   }
   .inspector-sizing .inspector-layout > h3 {
     display: none;
@@ -342,7 +360,7 @@ export const canvasWorkspaceStyles: CSSResult = css`
     border-color: transparent;
     background: var(--studio-primary);
     color: white;
-    font-weight: 600;
+    font-weight: 550;
   }
   .local-canvas-region .preview-stage:has(.canvas-add-zone) {
     background: var(--studio-panel);
@@ -558,7 +576,7 @@ export const canvasWorkspaceStyles: CSSResult = css`
   .inspector-advanced > summary {
     cursor: pointer;
     font-size: 0.8125rem;
-    font-weight: 600;
+    font-weight: 550;
     margin-block-end: 0.75rem;
   }
 

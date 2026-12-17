@@ -21,10 +21,14 @@ control for selecting and moving rendered blocks.
 
 #### Find a block
 
-On wide screens, the Outline sits beside the page. It starts with the whole tree and shows how
-blocks stack inside columns. Hovering links a block and its row. Focusing a row highlights its
-block on the page. A link symbol marks dynamic content. Use **Open** to work inside one container,
-**Back** to return to its parent or **Show whole tree** to see the page again. To rearrange the page,
+On wide screens, the Outline sits beside the page. It shows columns side by side and the
+blocks inside each column in order. A **Grid** gets a single row. Open it to see its items,
+choose a card to edit it and use **Back** to return to the list. Choose **Arrange items** to
+reorder the collection by dragging or choosing a destination.
+
+Hovering links a block and its row. Focusing a row highlights its block on the page. A link
+symbol marks dynamic content. Use **Open** to work inside one container, **Back** to return
+to its parent or **Show whole tree** to see the page again. To rearrange the page,
 drag a row, drag on the editable canvas or select a row and choose a destination. Each block has
 a thin outline. Hovering or focusing a movable row reveals its grip. Use **Block actions** (…)
 or press **Space** to select a row and stay in the Outline. On touch screens, tap a block and
@@ -50,6 +54,19 @@ Each empty container has a matching button under the page. Empty slots of pure c
 offer a dashed band with a **+** on the local canvas and in host preview edit mode. The band
 leaves the container itself available for selection.
 
+#### Arrange a section
+
+Open a **Section** and choose **Content → Columns per row**. Choose from 1 to 12 for the
+current preview width. For example, select four on desktop to line up four blocks. When you
+first split a section, its existing blocks stay together in the first column. Move each block
+to the desired column or use **+** to add content. A new desktop layout starts with one
+column on mobile and up to two on tablet when those widths are available.
+
+Use **Add column** for another cell. Choosing a smaller count moves extra cells to the next
+row and keeps their contents. If a section contains several groups of columns, each has its
+own control. Open **Columns** and choose a numbered cell to work inside it. Undo reverses a
+layout change in one step.
+
 #### Edit a block
 
 Click or tap a row in the Outline, or press **Enter**, to open the editor and focus the first
@@ -64,11 +81,24 @@ and **Advanced** for field bindings, raw properties and viewport overrides. With
 field, **Dynamic content** takes you straight to the binding controls. Each section uses the
 existing permissions and keeps edits in the same session.
 
-On a core heading, **Settings** offers heading levels from H1 to H6. For blocks that declare
-the standard presentation control, **Animation** applies to the whole block. Choose **Fade**,
-**Slide**, **Scale** or **Parallax**, or choose **None** to turn it off. This changes the base
-design across viewport sizes and preserves the other design settings. A host can supply its own
-presentation control. Font and colour choices depend on what the theme and block expose.
+In **Content**, choose **Font, color & decoration** to go directly to **Settings → Text style**.
+On a card, choose **Title** or **Summary** first. Set the font, weight, italic style and decoration.
+Pick a color or enter a hex value such as `#1284da`. **Theme** returns one choice to the theme.
+**Reset** clears overrides for the selected text part. On a heading, choose H1 to H6 separately
+in **Settings**.
+
+Use the card's **Content** icon picker to choose a decorative icon. In **Settings**, choose a plain,
+bordered or elevated card. To frame an image, select it and open **Caption and display**.
+Choose **Crop to fill**, then set **Focal point** to the part you want to keep visible.
+**Custom** accepts percentages from the left and top edges. Stretching fills the whole frame
+and hides the focal point controls until they apply again. Linked descriptions stay linked.
+
+**Settings → Animation** applies to the whole block across preview widths. Fade, slide and
+scale offer duration, delay and easing. Slide and parallax let you choose a direction and
+distance. Scrolling controls the speed of parallax. Use **Replay animation** on the local
+canvas to see the movement again. **None** turns off the effect. The page respects the device's
+reduced motion preference. Hosted editors expose choices according to the active block,
+renderer and permissions.
 
 For example, a product name on the page may come from a field in the current Entry. To rename
 that product, edit the value in **Content** and choose **Save item**. The next product still uses
@@ -140,7 +170,7 @@ fields, authorized Entry values, and the active design profile without merging t
 - a field placement changes only the authorized Model/Blueprint draft concerns, while value editing changes the
   separately versioned Entry draft;
 - sizing controls choose bounded semantic spans or responsive roles;
-- color and typography controls choose declared tokens or recipes;
+- color and typography controls use theme choices or the [supported local overrides](../contracts/blueprint.md#local-text-and-motion).
 - field chips represent typed bindings, not copied placeholder values;
 - missing contributions remain visible as inert, diagnosable nodes with preserved data;
 - preview-only identifiers map rendered elements back to blueprint node IDs and are never published.

@@ -20,7 +20,7 @@ with arbitrary CSS and JavaScript.
 | Filter and search                                                        | GET-only `search`; host query filtering remains a read-only binding on content collections                                  |
 | Flex and grid                                                            | `stack`, `grid`, and `columns`                                                                                              |
 | Heading and text                                                         | `heading` and `rich-text`                                                                                                   |
-| Icons, sprites, SVG                                                      | `icon` names a theme sprite token; `image` uses host media; `drawing` owns bounded vector strokes; raw SVG is not persisted |
+| Icons, sprites, SVG                                                      | `icon` uses a theme or library name. `image` uses host media. `drawing` stores bounded vector strokes. Raw SVG is excluded. |
 | Images, audio, video, attachments, upload                                | Media blocks and Studio media controls; upload is authoring/host behavior, not a delivery block                             |
 | Lightbox                                                                 | `gallery.lightbox` plus trusted focus-managed dialog enhancement                                                            |
 | Modal, offcanvas, overlay                                                | `dialog.presentation` plus native disclosure fallback and trusted focus management                                          |

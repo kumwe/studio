@@ -400,12 +400,10 @@ describe('columns as one batch', () => {
         version: '1.0.0',
       },
     ]);
-    expect(outlineTexts(element)).toEqual([
-      'Columns',
-      'Stack, column 1 of 3',
+    expect(outlineTexts(element)).toEqual(['Columns', 'Column 1', 'Column 2', 'Column 3']);
+    expect(outlineEntry(element, 'stack-2').getAttribute('aria-label')).toBe(
       'Stack, column 2 of 3',
-      'Stack, column 3 of 3',
-    ]);
+    );
     expect(outlineEntry(element, 'columns-1').getAttribute('aria-pressed')).toBe('true');
     expect(element.shadowRoot?.activeElement).toBe(outlineEntry(element, 'columns-1'));
     expect(liveRegionText(element)).toBe('Inserted 3 columns');

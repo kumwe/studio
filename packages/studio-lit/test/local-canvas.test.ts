@@ -1,3 +1,4 @@
+import { StudioLocalCanvas } from '../src/local-canvas.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   coreProductionInitialProperties,
@@ -254,5 +255,52 @@ describe('public standalone visual canvas', () => {
     insert();
     expect(shell.document?.roots).toHaveLength(2);
     expect(shell.document?.roots.map((node) => node.id)).toEqual(['section-1', 'legacy-node']);
+  });
+});
+
+describe('local animation previews', () => {
+  it('replays only the selected block, respects reduced motion and resets on unrelated edits', async () => {
+    const project = headingProject('Preview');
+    const draft = project.state.blueprint;
+    const heading = draft.roots[0];
+    if (!heading) throw new Error('Expected a heading.');
+    heading.properties.design = { animation: 'slide' };
+    heading.motion = { duration: 900, distance: 48, direction: 'left' };
+    const second = { ...structuredClone(heading), id: 'second' };
+    draft.roots.push(second);
+    const host = document.createElement('div');
+    document.body.append(host);
+    const canvas = new StudioLocalCanvas(host, {
+      onState: vi.fn(),
+      onActivated: vi.fn(),
+      onGeometry: vi.fn(),
+    });
+    try {
+      await canvas.update(draft, {}, 1200);
+      const root = host.shadowRoot;
+      expect(root?.querySelectorAll('[data-studio-animation]')).toHaveLength(2);
+      expect(root?.querySelector('[data-studio-motion],[data-studio-play]')).toBeNull();
+      const replay = async (id: string): Promise<void> => {
+        canvas.playMotion(id);
+        await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+      };
+      await replay('page-heading');
+      expect(root?.querySelector('[data-studio-play]')?.getAttribute('data-studio-node')).toBe(
+        'page-heading',
+      );
+      await replay('second');
+      expect(root?.querySelectorAll('[data-studio-play]')).toHaveLength(1);
+      expect(root?.querySelector('[data-studio-play]')?.getAttribute('data-studio-node')).toBe(
+        'second',
+      );
+      second.properties.level = 3;
+      await canvas.update(draft, {}, 1200);
+      expect(root?.querySelector('[data-studio-play]')).toBeNull();
+      vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList);
+      await replay('page-heading');
+      expect(root?.querySelector('[data-studio-play]')).toBeNull();
+    } finally {
+      canvas.dispose();
+    }
   });
 });

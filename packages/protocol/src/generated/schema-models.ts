@@ -30,7 +30,7 @@ export const GENERATED_TYPESCRIPT_MODEL_METADATA: GeneratedTypeScriptModelMetada
   }),
   schemaCount: 55,
   schemaEpoch: 'https://schemas.kumwe.org/studio/v1/',
-  schemaManifestDigest: 'sha256-UVKfD1ZYLh/rNGQYT/Yh8GpmKw1D0OEBmA4t43FRd30=',
+  schemaManifestDigest: 'sha256-7Cz4qMgUFuaPR6ousjQhPeS+rU2HGQM2cVdXtiLLcVY=',
   supportedWireProtocolRange: '0.1.0-draft.2',
 });
 
@@ -1063,6 +1063,14 @@ export type GeneratedBlueprintBindingSource =
       version: GeneratedCommonSemanticVersion;
     };
 
+export type GeneratedBlueprintMotion = {
+  delay?: number;
+  direction?: 'up' | 'down' | 'left' | 'right';
+  distance?: number;
+  duration?: number;
+  easing?: 'linear' | 'ease' | 'ease-in' | 'ease-out' | 'ease-in-out';
+};
+
 export type GeneratedBlueprintNode = {
   authoring: {
     allowedBlocks?: GeneratedCommonQualifiedName[];
@@ -1073,21 +1081,36 @@ export type GeneratedBlueprintNode = {
   bindings: { [key: string]: GeneratedBlueprintBinding };
   extensions?: GeneratedCommonExtensions;
   id: GeneratedCommonStableId;
+  motion?: GeneratedBlueprintMotion;
   properties: { [key: string]: GeneratedCommonJsonValue };
   responsive?: { [key: string]: { [key: string]: GeneratedCommonJsonValue } };
   responsiveSizeRoles?: { [key: string]: { [key: string]: GeneratedCommonLocalName } };
   sizeRoles?: { [key: string]: GeneratedCommonLocalName };
   slots: { [key: string]: GeneratedBlueprintNode[] };
   type: GeneratedCommonQualifiedName;
+  typography?: GeneratedBlueprintTypography;
   version: GeneratedCommonSemanticVersion;
 };
 
 export type GeneratedBlueprintSizeRoleAxis = 'inline' | 'block';
 
+export type GeneratedBlueprintTextStyle = {
+  color?: string;
+  decoration?: 'none' | 'underline' | 'line-through' | 'overline';
+  font?: 'system' | 'sans' | 'serif' | 'classic' | 'mono';
+  style?: 'normal' | 'italic';
+  weight?: 'regular' | 'medium' | 'bold';
+};
+
 export type GeneratedBlueprintTransform = {
   arguments: { [key: string]: GeneratedCommonJsonValue };
   operator: GeneratedCommonQualifiedName;
   version: GeneratedCommonSemanticVersion;
+};
+
+export type GeneratedBlueprintTypography = {
+  body?: GeneratedBlueprintTextStyle;
+  heading?: GeneratedBlueprintTextStyle;
 };
 
 /** Studio canonical serialization vector */
@@ -1232,6 +1255,11 @@ export type GeneratedCommandSetFieldValue = {
   value: GeneratedCommonJsonValue;
 };
 
+export type GeneratedCommandSetMotion = {
+  motion?: GeneratedBlueprintMotion;
+  nodeId: GeneratedCommonStableId;
+};
+
 export type GeneratedCommandSetProperty = {
   nodeId: GeneratedCommonStableId;
   property: GeneratedCommonLocalName;
@@ -1244,6 +1272,11 @@ export type GeneratedCommandSetSizeRole = {
   nodeId: GeneratedCommonStableId;
   role: GeneratedCommonLocalName;
   viewport?: GeneratedCommonLocalName;
+};
+
+export type GeneratedCommandSetTypography = {
+  nodeId: GeneratedCommonStableId;
+  typography?: GeneratedBlueprintTypography;
 };
 
 export type GeneratedCommandUnsetProperty = {

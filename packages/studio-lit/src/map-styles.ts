@@ -127,22 +127,59 @@ export const mapStyles: CSSResult = css`
   .map-slot[data-level='true'] > .outline-slot-label {
     padding: 0.625rem;
     font-size: 0.8125rem;
-    font-weight: 600;
+    font-weight: 550;
   }
-  @container (min-width: 10rem) {
-    .map-slot > .tree:is([data-columns='2'], [data-columns='3'], [data-columns='4']) {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+  [data-columns='1'] {
+    --studio-columns: 1;
   }
-  @container (min-width: 15rem) {
-    .map-slot > .tree[data-columns='3'] {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
+  [data-columns='2'] {
+    --studio-columns: 2;
   }
-  @container (min-width: 20rem) {
-    .map-slot > .tree[data-columns='4'] {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
+  [data-columns='3'] {
+    --studio-columns: 3;
+  }
+  [data-columns='4'] {
+    --studio-columns: 4;
+  }
+  [data-columns='5'] {
+    --studio-columns: 5;
+  }
+  [data-columns='6'] {
+    --studio-columns: 6;
+  }
+  [data-columns='7'] {
+    --studio-columns: 7;
+  }
+  [data-columns='8'] {
+    --studio-columns: 8;
+  }
+  [data-columns='9'] {
+    --studio-columns: 9;
+  }
+  [data-columns='10'] {
+    --studio-columns: 10;
+  }
+  [data-columns='11'] {
+    --studio-columns: 11;
+  }
+  [data-columns='12'] {
+    --studio-columns: 12;
+  }
+
+  .map-slot > .tree:not([data-columns='1']) {
+    grid-template-columns: repeat(var(--studio-columns), minmax(3.75rem, 1fr));
+    overflow-x: auto;
+    padding: 0.125rem;
+    align-items: stretch;
+  }
+  .map-slot > .tree:not([data-columns='1']) > .map-item {
+    min-inline-size: 0;
+  }
+  .tree:not([data-columns='1'])[data-columns] .map-caption {
+    display: none;
+  }
+  .tree:not([data-columns='1'])[data-columns] .map-item .map-label {
+    overflow-wrap: anywhere;
   }
   .map-row {
     position: relative;
@@ -267,7 +304,7 @@ export const mapStyles: CSSResult = css`
     justify-content: flex-start;
     text-align: start;
     font-size: 0.75rem;
-    font-weight: 650;
+    font-weight: 575;
     letter-spacing: 0.04em;
     text-transform: uppercase;
   }

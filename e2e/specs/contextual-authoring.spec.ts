@@ -320,7 +320,7 @@ test.describe('small-screen contextual workspace', () => {
       if (workspace === null || footer === null) throw new Error('Missing workspace or footer.');
       expect(workspace.y + workspace.height, presentation).toBeLessThanOrEqual(footer.y + 1);
       const details = shell.locator('details.inspector-advanced');
-      const summary = details.locator('summary');
+      const summary = details.locator(':scope > summary');
       await summary.tap();
       await expect(details).toHaveAttribute('open', '');
       await summary.tap();

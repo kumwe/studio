@@ -196,6 +196,73 @@ describe('openStudioSession', () => {
     expect(testbed.controls.revisionOf(blueprint.id)).toBe('lifecycle.blueprint-r2');
   });
 
+  it('saves and reopens styled cards with the exact original Entry binding and block lock', async () => {
+    const card = { type: 'studio.core/card', version: '1.0.0' } as const;
+    const blueprint = createBlueprintFixture({
+      id: 'bound.blueprint',
+      revision: 'bound.blueprint-r1',
+      blockLocks: [{ ...card, revision: 'production-card-r1' }],
+      roots: [
+        {
+          ...card,
+          id: 'card-1',
+          authoring: { mode: 'designer' },
+          bindings: {
+            title: {
+              source: { kind: 'entry-field', fieldPath: ['name'] },
+              onError: 'hide',
+              onNull: 'empty',
+              transforms: [],
+            },
+          },
+          properties: { appearance: 'bordered', design: { animation: 'slide' } },
+          slots: {},
+        },
+      ],
+    });
+    const testbed = createTestbedHost({
+      documents: [blueprint],
+      permissions: ['studio.permission/save'],
+    });
+    const identifiers = identifierProbe().factories;
+    const configuration = configurationFor(blueprint, {
+      sessionGeneration: testbed.controls.sessionGeneration,
+    });
+    configuration.hostCapabilities.capabilities.push(
+      { id: 'studio.renderer/typography', version: '1.0.0' },
+      { id: 'studio.renderer/motion', version: '1.0.0' },
+    );
+    const handle = await openStudioSession(testbed.host, { configuration, identifiers });
+    const typography = { heading: { color: '#108AF0', font: 'classic' } } as const;
+    const motion = { duration: 550, direction: 'left' } as const;
+    handle.session.execute({
+      contractVersion: blueprint.contractVersion,
+      kind: 'command',
+      id: 'commands/style-card',
+      type: 'studio.command/batch',
+      artifactId: blueprint.id,
+      baseStateVersion: 0,
+      sessionGeneration: configuration.sessionGeneration,
+      payload: {
+        operations: [
+          { type: 'studio.command/set-typography', payload: { nodeId: 'card-1', typography } },
+          { type: 'studio.command/set-motion', payload: { nodeId: 'card-1', motion } },
+        ],
+      },
+    });
+    await handle.save();
+    const revision = handle.revision;
+    handle.dispose();
+    configuration.artifacts.blueprint = { id: blueprint.id, version: blueprint.version, revision };
+    const reopened = await openStudioSession(testbed.host, { configuration, identifiers });
+    expect(reopened.session.document).toStrictEqual({
+      ...blueprint,
+      revision,
+      roots: [{ ...blueprint.roots[0], typography, motion }],
+    });
+    reopened.dispose();
+  });
+
   it('refuses missing capability, operation, artifact, and unsupported profiles before loading', async () => {
     const blueprint = createBlueprintFixture({ id: 'blocked.blueprint' });
     const testbed = createTestbedHost({ documents: [blueprint] });
