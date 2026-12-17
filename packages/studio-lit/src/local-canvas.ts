@@ -85,6 +85,7 @@ const EDITOR_CSS = `
 .canvas-page [data-studio-block]:not([data-studio-position]){position:relative}
 .canvas-page img{max-inline-size:100%;block-size:auto}
 .canvas-page [data-studio-animation]:not([data-studio-play]){animation:none!important}
+.canvas-page [data-studio-play][data-studio-measure]{transform:none!important}
 .canvas-page :is(a,span)[data-studio-part=action]{display:inline-block;padding:.7em 1.2em;border:1px solid currentColor;border-radius:.3rem;text-decoration:none}
 `;
 
@@ -114,6 +115,7 @@ export class StudioLocalCanvas {
   #layout = '';
   #frame: number | undefined;
   #ready: Promise<void> = Promise.resolve();
+  #playback: { nodeId: NodeId; controller: AbortController } | undefined;
 
   public constructor(host: HTMLElement, callbacks: StudioLocalCanvasCallbacks) {
     this.#host = host;
@@ -147,6 +149,7 @@ export class StudioLocalCanvas {
     if (this.#disposed) return Promise.resolve();
     this.#generation += 1;
     const generation = this.#generation;
+    this.#playback?.controller.abort();
     this.#abort?.abort();
     const controller = new AbortController();
     this.#abort = controller;
@@ -161,29 +164,54 @@ export class StudioLocalCanvas {
     this.#requestMeasurement();
   }
 
-  /** Replay only the requested block after the current edit has rendered. */
-  public playMotion(nodeId: NodeId): void {
+  /** Wait for this exact edit. A newer draft or replay cancels both queued and running previews. */
+  public playMotion(nodeId: NodeId, automatic = false): void {
+    this.#playback?.controller.abort();
     const view = this.#host.ownerDocument.defaultView;
-    if (this.#disposed || !view || view.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
-      return;
-    view.requestAnimationFrame(() => {
-      const ready = this.#ready;
-      void ready.then(() => {
-        if (this.#disposed || ready !== this.#ready) return;
-        const element = [
-          ...this.#root.querySelectorAll<HTMLElement>('[data-studio-animation]'),
-        ].find((item) => item.dataset.studioNode === nodeId);
-        if (!element || element.dataset.studioAnimation === 'none') return;
-        this.#root.querySelector('[data-studio-play]')?.removeAttribute('data-studio-play');
-        this.reveal(nodeId);
-        // Flush the reset before replaying an unchanged animation.
-        element.getBoundingClientRect();
-        element.dataset.studioPlay = '';
-      });
+    if (this.#disposed || !view) return;
+    const playback = new AbortController();
+    this.#playback = { nodeId, controller: playback };
+    const { signal } = playback;
+    const start = (): void => {
+      if (signal.aborted || view.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+      const element = [...this.#root.querySelectorAll<HTMLElement>('[data-studio-animation]')].find(
+        (item) => item.dataset.studioNode === nodeId,
+      );
+      if (!element || element.dataset.studioAnimation === 'none') return;
+      this.reveal(nodeId);
+      // Flush the reset before replaying an unchanged animation.
+      element.getBoundingClientRect();
+      element.dataset.studioPlay = '';
+      signal.addEventListener(
+        'abort',
+        () => {
+          delete element.dataset.studioPlay;
+          this.#requestMeasurement();
+        },
+        { once: true },
+      );
+      const active = element
+        .getAnimations?.()
+        .find(
+          (effect) =>
+            'animationName' in effect &&
+            effect.animationName === `studio-${element.dataset.studioScope}`,
+        );
+      const finish = (): void => playback.abort();
+      void active?.finished.then(finish, finish);
+    };
+    void this.#ready.then(() => {
+      if (signal.aborted) return;
+      if (!automatic) return start();
+      // Coalesce rapid edits. Manual replay starts immediately.
+      const pending = view.setTimeout(start, 120);
+      signal.addEventListener('abort', () => view.clearTimeout(pending), { once: true });
     });
   }
 
   public reveal(nodeId: NodeId, smooth = false): void {
+    // A queued preview must not pull the viewport back to a previous selection.
+    if (this.#playback && this.#playback.nodeId !== nodeId) this.#playback.controller.abort();
     for (const element of this.#root.querySelectorAll<HTMLElement>('[data-studio-node]')) {
       if (element.dataset.studioNode === nodeId) {
         element.scrollIntoView?.({
@@ -201,6 +229,7 @@ export class StudioLocalCanvas {
     if (this.#disposed) return;
     this.#disposed = true;
     this.#generation += 1;
+    this.#playback?.controller.abort();
     this.#abort?.abort();
     this.#enhancements?.dispose();
     this.#resize?.disconnect();
@@ -273,7 +302,6 @@ export class StudioLocalCanvas {
       ) {
         throw new Error('The local canvas renderer did not preserve the exact node inventory.');
       }
-      page.querySelector('[data-studio-play]')?.removeAttribute('data-studio-play');
       const enhancements = await enhanceStudioWeb(
         page,
         {
@@ -343,6 +371,19 @@ export class StudioLocalCanvas {
     if (this.#disposed || this.#digest === undefined || !this.#host.isConnected) return;
     const page = this.#root.querySelector<HTMLElement>('.canvas-page');
     if (page === null) return;
+    // Overlay hit boxes describe the block's final layout, even if a scroll,
+    // image load or resize arrives during a slide. Suppress just the transform
+    // for this synchronous measurement, without interrupting animation time.
+    const moving = page.querySelector<HTMLElement>('[data-studio-play]');
+    moving?.setAttribute('data-studio-measure', '');
+    try {
+      this.#measureLayout(page, this.#digest);
+    } finally {
+      moving?.removeAttribute('data-studio-measure');
+    }
+  }
+
+  #measureLayout(page: HTMLElement, digest: string): void {
     const available = this.#host.clientWidth;
     const scale = available > 0 ? Math.min(1, available / this.#width) : 1;
     const height = Math.max(320, page.scrollHeight, page.offsetHeight);
@@ -370,7 +411,7 @@ export class StudioLocalCanvas {
       else measurements[id] = rects;
     }
     this.#callbacks.onGeometry({
-      draftDigest: this.#digest,
+      draftDigest: digest,
       measurements,
       unknownNodeIds,
       viewport: {

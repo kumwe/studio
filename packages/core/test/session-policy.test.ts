@@ -8,6 +8,7 @@ import {
   type QualifiedName,
 } from '@kumwe/studio-protocol';
 import {
+  STUDIO_PAGE_TYPOGRAPHY_CAPABILITY,
   STUDIO_PROTOCOL_MAXIMUM_COMMAND_POLICY_LIMITS,
   StudioSession,
   invertCommand,
@@ -145,6 +146,49 @@ describe('StudioSession local text and motion overrides', () => {
     });
     expectAtomicRejection(protectedSession, setText, 'permission-forbidden');
     expectAtomicRejection(protectedSession, setMotion, 'permission-forbidden');
+  });
+
+  it('requires a separate page feature and never copies defaults into existing or new nodes', () => {
+    const setPage = command('studio.command/set-page-typography', { typography });
+    const previousHost = session([node('root')], { hostCapabilities });
+    expectAtomicRejection(previousHost, setPage, 'unsupported-command');
+    const current = session([{ ...node('root'), typography: { heading: { color: '#FFCC00' } } }], {
+      hostCapabilities: { capabilities: [STUDIO_PAGE_TYPOGRAPHY_CAPABILITY] },
+    });
+    expectAtomicRejection(current, setText, 'unsupported-command');
+    const before = current.document;
+    const styled = current.execute(setPage);
+    expect(styled).toStrictEqual({ ...before, typography });
+    expect(current.undo()).toStrictEqual(before);
+    expect(current.redo()).toStrictEqual(styled);
+    const afterInsert = current.execute({
+      ...insert(node('new')),
+      baseStateVersion: current.stateVersion,
+    });
+    expect(afterInsert.roots[1]).not.toHaveProperty('typography');
+    expect(afterInsert.typography).toStrictEqual(typography);
+    const reset = {
+      ...command('studio.command/set-page-typography', {}),
+      baseStateVersion: current.stateVersion,
+    };
+    const inverse = invertCommand(afterInsert, reset, { id: 'commands/restore-page-style' });
+    expect(current.execute(reset)).not.toHaveProperty('typography');
+    expect(current.execute(inverse)).toStrictEqual(afterInsert);
+  });
+
+  it('rejects malformed page defaults even on a blank page', () => {
+    const current = session([]);
+    expect(() =>
+      current.execute(
+        command('studio.command/set-page-typography', {
+          typography: { body: { font: 'url(image)' } },
+        }),
+      ),
+    ).toThrow(TypeError);
+    expect(current.canUndo).toBe(false);
+    expect(
+      current.execute(command('studio.command/set-page-typography', { typography })).typography,
+    ).toStrictEqual(typography);
   });
 
   it('blocks unsupported styles inside batches and inserted subtrees but preserves existing overrides', () => {

@@ -906,8 +906,13 @@ describe('portable authoring controls', () => {
     expect(css).toContain('animation:studio-s6d 1275ms ease-in 100ms backwards');
     expect(css).toContain('transform:translate' + offset);
     item.properties.design = { animation: 'parallax' };
-    expect((await renderStudioWeb({ roots: [item] })).css).toContain(
-      ':not([data-studio-play]){animation-timeline:view()',
+    const parallax = await renderStudioWeb({ roots: [item] });
+    expect(parallax.css).toContain(
+      '@keyframes studio-s6d{25%{transform:translate' + offset + '}75%{',
+    );
+    expect(parallax.css).toContain('animation:studio-s6d 900ms ease-in-out');
+    expect(parallax.css).toContain(
+      ':not([data-studio-play]){animation-timeline:view();animation-name:studio-s6d-scroll',
     );
   });
 

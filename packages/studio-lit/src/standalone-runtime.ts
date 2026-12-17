@@ -3,6 +3,7 @@ import {
   BlockRegistry,
   CORE_PRODUCTION_BLOCK_TYPES,
   StudioCommandError,
+  STUDIO_PAGE_TYPOGRAPHY_CAPABILITY,
   assertBlueprintWithinSessionPolicy,
   assertEntryWithinSessionPolicy,
   assertModelWithinSessionPolicy,
@@ -808,6 +809,7 @@ function standaloneConfiguration(
       },
       hostCapabilities: {
         capabilities: [
+          STUDIO_PAGE_TYPOGRAPHY_CAPABILITY,
           { id: 'studio.renderer/motion', version: '1.0.0' },
           { id: 'studio.renderer/typography', version: '1.0.0' },
         ],

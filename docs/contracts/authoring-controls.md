@@ -102,7 +102,9 @@ Node-level controls use the [local style commands](commands.md#local-style-comma
 [renderer mapping](renderer-web.md#local-appearance). The shell MUST limit the choices to
 supported parts and applicable effect parameters. Controls MUST expose units, accept keyboard
 input and preserve other choices. Changing typography MUST NOT replace a binding, rewrite rich
-text or change the heading level. Previewing an effect MUST NOT create a history entry.
+text or change the heading level. Resetting a block's style reveals inherited page choices.
+Resetting page defaults leaves local overrides intact. Previewing an effect MUST NOT create
+a history entry.
 
 ## Contextual Entry field adapters
 

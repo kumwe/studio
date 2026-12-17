@@ -345,6 +345,12 @@ export function applyOperation(
       else location.node.motion = parseStudioMotion(motion);
       break;
     }
+    case 'studio.command/set-page-typography': {
+      const { typography } = operation.payload;
+      if (typography === undefined) delete document.typography;
+      else document.typography = parseStudioTypography(typography);
+      break;
+    }
     case 'studio.command/set-typography': {
       const { nodeId, typography } = operation.payload;
       const location = findNode(document.roots, nodeId);
@@ -565,6 +571,14 @@ function invertOperation(
         type: 'studio.command/set-motion',
       };
     }
+    case 'studio.command/set-page-typography':
+      return {
+        type: 'studio.command/set-page-typography',
+        payload:
+          document.typography === undefined
+            ? {}
+            : { typography: cloneContractValue(document.typography) },
+      };
     case 'studio.command/set-typography': {
       const { nodeId } = operation.payload;
       const location = findNode(document.roots, nodeId);

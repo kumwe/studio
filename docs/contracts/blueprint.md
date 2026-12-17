@@ -96,12 +96,18 @@ roles. Opening an editor MUST leave absent choices absent.
 - `typography.heading` and `typography.body` apply to the block's own supported text parts.
   Each part can set `color` (a hash followed by six hexadecimal RGB digits), `font` (system,
   sans, serif, classic or mono), `weight` (regular, medium or bold), `style` (normal or italic)
-  and `decoration` (none, underline, line-through or overline). Omitted values follow the
-  renderer's normal theme cascade. An override MUST preserve any dynamic source and inline marks.
+  and `decoration` (none, underline, line-through or overline). An override MUST preserve any
+  dynamic source and inline marks.
 - `motion` refines the effect named by `properties.design.animation`. The optional integer
   fields are `duration` (100–5000 ms), `delay` (0–5000 ms) and `distance` (1–150 px).
   `direction` is up, down, left or right. `easing` is linear, ease, ease-in, ease-out or
   ease-in-out. An absent effect or `none` leaves all parameters dormant.
+
+An optional `typography` on the Blueprint itself uses the same two text parts. It supplies
+defaults to supported blocks on this page, including future insertions. Each attribute resolves
+independently. Use the block's explicit choice first, then the page choice for the same part,
+then the normal theme cascade. For example, a card title with its own color still inherits the
+page's heading font. A page edit MUST leave the tree and the locked theme unchanged.
 
 The [canonical schema](../../schemas/blueprint.schema.json) closes each record. Free-form CSS,
 font sources, transforms and executable effects are excluded. See the

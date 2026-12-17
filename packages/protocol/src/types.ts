@@ -199,6 +199,8 @@ export interface BlueprintDocument {
   owner: OwnerReference;
   revision: Revision;
   roots: BlueprintNode[];
+  /** Page defaults inherited by text parts without a matching node override. */
+  typography?: StudioTypography;
   status: 'draft' | 'published' | 'retired';
   version: SemanticVersion;
 }
@@ -1621,6 +1623,16 @@ export interface SetMotionPayload {
 
 export type SetMotionCommand = CommandBase<'studio.command/set-motion', SetMotionPayload>;
 
+/** Set inherited text choices for the whole Blueprint. Omission restores theme defaults. */
+export interface SetPageTypographyPayload {
+  typography?: StudioTypography;
+}
+
+export type SetPageTypographyCommand = CommandBase<
+  'studio.command/set-page-typography',
+  SetPageTypographyPayload
+>;
+
 /** Replace the node's typography or clear all choices by omitting the value. */
 export interface SetTypographyPayload {
   nodeId: NodeId;
@@ -1783,6 +1795,7 @@ export type BlueprintBatchOperation =
   | BatchOperation<'studio.command/set-binding', SetBindingPayload>
   | BatchOperation<'studio.command/set-property', SetPropertyPayload>
   | BatchOperation<'studio.command/set-motion', SetMotionPayload>
+  | BatchOperation<'studio.command/set-page-typography', SetPageTypographyPayload>
   | BatchOperation<'studio.command/set-typography', SetTypographyPayload>
   | BatchOperation<'studio.command/set-size-role', SetSizeRolePayload>
   | BatchOperation<'studio.command/unset-property', UnsetPropertyPayload>
@@ -1818,6 +1831,7 @@ export type BlueprintCommand =
   | SetBindingCommand
   | SetPropertyCommand
   | SetMotionCommand
+  | SetPageTypographyCommand
   | SetTypographyCommand
   | SetSizeRoleCommand
   | UnsetPropertyCommand

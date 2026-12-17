@@ -93,11 +93,14 @@ function styles(node: Readonly<BlueprintNode>, root: string, read: ReadProperty)
     }
     case blocks.badge:
     case blocks.label: {
+      const label = node.type === blocks.label;
+      const name = typeof tone === 'string' && Object.hasOwn(hues, tone) ? tone : 'neutral';
+      const ink = label ? hue : `var(--studio-badge-${name},${hue})`;
       const fill =
-        appearance === 'soft' || node.type === blocks.label
-          ? `background:color-mix(in srgb,${hue} 15%,transparent);color:inherit;border:0;border-inline-start:.2em solid ${hue}`
+        appearance === 'soft' || label
+          ? `background:color-mix(in srgb,${ink} 15%,transparent);color:${label ? 'inherit' : ink};border:0;border-inline-start:.2em solid ${ink}`
           : appearance === 'outline'
-            ? `background:none;color:inherit;border:1px solid ${hue}`
+            ? `background:transparent;color:${ink};border:1px solid ${ink}`
             : `background:${hue};color:white;border:0`;
       return `${root}>span{padding:.2em .6em;opacity:1;${fill}}`;
     }

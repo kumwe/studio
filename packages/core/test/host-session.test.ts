@@ -18,6 +18,7 @@ import {
 } from '@kumwe/studio-testkit';
 import {
   openStudioSession,
+  STUDIO_PAGE_TYPOGRAPHY_CAPABILITY,
   StudioHostSessionError,
   type StudioHostSessionHandle,
   type StudioHostSessionIdentifierFactories,
@@ -229,10 +230,15 @@ describe('openStudioSession', () => {
       sessionGeneration: testbed.controls.sessionGeneration,
     });
     configuration.hostCapabilities.capabilities.push(
+      STUDIO_PAGE_TYPOGRAPHY_CAPABILITY,
       { id: 'studio.renderer/typography', version: '1.0.0' },
       { id: 'studio.renderer/motion', version: '1.0.0' },
     );
     const handle = await openStudioSession(testbed.host, { configuration, identifiers });
+    const pageDefaults = {
+      heading: { font: 'sans', weight: 'medium' },
+      body: { color: '#107646' },
+    } as const;
     const typography = { heading: { color: '#108AF0', font: 'classic' } } as const;
     const motion = { duration: 550, direction: 'left' } as const;
     handle.session.execute({
@@ -245,6 +251,7 @@ describe('openStudioSession', () => {
       sessionGeneration: configuration.sessionGeneration,
       payload: {
         operations: [
+          { type: 'studio.command/set-page-typography', payload: { typography: pageDefaults } },
           { type: 'studio.command/set-typography', payload: { nodeId: 'card-1', typography } },
           { type: 'studio.command/set-motion', payload: { nodeId: 'card-1', motion } },
         ],
@@ -258,6 +265,7 @@ describe('openStudioSession', () => {
     expect(reopened.session.document).toStrictEqual({
       ...blueprint,
       revision,
+      typography: pageDefaults,
       roots: [{ ...blueprint.roots[0], typography, motion }],
     });
     reopened.dispose();

@@ -282,6 +282,8 @@ export {
   type SetPropertyPayload,
   type SetMotionCommand,
   type SetMotionPayload,
+  type SetPageTypographyCommand,
+  type SetPageTypographyPayload,
   type SetTypographyCommand,
   type SetTypographyPayload,
   type SetSizeRoleCommand,

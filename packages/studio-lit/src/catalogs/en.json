@@ -1034,7 +1034,7 @@
       "parameters": ["role"]
     },
     "studio.shell/inspector-layout-fallback-hint": {
-      "defaultMessage": "No theme size-role vocabulary is available. Enter a lower-case role identifier; Enter applies it, Escape cancels.",
+      "defaultMessage": "This theme lists no size options. Only enter a size name if your site defines it. Press Enter to apply or Escape to cancel.",
       "parameters": []
     },
     "studio.shell/inspector-layout-heading": {
@@ -1389,6 +1389,18 @@
       "defaultMessage": "Show whole tree",
       "parameters": []
     },
+    "studio.shell/page-style-help": {
+      "defaultMessage": "Applies to this page, including new blocks. Styles set on individual blocks take priority.",
+      "parameters": []
+    },
+    "studio.shell/page-styles": {
+      "defaultMessage": "Page styles",
+      "parameters": []
+    },
+    "studio.shell/page-styles-updated": {
+      "defaultMessage": "Page styles updated.",
+      "parameters": []
+    },
     "studio.shell/palette-heading": {
       "defaultMessage": "Blocks",
       "parameters": []
@@ -1497,6 +1509,10 @@
       "defaultMessage": "Show sidebar",
       "parameters": []
     },
+    "studio.shell/size-roles": {
+      "defaultMessage": "Theme size roles",
+      "parameters": []
+    },
     "studio.shell/stack-block": {
       "defaultMessage": "One below another",
       "parameters": []
@@ -1511,6 +1527,18 @@
     },
     "studio.shell/status-label": {
       "defaultMessage": "Status",
+      "parameters": []
+    },
+    "studio.shell/style-headings": {
+      "defaultMessage": "Headings",
+      "parameters": []
+    },
+    "studio.shell/style-other-text": {
+      "defaultMessage": "Other text",
+      "parameters": []
+    },
+    "studio.shell/style-page": {
+      "defaultMessage": "Page",
       "parameters": []
     },
     "studio.shell/text-style-body": {

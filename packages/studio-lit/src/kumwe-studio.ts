@@ -25,6 +25,7 @@ import {
   resolveSessionMode,
   supportsStudioMotion,
   supportsStudioTypography,
+  supportsStudioPageTypography,
   StudioCommandError,
   StudioSession,
   validateBlueprint,
@@ -398,6 +399,7 @@ export class KumweStudioElement extends LitElement {
     paletteOpen: { attribute: false, state: true },
     panelScopeId: { attribute: false, state: true },
     panelView: { attribute: false, state: true },
+    pageStylesFrom: { attribute: false, state: true },
     pendingInsertDestination: { attribute: false, state: true },
     previewBinding: { attribute: false },
     previewState: { attribute: false, state: true },
@@ -1065,6 +1067,7 @@ export class KumweStudioElement extends LitElement {
   declare protected panelScopeId: NodeId | undefined;
   /** Which layer the structure column shows: the tree or the selected block's details. */
   declare protected panelView: 'structure' | 'details';
+  declare protected pageStylesFrom: 'structure' | 'details' | undefined;
   /**
    * The explicit destination chosen through a `+` control, which the add
    * layer names and every card, command-palette insert and pattern honours
@@ -1413,6 +1416,14 @@ export class KumweStudioElement extends LitElement {
         this.#announcedLayer = undefined;
       }
     }
+    if (
+      this.panelView !== 'details' ||
+      changed.has('inspectorMode') ||
+      changed.has('configuration') ||
+      changed.has('commandSession') ||
+      changedKeys.has('selectedNodeId')
+    )
+      this.pageStylesFrom = undefined;
     if (changed.has('configuration')) {
       this.#rebuildRegistry();
     }
@@ -1836,10 +1847,13 @@ export class KumweStudioElement extends LitElement {
           tabindex="0"
         >
           ${this.#renderPanelHeader('structure')}
-          <details class="outline-keys">
-            <summary>${this.#text('studio.shell/outline-keys')}</summary>
-            <p class="hint">${this.#text('studio.shell/outline-hint')}</p>
-          </details>
+          <div class="outline-tools">
+            <details class="outline-keys">
+              <summary>${this.#text('studio.shell/outline-keys')}</summary>
+              <p class="hint">${this.#text('studio.shell/outline-hint')}</p>
+            </details>
+            ${this.#pageStyleButton('structure')}
+          </div>
           ${this.#renderOutline(roots)}
         </aside>
 
@@ -1848,16 +1862,19 @@ export class KumweStudioElement extends LitElement {
           aria-label=${this.#text('studio.shell/inspector-heading')}
           tabindex="-1"
         >
-          ${this.#renderPanelHeader('details')} ${this.#renderBreadcrumb()}
+          ${this.#renderPanelHeader('details')}
+          ${this.pageStylesFrom ? nothing : this.#renderBreadcrumb()}
           <slot class="inspector-slot" name="contextual-inspector"></slot>
           <div
             class="inspector-default"
             ?hidden=${this.inspectorMode !== undefined && this.inspectorMode !== 'blueprint'}
           >
             ${
-              selected === undefined
-                ? html`<p>${this.#text('studio.shell/inspector-empty')}</p>`
-                : this.#renderInspector(selected)
+              this.pageStylesFrom
+                ? this.#renderPageStyles()
+                : selected === undefined
+                  ? html`<p>${this.#text('studio.shell/inspector-empty')}</p>`
+                  : this.#renderInspector(selected)
             }
           </div>
         </aside>
@@ -3790,6 +3807,7 @@ export class KumweStudioElement extends LitElement {
   }
 
   #rebuildSession(): void {
+    this.pageStylesFrom = undefined;
     this.#detailPath = [];
     this.#sidebarHidden = false;
     this.#chooserExpanded = false;
@@ -4509,6 +4527,84 @@ export class KumweStudioElement extends LitElement {
     });
   }
 
+  #pageStylePart: keyof StudioTypography = 'heading';
+  #previousPanelScroll = 0;
+
+  #pageStyleButton(view: 'structure' | 'details'): TemplateResult | typeof nothing {
+    if (
+      (this.inspectorMode && this.inspectorMode !== 'blueprint') ||
+      !this.#permits('studio.command/set-page-typography') ||
+      (this.configuration &&
+        !supportsStudioPageTypography(this.configuration.session.hostCapabilities))
+    )
+      return nothing;
+    return html`<button
+      class="page-style-link"
+      type="button"
+      @click=${(event: MouseEvent): void => {
+        const button = event.currentTarget;
+        if (!(button instanceof HTMLElement)) return;
+        this.#previousPanelScroll = button.closest('aside')?.scrollTop ?? 0;
+        const parts =
+          view === 'details' && this.selectedNodeId && this.document
+            ? studioTextParts(
+                findOutlineLocation(this.document.roots, this.selectedNodeId)?.node.type ?? '',
+              )
+            : [];
+        this.#pageStylePart = parts.includes(this.#stylePart)
+          ? this.#stylePart
+          : (parts[0] ?? 'heading');
+        this.pageStylesFrom = view;
+        this.panelView = 'details';
+        if (this.activePane === 'outline') this.activePane = 'inspector';
+        void this.updateComplete.then(() =>
+          this.shadowRoot
+            ?.querySelector<HTMLElement>('.text-style h3')
+            ?.focus({ preventScroll: true }),
+        );
+      }}
+    >
+      <span aria-hidden="true">Aa</span>${this.#text('studio.shell/page-styles')}
+    </button>`;
+  }
+
+  #renderPageStyles(): TemplateResult | typeof nothing {
+    const part = this.#pageStylePart;
+    return renderTextStyle({
+      page: this.document?.typography,
+      parts: ['heading', 'body'],
+      part,
+      disabled: this.#isReadOnly() || !this.#permits('studio.command/set-page-typography'),
+      message: (key) => this.#text(key as StudioMessageKey),
+      onPart: (target) => {
+        this.#pageStylePart = target;
+        this.requestUpdate();
+      },
+      onChange: (style) => {
+        const document = this.document,
+          session = this.#session;
+        if (
+          !document ||
+          !session ||
+          this.#isReadOnly() ||
+          !this.#permits('studio.command/set-page-typography')
+        )
+          return;
+        const typography = { ...document.typography };
+        if (Object.keys(style).length) typography[part] = style;
+        else Reflect.deleteProperty(typography, part);
+        if (
+          this.#runShellCommand({
+            ...this.#commandEnvelope(document, session),
+            type: 'studio.command/set-page-typography',
+            payload: Object.keys(typography).length ? { typography } : {},
+          })
+        )
+          this.#announce('studio.shell/page-styles-updated');
+      },
+    });
+  }
+
   #renderInspector(node: BlueprintNode): TemplateResult {
     const readOnly = this.#isReadOnly();
     const propertiesDisabled = !this.#permits('studio.command/set-property');
@@ -4592,9 +4688,10 @@ export class KumweStudioElement extends LitElement {
             part
               ? renderTextStyle({
                   node,
+                  page: this.document?.typography,
                   parts,
                   part,
-                  disabled: !this.#permits('studio.command/set-typography'),
+                  disabled: readOnly || !this.#permits('studio.command/set-typography'),
                   message: (key) => this.#text(key as StudioMessageKey),
                   onPart: (value) => {
                     this.#stylePart = value;
@@ -4627,17 +4724,18 @@ export class KumweStudioElement extends LitElement {
           ${this.#renderAnimation(node, definition, propertiesDisabled)}
           ${this.#renderInspectorRecipes(node, !this.#permits('studio.command/batch'))}
           ${this.#renderInspectorDesign(node, propertiesDisabled)}
-          ${
-            this.#sizeRoleVocabulary() === undefined
-              ? html`<details class="inspector-sizing">
-                  <summary>${this.#text('studio.shell/inspector-layout-heading')}</summary>
-                  ${this.#renderInspectorLayout(node, !this.#permits('studio.command/set-size-role'))}
-                </details>`
-              : this.#renderInspectorLayout(node, !this.#permits('studio.command/set-size-role'))
-          }
+          ${this.#sizeRoleVocabulary() === undefined ? nothing : this.#renderInspectorLayout(node, !this.#permits('studio.command/set-size-role'))}
         </details>
         <details class="inspector-advanced" ?open=${this.#inspectorSection === 'advanced'}>
           ${this.#inspectorSummary('advanced')} ${projected ? bindings : nothing}
+          ${
+            this.#sizeRoleVocabulary() === undefined
+              ? html`<details class="inspector-sizing inspector-technical">
+                  <summary>${this.#text('studio.shell/size-roles')}</summary>
+                  ${this.#renderInspectorLayout(node, !this.#permits('studio.command/set-size-role'))}
+                </details>`
+              : nothing
+          }
           <details class="inspector-technical">
             <summary>${this.#text('studio.shell/inspector-technical')}</summary>
             ${projected && this.contentModel ? html`<p class="hint inspector-binding-model">${this.#text('studio.shell/inspector-binding-model', { model: `${this.contentModel.id}@${this.contentModel.version}#${this.contentModel.revision}` })}</p>` : nothing}
@@ -5597,11 +5695,35 @@ export class KumweStudioElement extends LitElement {
     const values = animation.enum;
     const allowed = choices.filter(([value]) => values.includes(value));
     const current = design.animation ?? 'none';
-    const replay = (): void => {
-      void this.updateComplete.then(async () => {
-        await this.#localCanvas?.ready;
-        if (this.selectedNodeId === node.id) this.#localCanvas?.playMotion(node.id);
-      });
+    const replay = (automatic = false, reveal = false): void => {
+      // A contextual host supplies the matching Entry after the command.
+      // Wait for the frame containing both updates before scheduling playback.
+      const draft = this.document;
+      const play = (): void => {
+        if (this.selectedNodeId !== node.id || this.document !== draft || !this.isConnected) return;
+        if (reveal && this.#inspectorSection === 'settings') {
+          const panel = this.shadowRoot?.querySelector<HTMLElement>('aside.inspector');
+          const options = panel?.querySelector<HTMLElement>('.motion-controls');
+          if (panel && options) {
+            const overflow =
+              options.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom + 12;
+            const control = panel.querySelector<HTMLElement>(
+              '[data-scalar-key="property:design.animation"]',
+            );
+            const space =
+              (control?.getBoundingClientRect().top ?? 0) - panel.getBoundingClientRect().top - 60;
+            if (overflow > 0 && space > 0)
+              panel.scrollBy?.({
+                top: Math.min(space, overflow),
+                behavior: this.#motionAllowed() ? 'smooth' : 'instant',
+              });
+          }
+        }
+        this.#localCanvas?.playMotion(node.id, automatic);
+      };
+      const view = this.ownerDocument.defaultView;
+      if (automatic && view?.requestAnimationFrame) view.requestAnimationFrame(play);
+      else play();
     };
     if (!allowed.some(([value]) => value === current)) return nothing;
     return html`<label class="scalar-control" data-scalar-key="property:design.animation">
@@ -5618,7 +5740,7 @@ export class KumweStudioElement extends LitElement {
                 this.#setNodeProperty(node, 'design', { ...design, animation: value }, undefined) &&
                 value !== 'none'
               )
-                replay();
+                replay(true, true);
             }
           }}
         >
@@ -5632,8 +5754,8 @@ export class KumweStudioElement extends LitElement {
           ? renderMotionControls({
               kind: current,
               motion: node.motion,
-              disabled: !this.#permits('studio.command/set-motion'),
-              replay: this.#usesLocalCanvas() ? replay : undefined,
+              disabled: this.#isReadOnly() || !this.#permits('studio.command/set-motion'),
+              replay: this.#usesLocalCanvas() ? () => replay() : undefined,
               message: (key) => this.#text(key),
               change: (motion) => {
                 const document = this.document,
@@ -5647,7 +5769,7 @@ export class KumweStudioElement extends LitElement {
                   })
                 ) {
                   this.#announce('studio.shell/motion-updated');
-                  replay();
+                  replay(true);
                 }
               },
             })
@@ -6749,7 +6871,7 @@ export class KumweStudioElement extends LitElement {
    */
   #renderPanelHeader(view: 'structure' | 'details'): TemplateResult {
     if (view === 'details') {
-      const parent = this.#detailParent();
+      const parent = this.pageStylesFrom ? undefined : this.#detailParent();
       const returnable = this.inspectorMode === undefined || this.inspectorMode === 'blueprint';
       return html`
         <div class="panel-header">
@@ -6769,6 +6891,7 @@ export class KumweStudioElement extends LitElement {
               : nothing
           }
           <h2>${this.#text('studio.shell/inspector-heading')}</h2>
+          ${this.pageStylesFrom ? nothing : this.#pageStyleButton('details')}
         </div>
       `;
     }
@@ -8805,6 +8928,7 @@ export class KumweStudioElement extends LitElement {
     const sheet = changes.has('activePane') && this.#sheetsActive();
     if (
       !changes.has('panelView') &&
+      !changes.has('pageStylesFrom') &&
       !changes.has('panelScopeId') &&
       !changes.has('inspectorMode') &&
       !(details && changes.has('selectedNodeId')) &&
@@ -8870,6 +8994,7 @@ export class KumweStudioElement extends LitElement {
   }
 
   #openDetails(nodeId: NodeId, options: { focus: 'control' | 'none' }): void {
+    this.pageStylesFrom = undefined;
     this.#detailPath = [];
     this.#sidebarHidden = false;
     this.#actionsNodeId = undefined;
@@ -8912,6 +9037,23 @@ export class KumweStudioElement extends LitElement {
    */
   #showStructure(): void {
     if (this.inspectorMode === 'content' || this.inspectorMode === 'model') {
+      return;
+    }
+    if (this.pageStylesFrom) {
+      const from = this.pageStylesFrom;
+      this.#returning = true;
+      this.pageStylesFrom = undefined;
+      this.panelView = from;
+      if (from === 'structure' && this.activePane === 'inspector') this.activePane = 'outline';
+      void this.updateComplete.then(() => {
+        const panel = this.shadowRoot?.querySelector<HTMLElement>(
+          from === 'structure' ? 'aside.outline' : 'aside.inspector',
+        );
+        if (panel) {
+          panel.scrollTop = this.#previousPanelScroll;
+          panel.querySelector<HTMLElement>('.page-style-link')?.focus({ preventScroll: true });
+        }
+      });
       return;
     }
     const parent = this.#detailParent();

@@ -466,8 +466,9 @@ Upgrade the exact Studio schema, corpus, release record, browser bundle and host
 together. Test saving and reopening a bound card, then compare preview and published output.
 The host can enable [local style commands](../contracts/commands.md#local-style-commands)
 independently through `hostCapabilities.capabilities` once each path supports the corresponding
-node member. Use `studio.renderer/typography` at `1.0.0` for text and `studio.renderer/motion`
-at `1.0.0` for animation parameters. A renderer update alone leaves older closed schemas
+member. The three features use version `1.0.0`. Use `studio.renderer/page-typography` for
+inherited page defaults, `studio.renderer/typography` for local text overrides and
+`studio.renderer/motion` for animation parameters. A renderer update alone leaves older closed schemas
 unable to accept these members. Keep each feature unadvertised until its full path is ready.
 
 Section layout continues to use existing Columns, Stack and ordinary batch operations. Preserve

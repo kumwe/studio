@@ -12,7 +12,7 @@ A command contains an ID, command type, artifact ID, base revision or local stat
 
 ## Current canonical subset
 
-The `0.1-draft` canonical schema defines seventeen Blueprint commands, one Entry command and
+The `0.1-draft` canonical schema defines eighteen Blueprint commands, one Entry command and
 one Model command.
 
 - `studio.command/insert-node` (rejects with `duplicate-node` when any identifier of the inserted
@@ -33,6 +33,7 @@ one Model command.
 - `studio.command/unset-size-role` (removes the base size-role assignment or one viewport
   override for one axis; fails with `property-not-found` when the addressed assignment is
   absent; batchable);
+- `studio.command/set-page-typography` (page text defaults)
 - `studio.command/set-typography` and `studio.command/set-motion` (local style commands)
 - `studio.command/set-binding` and `studio.command/remove-binding`;
 - `studio.command/apply-pattern` (deterministic multi-root fragment application with ID remapping
@@ -88,13 +89,19 @@ uses the same command with the previous value or omits it if originally absent. 
 fails with `node-not-found`. Both commands are batchable and require Blueprint mode and the node's
 authoring permission. Changing the animation kind still uses `set-property` on `design`.
 
+`studio.command/set-page-typography` takes only optional `typography`. It replaces the Blueprint's
+text defaults, including on an empty page. An empty payload clears them. Its inverse restores
+the previous defaults or clears them when originally absent. This command is batchable, requires
+Blueprint mode and does not modify any node, theme, field or Entry.
+
 Configured sessions require an exact feature in `hostCapabilities.capabilities` for each override.
+`studio.renderer/page-typography` at `1.0.0` enables page defaults independently of local styles.
 `studio.renderer/typography` at `1.0.0` enables typography. `studio.renderer/motion` at `1.0.0`
 enables motion parameters. Hosts MUST advertise a feature only when validation, storage, preview
 and published rendering support it. Missing support rejects the command with `unsupported-command`
 before any history change. Insert, restore, duplicate and pattern application MUST check each
 new subtree, including descendants and operations inside a batch. Existing overrides survive
-moves and unrelated edits. An unconfigured local session may use both features.
+moves and unrelated edits. An unconfigured local session may use all three features.
 
 ## Blueprint shell command coverage
 
@@ -112,6 +119,7 @@ surface is an intent projection only; every row still passes through the same he
 | `set-property` / `unset-property`   | Inspector base and responsive controls                                                                     |
 | `reset-inherited-property`          | Inspector responsive-property reset action                                                                 |
 | `set-size-role` / `unset-size-role` | Inspector Layout controls                                                                                  |
+| `set-page-typography`               | Page text defaults                                                                                         |
 | `set-typography` / `set-motion`     | Inspector text styles and effect parameters                                                                |
 | `set-binding` / `remove-binding`    | Inspector binding controls                                                                                 |
 | `apply-pattern`                     | Validated pattern card, measured drop and command palette                                                  |

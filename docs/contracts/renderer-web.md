@@ -53,8 +53,9 @@ only when it replays the same corpus.
 
 ## Local appearance
 
-The renderer MUST apply [local styles](blueprint.md#local-text-and-motion) only to the named
-node and supported parts. Unsupported parts and malformed style records MUST NOT produce CSS.
+Resolve [page defaults and local styles](blueprint.md#local-text-and-motion) per attribute for
+each supported text part. Page defaults apply to the current Blueprint. Local overrides apply
+only to the named node. Unsupported parts and malformed style records MUST NOT produce CSS.
 Dynamic values pass through normal host resolution and escaping before rendering.
 
 - Heading styles apply to headings, article titles, accordion summaries and tab titles. Body

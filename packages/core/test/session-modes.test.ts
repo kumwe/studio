@@ -43,6 +43,7 @@ const ALL_COMMAND_TYPES = Object.keys({
   'studio.command/set-field-value': true,
   'studio.command/set-property': true,
   'studio.command/set-motion': true,
+  'studio.command/set-page-typography': true,
   'studio.command/set-typography': true,
   'studio.command/set-size-role': true,
   'studio.command/unset-property': true,
@@ -244,6 +245,10 @@ const blueprintCommands: Record<BlueprintCommand['type'], () => BlueprintCommand
     }),
   'studio.command/set-motion': () =>
     structureCommand('studio.command/set-motion', { nodeId: 'card-1', motion: { duration: 350 } }),
+  'studio.command/set-page-typography': () =>
+    structureCommand('studio.command/set-page-typography', {
+      typography: { body: { font: 'system' } },
+    }),
   'studio.command/set-typography': () =>
     structureCommand('studio.command/set-typography', {
       nodeId: 'card-1',
@@ -369,7 +374,7 @@ function dispatch(session: StudioSession, mode: StudioSessionMode, type: StudioC
 describe('permittedCommandTypes', () => {
   it('is total over every session mode and canonical command type', () => {
     expect(STUDIO_SESSION_MODES).toEqual(['blueprint', 'content', 'hybrid', 'model', 'read-only']);
-    expect(ALL_COMMAND_TYPES).toHaveLength(19);
+    expect(ALL_COMMAND_TYPES).toHaveLength(20);
     for (const mode of STUDIO_SESSION_MODES) {
       const permitted = permittedCommandTypes(mode);
       for (const type of permitted) {
@@ -379,7 +384,7 @@ describe('permittedCommandTypes', () => {
         expect(typeof permitted.has(type)).toBe('boolean');
       }
     }
-    expect(permittedCommandTypes('blueprint').size).toBe(17);
+    expect(permittedCommandTypes('blueprint').size).toBe(18);
     expect(permittedCommandTypes('content').size).toBe(1);
     expect(permittedCommandTypes('hybrid').size).toBe(8);
     expect(permittedCommandTypes('model').size).toBe(1);
