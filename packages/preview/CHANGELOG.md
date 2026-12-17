@@ -1,5 +1,13 @@
 # @kumwe/studio-preview
 
+## 0.1.0-beta.18
+
+### Patch Changes
+
+- Updated dependencies [[`3cfc3c2`](https://github.com/kumwe/studio/commit/3cfc3c25686922abd6d395baa0244b63b5858232)]:
+  - @kumwe/studio-core@0.1.0-beta.18
+  - @kumwe/studio-protocol@0.1.0-beta.18
+
 ## 0.1.0-beta.17
 
 ### Patch Changes
