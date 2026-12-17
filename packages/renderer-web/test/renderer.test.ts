@@ -8,6 +8,10 @@ import {
   type JsonValue,
 } from '@kumwe/studio-protocol';
 import {
+  STUDIO_CARD_ICONS,
+  studioCardIcon,
+  studioTextParts,
+  isStudioCardIconName,
   compileStudioScopedStyleSheet,
   renderSafeMarkupFragment,
   renderStudioWeb,
@@ -711,5 +715,219 @@ describe('semantic web renderer', () => {
         )
       ).html,
     ).toContain('Image unavailable');
+  });
+});
+
+describe('portable authoring controls', () => {
+  const blocks = CORE_PRODUCTION_BLOCK_TYPES;
+
+  it('preserves dynamic binding precedence, scopes text overrides and promotes only a leading decorative icon', async () => {
+    expect(studioTextParts(blocks.card)).toEqual(['heading', 'body']);
+    expect(studioTextParts(blocks.heading)).toEqual(['heading']);
+    expect(studioTextParts(blocks.richText)).toEqual(['body']);
+    expect(studioTextParts(blocks.grid)).toEqual([]);
+    const icon = node('icon', blocks.icon);
+    icon.properties.name = 'card-boxes';
+    const action = node('follow', blocks.callToAction);
+    const card = node('parent', blocks.card, { title: 'Fallback' }, { actions: [icon, action] });
+    card.typography = {
+      heading: { color: '#071829', weight: 'medium', font: 'serif' },
+      body: { font: 'classic', style: 'italic', decoration: 'overline' },
+    };
+    const initial = structuredClone(card);
+    const { html, css } = await renderStudioWeb(
+      { roots: [card] },
+      {
+        resolveBinding: (_, port) =>
+          ({ title: 'Dynamic <title>', summary: richText, label: 'Open', media })[port],
+        resolveMedia: () => ({
+          src: 'https://example.test/card.jpg',
+          altText: 'Alt',
+          caption: '<Caption>',
+        }),
+      },
+    );
+    expect(html).toContain('Dynamic &lt;title&gt;');
+    expect(html).not.toContain('Fallback');
+    expect(html).toContain('<figcaption>&lt;Caption&gt;</figcaption>');
+    expect(html.indexOf('<svg')).toBeLessThan(html.indexOf('<figure>'));
+    expect(html.match(/data-studio-node="icon"/gu)).toHaveLength(1);
+    expect(html.indexOf('Open')).toBeGreaterThan(html.indexOf('<h3'));
+    expect(css).toContain(
+      '>article>[data-studio-part=heading]{color:#071829;font-family:Georgia,serif;font-weight:500}',
+    );
+    expect(css).toContain(
+      'font-family:"Times New Roman",Times,serif;font-style:italic;text-decoration:overline',
+    );
+    expect(css).not.toMatch(/[\r\n\t]|\s[{}:;,]|[{:;,]\s/u);
+    expect(card).toEqual(initial);
+    expect(studioCardIcon(card)).toBe(icon);
+    icon.properties.decorative = false;
+    expect(studioCardIcon(card)).toBeUndefined();
+    icon.properties.decorative = true;
+    card.slots.actions = [action, icon];
+    expect(studioCardIcon(card)).toBeUndefined();
+  });
+
+  it('renders only the nine built-in SVG paths and rejects inherited keys or markup', async () => {
+    expect(Object.keys(STUDIO_CARD_ICONS)).toHaveLength(9);
+    for (const [name, path] of Object.entries(STUDIO_CARD_ICONS)) {
+      const icon = node('glyph', blocks.icon);
+      icon.properties.name = name;
+      const { html } = await renderStudioWeb({ roots: [icon] });
+      expect(html).toContain(`<path d="${path}"></path>`);
+    }
+    for (const name of ['constructor', 'card-star"><script>', 'unregistered']) {
+      expect(isStudioCardIconName(name)).toBe(false);
+      const icon = node('glyph', blocks.icon);
+      icon.properties.name = name;
+      const { html } = await renderStudioWeb({ roots: [icon] });
+      expect(html).not.toMatch(/<svg|<script/u);
+    }
+  });
+
+  it('uses the resolved reference for framing, preserves gallery ordering and restores per-viewport image fit', async () => {
+    const subject = {
+      ...media,
+      focalPoint: { x: 0.23456, y: 1 },
+      renditionIntent: { fit: 'scale-down', role: 'content' },
+    };
+    const image = node('image', blocks.image, { asset: subject });
+    image.properties.fit = 'contain';
+    image.responsive = { fit: { medium: 'fill' } };
+    const gallery = node('gallery', blocks.gallery, {
+      items: [{ ...subject, assetId: 'unsafe' }, subject],
+    });
+    gallery.properties.lightbox = true;
+    gallery.responsive = { columns: { medium: 2 } };
+    const cover = node('cover', blocks.cover, { background: subject });
+    const card = node('card', blocks.card, { media: subject });
+    const resolveMedia = ({ assetId }: { assetId: string }) => ({
+      src: assetId === 'unsafe' ? 'javascript:nope' : 'https://example.test/image.jpg',
+      altText: 'Alt',
+    });
+    const { css, html } = await renderStudioWeb(
+      { roots: [gallery, image, cover, card] },
+      { resolveMedia },
+    );
+    expect(css.match(/object-fit:scale-down;object-position:23.46% 100%/gu)).toHaveLength(4);
+    expect(css).toContain(
+      '[data-studio-slide="0"]>a>img{display:block;width:100%;height:auto;aspect-ratio:16/9;',
+    );
+    expect(css).toContain('>[data-studio-cover]>img{object-fit:scale-down');
+    expect(css).toContain('--studio-gallery-columns:2');
+    expect(css).not.toContain('object-fit:fill');
+    expect(html).not.toContain('data-studio-slide="1"');
+    const dynamic = await renderStudioWeb(
+      { roots: [image] },
+      { resolveBinding: () => media, resolveMedia },
+    );
+    expect(dynamic.css).toContain('object-fit:contain;object-position:50% 50%');
+    expect(dynamic.css).toContain('object-fit:fill;object-position:50% 50%');
+    expect(dynamic.css).not.toContain('object-fit:scale-down');
+  });
+
+  it('renders scoped responsive layouts and appearance, then restores base values after the override', async () => {
+    const grid = node('g', blocks.grid);
+    grid.properties = { columns: 3, spacing: 'none', alignment: 'end' };
+    grid.responsive = {
+      columns: { compact: 1, medium: 2, expanded: 4 },
+      spacing: { medium: 'spacious' },
+    };
+    const stack = node('s', blocks.stack);
+    stack.properties = { direction: 'inline', visibility: 'hidden' };
+    const card = node('c', blocks.card);
+    card.properties.appearance = 'bordered';
+    card.responsive = { appearance: { compact: 'plain', medium: 'elevated' } };
+    const { css, html } = await renderStudioWeb({ roots: [grid, stack, card] });
+    expect(css).toContain(
+      '--studio-columns-compact:1;--studio-columns-medium:2;--studio-columns-expanded:4',
+    );
+    expect(css).toContain('gap:2rem;align-items:end');
+    expect(css.match(/gap:0;align-items:end/gu)).toHaveLength(2);
+    expect(css).toContain('flex-direction:row;visibility:hidden');
+    expect(html).toContain('data-studio-card="bordered"');
+    expect(css).toContain('border:0;background:transparent;box-shadow:none');
+    expect(css).toContain('box-shadow:var(--studio-card-shadow');
+    expect(css).toContain('border:var(--studio-card-border');
+  });
+
+  it.each([
+    [blocks.badge, 'appearance', 'outline', 'soft'],
+    [blocks.label, 'tone', 'warning', 'success'],
+    [blocks.card, 'appearance', 'elevated', 'plain'],
+    [blocks.callToAction, 'appearance', 'link', 'secondary'],
+    [blocks.callout, 'tone', 'success', 'danger'],
+    [blocks.notice, 'tone', 'comment', 'warning'],
+    [blocks.divider, 'style', 'dashed', 'dotted'],
+    [blocks.spinner, 'size', 'large', 'small'],
+    [blocks.embed, 'aspect-ratio', '21:9', '1:1'],
+    [blocks.diagram, 'theme', 'forest', 'dark'],
+    [blocks.cover, 'alignment', 'start', 'end'],
+    [blocks.section, 'alignment', 'center', 'stretch'],
+  ] as const)('changes rendered styling for %s %s', async (type, key, a, b) => {
+    const item = node('item', type);
+    item.properties[key] = a;
+    const first = await renderStudioWeb({ roots: [item] });
+    item.properties[key] = b;
+    const second = await renderStudioWeb({ roots: [item] });
+    expect(first.css).not.toEqual(second.css);
+  });
+
+  it('makes numbered source inert and groups only single-open accordion items', async () => {
+    const code = node('code', blocks.code, { source: '<one>\n<two>' });
+    code.properties['show-line-numbers'] = true;
+    const accordion = node(
+      'a',
+      blocks.accordion,
+      {},
+      { items: [node('first', blocks.accordionItem), node('second', blocks.accordionItem)] },
+    );
+    const { html } = await renderStudioWeb({ roots: [code, accordion] });
+    expect(html).toContain('<span data-studio-line="2">&lt;two&gt;</span>');
+    expect(html.match(/<details name="studio-s61">/gu)).toHaveLength(2);
+    accordion.properties['allow-multiple'] = true;
+    expect((await renderStudioWeb({ roots: [accordion] })).html.match(/<details>/gu)).toHaveLength(
+      2,
+    );
+  });
+
+  it.each([
+    ['left', 'X(36px)'],
+    ['right', 'X(-36px)'],
+    ['up', 'Y(36px)'],
+    ['down', 'Y(-36px)'],
+  ] as const)('honors %s motion and keeps scroll replay opt-in', async (direction, offset) => {
+    const item = node('m', blocks.heading);
+    item.properties.design = { animation: 'slide' };
+    item.motion = { duration: 1275, delay: 100, easing: 'ease-in', direction, distance: 36 };
+    const { css } = await renderStudioWeb({ roots: [item] });
+    expect(css).toContain('@media (prefers-reduced-motion:no-preference){@keyframes studio-s6d');
+    expect(css).toContain('animation:studio-s6d 1275ms ease-in 100ms backwards');
+    expect(css).toContain('transform:translate' + offset);
+    item.properties.design = { animation: 'parallax' };
+    expect((await renderStudioWeb({ roots: [item] })).css).toContain(
+      ':not([data-studio-play]){animation-timeline:view()',
+    );
+  });
+
+  it('renders distinct fade and scale effects and rejects untrusted style values', async () => {
+    const item = node('m', blocks.heading);
+    item.properties.design = { animation: 'fade' };
+    expect((await renderStudioWeb({ roots: [item] })).css).toContain(
+      '@keyframes studio-s6d{from{opacity:0}}',
+    );
+    item.properties.design = { animation: 'scale' };
+    expect((await renderStudioWeb({ roots: [item] })).css).toContain(
+      'from{opacity:0;transform:scale(.85)}',
+    );
+    const payload = '</style><script>alert(1)</script>';
+    item.motion = { duration: 5001 };
+    item.typography = { heading: { color: payload } };
+    const unsafe = node('s', blocks.section);
+    unsafe.properties = { alignment: payload, spacing: payload };
+    const result = await renderStudioWeb({ roots: [item, unsafe] });
+    expect(result.styleElement).not.toContain(payload);
+    expect(result.css).not.toContain('@keyframes studio-s6d');
   });
 });

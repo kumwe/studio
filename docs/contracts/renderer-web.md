@@ -32,8 +32,8 @@ only when it replays the same corpus.
 - The closed presentation intent maps to renderer-owned CSS. Motion remains a semantic/server-rendered
   projection with visible reduced-motion-aware output when JavaScript is absent. Controlled authoring-preview,
   library, and test integrations may exercise the disposable `enhanceStudioWeb` motion seam, but `motion`
-  cannot authorize the published enhancement runtime. Parallax offsets are bounded and never accept authored
-  measurements.
+  cannot authorize the published enhancement runtime. Only [bounded motion parameters](blueprint.md#local-text-and-motion)
+  may adjust the renderer's effects.
 - The public enhancement set is exactly `tabs`, `dialog`, `popover`, `notice`, `slideshow`, `lightbox`,
   `countdown`, and `navigation`. Native disclosure, links, ordered content, semantic time, and data tables
   remain useful before enhancement.
@@ -50,6 +50,35 @@ only when it replays the same corpus.
   still fail closed; ordinary resource, embed, and action URL sinks never inherit this authority.
 - Root and slot traversal is deterministic. Async host binding or media resolution cannot reorder the
   returned HTML, scoped CSS, or trusted enhancement jobs relative to Blueprint document order.
+
+## Local appearance
+
+The renderer MUST apply [local styles](blueprint.md#local-text-and-motion) only to the named
+node and supported parts. Unsupported parts and malformed style records MUST NOT produce CSS.
+Dynamic values pass through normal host resolution and escaping before rendering.
+
+- Heading styles apply to headings, article titles, accordion summaries and tab titles. Body
+  styles apply to rich text, calls to action, attachments, badges and labels. Cards, callouts
+  and notices support both parts. A parent's text choices MUST leave child blocks independent.
+- Font presets use local system, Arial, Georgia, Times New Roman and monospace stacks for
+  `system`, `sans`, `serif`, `classic` and `mono`, respectively. Regular, medium and bold map to
+  weights 400, 500 and 700. Color, italic style and decoration resolve from the bounded choices.
+- Fade, slide and scale use duration, delay and easing. Defaults are 450 ms, 0 ms and ease-out.
+  Slide and parallax use direction and distance, defaulting to up and 24 px. Direction names
+  the direction of travel. Scroll progress drives parallax where supported, with a timed CSS
+  fallback. Reduced motion MUST leave content visible without animation. All effects must work
+  without a public script.
+- Layout blocks honor their supported spacing, alignment and visibility choices. Stack direction
+  controls the flow of its children. Action and badge appearances, message tones, divider styles
+  and spinner sizes use renderer-owned rules scoped to the current block.
+- Plain, bordered and elevated cards differ by their surface, border or shadow. A decorative
+  core Icon at the start of the card's `actions` slot with a recognized library name renders
+  once before the media. Other actions remain in order after the summary. Icon paths belong
+  to the renderer. A Blueprint carries the name only.
+- The [media fit and focal point](media.md#author-assistance) determine image framing. The
+  reference fit overrides the Image block's fit. A fit or focal point uses a 16∶9 frame on
+  images, card media and gallery images. Cover retains its own frame. With no focal point the
+  renderer centers the image. A resolved card caption renders as a figure caption.
 
 ## Local field projection
 

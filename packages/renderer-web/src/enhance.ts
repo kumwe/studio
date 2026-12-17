@@ -1,5 +1,4 @@
 import type {
-  StudioWebAdvancedAdapters,
   StudioWebEnhancement,
   StudioWebEnhancementHandle,
   StudioWebEnhancementOptions,
@@ -57,22 +56,25 @@ export async function enhanceStudioWeb(
           }
         }
         break;
-      case 'diagram':
-        await replaceWithAdapter(
-          container.querySelector('[data-studio-diagram-source]'),
-          options.adapters,
-          'diagram',
-          enhancement.source,
-        );
+      case 'diagram': {
+        const target = container.querySelector('[data-studio-diagram-source]');
+        if (target && options.adapters?.diagram)
+          target.replaceWith(
+            await options.adapters.diagram.render(enhancement.source, enhancement.theme),
+          );
         break;
-      case 'math':
-        await replaceWithAdapter(
-          container.querySelector('[data-studio-math-source]'),
-          options.adapters,
-          'math',
-          { displayMode: enhancement.displayMode, source: enhancement.source },
-        );
+      }
+      case 'math': {
+        const target = container.querySelector('[data-studio-math-source]');
+        if (target && options.adapters?.math)
+          target.replaceWith(
+            await options.adapters.math.render({
+              displayMode: enhancement.displayMode,
+              source: enhancement.source,
+            }),
+          );
         break;
+      }
     }
   }
   const abort = (): void => disposeAll(disposers);
@@ -288,24 +290,9 @@ function enhanceMotion(
   enhancement: Extract<StudioWebEnhancement, { kind: 'motion' }>,
 ): () => void {
   if (reducedMotion()) return () => undefined;
+  // Scroll-linked parallax and its timed fallback run directly from the scoped stylesheet.
+  if (enhancement.animation === 'parallax') return () => undefined;
   container.dataset.studioMotion = enhancement.animation;
-  if (enhancement.animation === 'parallax') {
-    const update = (): void => {
-      const rect = container.getBoundingClientRect();
-      const progress = rect.top / Math.max(window.innerHeight, 1) - 0.5;
-      const offset = Math.max(-24, Math.min(24, progress * 24));
-      container.style.setProperty('--studio-parallax-offset', `${offset.toFixed(2)}px`);
-    };
-    window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-    update();
-    return () => {
-      window.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
-      container.style.removeProperty('--studio-parallax-offset');
-      delete container.dataset.studioMotion;
-    };
-  }
   if (typeof IntersectionObserver !== 'function') {
     container.dataset.studioMotionVisible = '';
     return () => {
@@ -497,21 +484,6 @@ export function enhanceSlideshow(
     listeners.forEach(({ listener, target, type }) => target.removeEventListener(type, listener));
     if (interval !== undefined) window.clearInterval(interval);
   };
-}
-
-async function replaceWithAdapter(
-  target: Element | null,
-  adapters: StudioWebAdvancedAdapters | undefined,
-  kind: 'diagram' | 'math',
-  value: string | { displayMode: boolean; source: string },
-): Promise<void> {
-  if (target === null) return;
-  if (kind === 'diagram' && typeof value === 'string' && adapters?.diagram !== undefined) {
-    target.replaceWith(await adapters.diagram.render(value));
-  }
-  if (kind === 'math' && typeof value !== 'string' && adapters?.math !== undefined) {
-    target.replaceWith(await adapters.math.render(value));
-  }
 }
 
 function listen(

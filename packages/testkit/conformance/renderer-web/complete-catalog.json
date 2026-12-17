@@ -166,7 +166,20 @@
       "bindings": {},
       "id": "card",
       "properties": { "appearance": "plain" },
-      "slots": { "actions": [] },
+      "responsive": { "appearance": { "medium": "bordered", "expanded": "elevated" } },
+      "slots": {
+        "actions": [
+          {
+            "authoring": { "mode": "content" },
+            "bindings": {},
+            "id": "card-icon",
+            "properties": { "decorative": true, "name": "card-cube" },
+            "slots": {},
+            "type": "studio.core/icon",
+            "version": "1.0.0"
+          }
+        ]
+      },
       "type": "studio.core/card",
       "version": "1.0.0"
     },
@@ -559,21 +572,23 @@
   "media": [],
   "expect": {
     "activationMarkers": [],
-    "cssBytes": 6670,
-    "cssSha256": "70fe07a971ba06957822200dbea9f45a8cb14f6958543d8900d515ecfa2b4b01",
-    "htmlBytes": 9998,
-    "htmlSha256": "6d6f642b205a7a9b3e566c9437ead74aad325e064aeed464f0945cf6354e7652",
+    "cssBytes": 13479,
+    "cssSha256": "6b1c4c8da00485bd2047ad8e541e07420cc2042db7aa9b6d9b8c0158e5db8d09",
+    "htmlBytes": 10418,
+    "htmlSha256": "b8b337492653f0702ab0c97f7f0a248efcc4aefad7294c0ed96b74954009d2f7",
     "publicStyleAsset": {
-      "path": "assets/studio-public-70fe07a971ba0695.min.css",
+      "path": "assets/studio-public-6b1c4c8da00485bd.min.css",
       "role": "public-style",
       "mediaType": "text/css",
-      "bytes": 6670,
+      "bytes": 13479,
       "budgetBytes": 262144,
-      "contentHash": "70fe07a971ba06957822200dbea9f45a8cb14f6958543d8900d515ecfa2b4b01",
-      "integrity": "sha256-cP4HqXG6BpV4IiANvqn0WoyxT2lYVD2JANUV7PorSwE=",
+      "contentHash": "6b1c4c8da00485bd2047ad8e541e07420cc2042db7aa9b6d9b8c0158e5db8d09",
+      "integrity": "sha256-axxMjaAEhb0gR62OVB4HQgzCBC23qpttm4wBWOXbjQk=",
       "minified": true
     },
     "htmlContains": [
+      "data-studio-icon=\"card-cube\"",
+      "<path d=\"M12 2l9 5",
       "data-studio-block=\"section\"",
       "data-studio-block=\"stack\"",
       "data-studio-block=\"grid\"",
@@ -639,6 +654,8 @@
     ],
     "htmlExcludes": ["Unsupported Studio block", "<script", "onerror=", "javascript:"],
     "cssContains": [
+      "border:var(--studio-card-border",
+      "box-shadow:var(--studio-card-shadow",
       "data-studio-cover",
       "data-studio-navigation",
       "data-studio-spinner",

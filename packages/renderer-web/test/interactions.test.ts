@@ -37,6 +37,23 @@ function node(
 }
 
 describe('trusted progressive interaction controller', () => {
+  it('passes the bounded diagram theme separately from the user source', async () => {
+    const diagram = node(
+      'map',
+      CORE_PRODUCTION_BLOCK_TYPES.diagram,
+      { source: 'graph TD' },
+      {},
+      { theme: 'dark' },
+    );
+    const output = await renderStudioWeb({ roots: [diagram] });
+    const container = document.createElement('div');
+    container.innerHTML = output.html;
+    const render = vi.fn(() => Promise.resolve(document.createElement('svg')));
+    const handle = await enhanceStudioWeb(container, output, { adapters: { diagram: { render } } });
+    expect(render).toHaveBeenCalledWith('graph TD', 'dark');
+    expect(container.querySelector('svg')).not.toBeNull();
+    handle.dispose();
+  });
   it('targets each enhancement independently for formerly colliding schema-valid node ids', async () => {
     const firstId = 'nj6puezis73af';
     const secondId = 'n1ksfjywvqcv2';

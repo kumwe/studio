@@ -79,6 +79,44 @@
   ],
   "$defs": {
     "sizeRoleAxis": { "enum": ["inline", "block"] },
+    "textStyle": {
+      "type": "object",
+      "additionalProperties": false,
+      "maxProperties": 5,
+      "properties": {
+        "color": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "decoration": { "enum": ["none", "underline", "line-through", "overline"] },
+        "font": { "enum": ["system", "sans", "serif", "classic", "mono"] },
+        "style": { "enum": ["normal", "italic"] },
+        "weight": { "enum": ["regular", "medium", "bold"] }
+      }
+    },
+    "typography": {
+      "type": "object",
+      "additionalProperties": false,
+      "maxProperties": 2,
+      "properties": {
+        "heading": { "$ref": "#/$defs/textStyle" },
+        "body": { "$ref": "#/$defs/textStyle" }
+      }
+    },
+    "motion": {
+      "type": "object",
+      "additionalProperties": false,
+      "maxProperties": 5,
+      "properties": {
+        "delay": { "type": "integer", "minimum": 0, "maximum": 5000 },
+        "direction": { "enum": ["up", "down", "left", "right"] },
+        "distance": { "type": "integer", "minimum": 1, "maximum": 150 },
+        "duration": { "type": "integer", "minimum": 100, "maximum": 5000 },
+        "easing": { "enum": ["linear", "ease", "ease-in", "ease-out", "ease-in-out"] }
+      }
+    },
     "node": {
       "type": "object",
       "additionalProperties": false,
@@ -120,6 +158,8 @@
             "additionalProperties": { "$ref": "common.schema.json#/$defs/jsonValue" }
           }
         },
+        "typography": { "$ref": "#/$defs/typography" },
+        "motion": { "$ref": "#/$defs/motion" },
         "sizeRoles": {
           "type": "object",
           "maxProperties": 2,

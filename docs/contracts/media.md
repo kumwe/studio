@@ -103,6 +103,13 @@ multi-selection, metadata editing, removal, and explicit keyboard-operable order
 host-injected provider, preserve the last schema-valid reference during invalid transient input, and
 reject unknown members so catalogue metadata, bytes, paths, and URLs cannot enter a canonical value.
 
+Image framing MUST preserve the media reference and any linked description. The nine focal
+positions and custom coordinates use the same normalized `focalPoint`. Divide percentages from
+the left and top by 100 when writing `x` and `y`. Stretching an image leaves the focal point
+unused and MUST preserve it for a later fit change. A reference's explicit `renditionIntent.fit`
+takes precedence over the block fit. Returning to automatic fit removes only that override.
+The rendition role remains a request to the host's delivery policy.
+
 ## Privacy and security
 
 Media search results, thumbnails, metadata and counts are authorization-filtered by the host. Upload filenames are display metadata, not storage paths. SVG, HTML, PDF, video and other active formats follow host sanitization and content-disposition policy. EXIF/location and other sensitive metadata handling is explicit.

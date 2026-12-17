@@ -39,8 +39,10 @@ const BLUEPRINT_STRUCTURE_COMMAND_TYPES: readonly StudioCommandType[] = [
   'studio.command/reset-inherited-property',
   'studio.command/restore-node',
   'studio.command/set-binding',
+  'studio.command/set-motion',
   'studio.command/set-property',
   'studio.command/set-size-role',
+  'studio.command/set-typography',
   'studio.command/unset-property',
   'studio.command/unset-size-role',
 ];
@@ -48,7 +50,7 @@ const BLUEPRINT_STRUCTURE_COMMAND_TYPES: readonly StudioCommandType[] = [
 /**
  * The structure commands hybrid composition may dispatch when every affected
  * collection stays inside a structural authoring region. Property, binding,
- * size-role, inheritance-reset, and pattern commands remain Blueprint-mode
+ * typography, motion, size-role, inheritance-reset, and pattern commands remain Blueprint-mode
  * vocabulary.
  */
 const HYBRID_STRUCTURE_OPERATION_TYPES: readonly StudioCommandType[] = [

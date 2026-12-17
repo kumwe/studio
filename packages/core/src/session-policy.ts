@@ -5,6 +5,7 @@ import type {
   BlueprintNode,
   ContentModelDocument,
   EntryDocument,
+  HostCapabilities,
   JsonObject,
   JsonValue,
   QualifiedName,
@@ -12,6 +13,7 @@ import type {
 } from '@kumwe/studio-protocol';
 import { cloneContractValue } from './clone.js';
 import { applyOperation, StudioCommandError } from './commands.js';
+import { parseStudioMotion, parseStudioTypography } from './production-values.js';
 
 export type StudioCommandPolicyLimits = Pick<
   StudioLimits,
@@ -27,13 +29,32 @@ export type StudioCommandPolicyLimits = Pick<
 >;
 
 export interface StudioSessionPolicyOptions {
+  /** Omit only for an unconfigured local session. */
+  hostCapabilities?: Pick<HostCapabilities, 'capabilities'>;
+  /** Command-time resource policy. Omitted members use immutable protocol maxima. */
   limits?: Readonly<Partial<StudioCommandPolicyLimits>>;
+  /** Exact resolved permission projection used by per-node authoring policy. */
   permissions?: readonly QualifiedName[];
 }
 
 export interface ResolvedStudioSessionPolicy {
   limits: Readonly<StudioCommandPolicyLimits>;
   permissions: ReadonlySet<QualifiedName>;
+  motion: boolean;
+  typography: boolean;
+}
+
+/** Configured hosts opt into each optional renderer contract independently. */
+export function supportsStudioMotion(host: Pick<HostCapabilities, 'capabilities'>): boolean {
+  return host.capabilities.some(
+    (feature) => feature.id === 'studio.renderer/motion' && feature.version === '1.0.0',
+  );
+}
+
+export function supportsStudioTypography(host: Pick<HostCapabilities, 'capabilities'>): boolean {
+  return host.capabilities.some(
+    (feature) => feature.id === 'studio.renderer/typography' && feature.version === '1.0.0',
+  );
 }
 
 /** Immutable protocol ceilings used when a low-level session has no host configuration. */
@@ -95,6 +116,10 @@ export function resolveStudioSessionPolicy(
   return Object.freeze({
     limits: Object.freeze(limits),
     permissions: new Set(options.permissions ?? []),
+    motion:
+      options.hostCapabilities === undefined || supportsStudioMotion(options.hostCapabilities),
+    typography:
+      options.hostCapabilities === undefined || supportsStudioTypography(options.hostCapabilities),
   });
 }
 
@@ -119,7 +144,7 @@ export function assertBlueprintCommandPolicy(
       policy.limits.maxCommandBatch,
     );
   }
-  assertCommandPermissions(before, command, policy.permissions);
+  assertCommandPermissions(before, command, policy);
   assertBlueprintWithinSessionPolicy(after, policy.limits);
 }
 
@@ -216,33 +241,35 @@ function resolveLimit<TKey extends keyof StudioCommandPolicyLimits>(
 function assertCommandPermissions(
   document: BlueprintDocument,
   command: BlueprintCommand,
-  permissions: ReadonlySet<QualifiedName>,
+  policy: Readonly<ResolvedStudioSessionPolicy>,
 ): void {
+  const { permissions } = policy;
   if (command.type === 'studio.command/batch') {
     const trial = cloneContractValue(document);
     for (const operation of command.payload.operations) {
-      assertOperationPermissions(trial, operation, permissions);
+      assertOperationPermissions(trial, operation, policy);
       applyOperation(trial, operation);
     }
     return;
   }
   if (command.type === 'studio.command/apply-pattern') {
     assertDestinationPermission(document, command.payload.destination.parentNodeId, permissions);
-    for (const node of command.payload.nodes) assertSubtreePermission(node, permissions);
+    for (const node of command.payload.nodes) assertSubtreePermission(node, policy, 'create');
     return;
   }
   if (command.type === 'studio.command/reset-inherited-property') {
     assertLocatedNodePermission(document, command.payload.nodeId, permissions);
     return;
   }
-  assertOperationPermissions(document, command, permissions);
+  assertOperationPermissions(document, command, policy);
 }
 
 function assertOperationPermissions(
   document: BlueprintDocument,
   operation: BlueprintBatchOperation,
-  permissions: ReadonlySet<QualifiedName>,
+  policy: Readonly<ResolvedStudioSessionPolicy>,
 ): void {
+  const { permissions } = policy;
   switch (operation.type) {
     case 'studio.command/insert-node':
     case 'studio.command/restore-node':
@@ -251,18 +278,18 @@ function assertOperationPermissions(
         operation.payload.destination.parentNodeId,
         permissions,
       );
-      assertSubtreePermission(operation.payload.node, permissions);
+      assertSubtreePermission(operation.payload.node, policy, 'create');
       return;
     case 'studio.command/remove-node': {
       const location = requireLocatedNode(document, operation.payload.nodeId);
       assertNodePermission(location.parent, permissions);
-      assertSubtreePermission(location.node, permissions);
+      assertSubtreePermission(location.node, policy, 'existing');
       return;
     }
     case 'studio.command/move-node': {
       const location = requireLocatedNode(document, operation.payload.nodeId);
       assertNodePermission(location.parent, permissions);
-      assertSubtreePermission(location.node, permissions);
+      assertSubtreePermission(location.node, policy, 'existing');
       assertDestinationPermission(
         document,
         operation.payload.destination.parentNodeId,
@@ -273,7 +300,7 @@ function assertOperationPermissions(
     case 'studio.command/duplicate-node': {
       const location = requireLocatedNode(document, operation.payload.nodeId);
       assertNodePermission(location.parent, permissions);
-      assertSubtreePermission(location.node, permissions);
+      assertSubtreePermission(location.node, policy, 'create');
       assertDestinationPermission(
         document,
         operation.payload.destination?.parentNodeId,
@@ -286,6 +313,14 @@ function assertOperationPermissions(
       for (const nodeId of operation.payload.order) {
         assertLocatedNodePermission(document, nodeId, permissions);
       }
+      return;
+    case 'studio.command/set-motion':
+      assertLocatedNodePermission(document, operation.payload.nodeId, permissions);
+      assertStyleSupported(policy, 'motion');
+      return;
+    case 'studio.command/set-typography':
+      assertLocatedNodePermission(document, operation.payload.nodeId, permissions);
+      assertStyleSupported(policy, 'typography');
       return;
     case 'studio.command/remove-binding':
     case 'studio.command/set-binding':
@@ -314,15 +349,37 @@ function assertLocatedNodePermission(
   assertNodePermission(requireLocatedNode(document, nodeId).node, permissions);
 }
 
+function assertStyleSupported(
+  policy: Readonly<ResolvedStudioSessionPolicy>,
+  feature: 'motion' | 'typography',
+): void {
+  if (!policy[feature]) {
+    throw new StudioCommandError(
+      'unsupported-command',
+      `This host does not support ${feature} overrides.`,
+    );
+  }
+}
+
 function assertSubtreePermission(
   root: BlueprintNode,
-  permissions: ReadonlySet<QualifiedName>,
+  policy: Readonly<ResolvedStudioSessionPolicy>,
+  action: 'create' | 'existing',
 ): void {
   const stack = [root];
   while (stack.length > 0) {
     const node = stack.pop();
     if (node === undefined) break;
-    assertNodePermission(node, permissions);
+    assertNodePermission(node, policy.permissions);
+    // A host can lose a capability. Existing styled blocks remain movable without data loss.
+    if (action === 'create' && node.motion !== undefined) {
+      assertStyleSupported(policy, 'motion');
+      parseStudioMotion(node.motion);
+    }
+    if (action === 'create' && node.typography !== undefined) {
+      assertStyleSupported(policy, 'typography');
+      parseStudioTypography(node.typography);
+    }
     for (const children of Object.values(node.slots)) stack.push(...children);
   }
 }

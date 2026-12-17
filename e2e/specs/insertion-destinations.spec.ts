@@ -90,7 +90,7 @@ test('every + names its destination, columns are one undo step and the empty con
   const bands = studio.locator('g.preview-canvas-add-zone');
   await expect(bands).toHaveCount(3);
   const stackIds = await outline
-    .locator('button.outline-entry', { hasText: 'Stack, column' })
+    .locator('button.outline-entry[aria-label^="Stack, column"]')
     .evaluateAll((entries) => entries.map((entry) => entry.getAttribute('data-node-id') ?? ''));
   expect(stackIds).toHaveLength(3);
   for (const stackId of stackIds) {

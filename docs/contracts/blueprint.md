@@ -87,6 +87,27 @@ valid; a host never defers that refusal until a visitor renders the affected vie
 
 For a grid, a Blueprint stores bounded column count, span, order, alignment, gap role and collapse strategy supported by the block/theme pair. The renderer owns exact CSS.
 
+## Local text and motion
+
+Two optional node members describe local presentation. Both are independent of the node's
+property schema, fields, viewport overrides and dependency locks. They apply across viewport
+roles. Opening an editor MUST leave absent choices absent.
+
+- `typography.heading` and `typography.body` apply to the block's own supported text parts.
+  Each part can set `color` (a hash followed by six hexadecimal RGB digits), `font` (system,
+  sans, serif, classic or mono), `weight` (regular, medium or bold), `style` (normal or italic)
+  and `decoration` (none, underline, line-through or overline). Omitted values follow the
+  renderer's normal theme cascade. An override MUST preserve any dynamic source and inline marks.
+- `motion` refines the effect named by `properties.design.animation`. The optional integer
+  fields are `duration` (100–5000 ms), `delay` (0–5000 ms) and `distance` (1–150 px).
+  `direction` is up, down, left or right. `easing` is linear, ease, ease-in, ease-out or
+  ease-in-out. An absent effect or `none` leaves all parameters dormant.
+
+The [canonical schema](../../schemas/blueprint.schema.json) closes each record. Free-form CSS,
+font sources, transforms and executable effects are excluded. See the
+[commands and host requirements](commands.md#local-style-commands) and
+[renderer mapping](renderer-web.md#local-appearance).
+
 ## Authoring controls
 
 Blueprint policy determines whether an entry author may edit content, choose variants, reorder children, insert allowed blocks, or not change the node. Studio MUST make locked state visible and MUST reject forbidden commands even when issued programmatically.

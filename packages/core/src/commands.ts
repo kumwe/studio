@@ -15,6 +15,7 @@ import type {
   UnsetSizeRolePayload,
 } from '@kumwe/studio-protocol';
 import { cloneContractValue } from './clone.js';
+import { parseStudioMotion, parseStudioTypography } from './production-values.js';
 
 export type StudioCommandErrorCode =
   | 'artifact-not-draft'
@@ -336,6 +337,22 @@ export function applyOperation(
       }
       break;
     }
+    case 'studio.command/set-motion': {
+      const { nodeId, motion } = operation.payload;
+      const location = findNode(document.roots, nodeId);
+      if (location === undefined) throw nodeNotFound(nodeId);
+      if (motion === undefined) delete location.node.motion;
+      else location.node.motion = parseStudioMotion(motion);
+      break;
+    }
+    case 'studio.command/set-typography': {
+      const { nodeId, typography } = operation.payload;
+      const location = findNode(document.roots, nodeId);
+      if (location === undefined) throw nodeNotFound(nodeId);
+      if (typography === undefined) delete location.node.typography;
+      else location.node.typography = parseStudioTypography(typography);
+      break;
+    }
     case 'studio.command/set-size-role': {
       const location = findNode(document.roots, operation.payload.nodeId);
       if (location === undefined) {
@@ -536,6 +553,29 @@ function invertOperation(
       return {
         payload: restorePropertyPayload(operation.payload, previous),
         type: 'studio.command/set-property',
+      };
+    }
+    case 'studio.command/set-motion': {
+      const { nodeId } = operation.payload;
+      const location = findNode(document.roots, nodeId);
+      if (location === undefined) throw nodeNotFound(nodeId);
+      const { motion } = location.node;
+      return {
+        payload: motion === undefined ? { nodeId } : { nodeId, motion: cloneContractValue(motion) },
+        type: 'studio.command/set-motion',
+      };
+    }
+    case 'studio.command/set-typography': {
+      const { nodeId } = operation.payload;
+      const location = findNode(document.roots, nodeId);
+      if (location === undefined) throw nodeNotFound(nodeId);
+      const { typography } = location.node;
+      return {
+        payload:
+          typography === undefined
+            ? { nodeId }
+            : { nodeId, typography: cloneContractValue(typography) },
+        type: 'studio.command/set-typography',
       };
     }
     case 'studio.command/set-size-role': {

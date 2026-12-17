@@ -151,18 +151,18 @@
   ],
   "expect": {
     "activationMarkers": [],
-    "cssBytes": 6320,
-    "cssSha256": "8d4d00dfa489396dc0a4207b3d1efa207d7658e325c9db4bba2e74b91a607649",
+    "cssBytes": 9741,
+    "cssSha256": "48f71ddb97819ccc7b30f45b576d949f66511f80846f8bcdb493b7cb9dc75d8b",
     "htmlBytes": 1339,
     "htmlSha256": "f9e941b82644e72291cba1689063aade40b653ee83bf16860af560e8f613bbd3",
     "publicStyleAsset": {
-      "path": "assets/studio-public-8d4d00dfa489396d.min.css",
+      "path": "assets/studio-public-48f71ddb97819ccc.min.css",
       "role": "public-style",
       "mediaType": "text/css",
-      "bytes": 6320,
+      "bytes": 9741,
       "budgetBytes": 262144,
-      "contentHash": "8d4d00dfa489396dc0a4207b3d1efa207d7658e325c9db4bba2e74b91a607649",
-      "integrity": "sha256-jU0A36SJOW3ApCB7PR76IH12WOMlydtLui50uRpgdkk=",
+      "contentHash": "48f71ddb97819ccc7b30f45b576d949f66511f80846f8bcdb493b7cb9dc75d8b",
+      "integrity": "sha256-SPcd25eBnMx7MPRbV22Un2ZRH4CEb4vNtJO3y53HXYs=",
       "minified": true
     },
     "htmlContains": [

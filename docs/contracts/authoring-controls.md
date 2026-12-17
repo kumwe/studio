@@ -29,7 +29,7 @@ profile input fails closed.
 
 ## Shell discovery and lifecycle
 
-The Studio shell discovers controls only from the active `BlockDefinition`:
+The Studio shell discovers property and port controls only from the active `BlockDefinition`.
 `propertyControls` address canonical node properties and `ports[].authoring`
 addresses canonical field bindings. The shell mounts a supported control after
 Lit has committed its holder, passes the definition's exact profile and current
@@ -80,6 +80,29 @@ Missing, duplicate, stale, or mismatched locks fail closed; the runtime never
 repairs hosted policy by exposing the full catalog or default patterns. Normal
 hosts use `mountStudio()` so this policy is applied before the control registry
 or shell is exposed.
+
+## Layout and collection editing
+
+The Outline MUST show the effective column count at the chosen viewport and preserve the
+document's reading order. A core Grid occupies one row in the page structure. Opening it reveals
+its ordered items. A card and its actions keep their own IDs, binding controls and destinations.
+An item MUST be reachable by keyboard and have a return path to its collection.
+
+Section controls reuse the admitted Columns and Stack definitions. A section without a direct
+Columns child starts as one column. Its first layout change creates a Columns row and moves
+existing content in order into the first Stack. With existing rows, each control addresses one row
+and leaves siblings in place. A width change sets the row's `columns` property for the applicable
+viewport and supplies missing cells. Reducing the count wraps cells without deleting them.
+Adding a column appends a Stack. One gesture MUST be one undoable batch and respect slot, mode,
+permission and resource limits. A batch that cannot fit MUST leave the original section intact.
+
+## Local appearance controls
+
+Node-level controls use the [local style commands](commands.md#local-style-commands) and the
+[renderer mapping](renderer-web.md#local-appearance). The shell MUST limit the choices to
+supported parts and applicable effect parameters. Controls MUST expose units, accept keyboard
+input and preserve other choices. Changing typography MUST NOT replace a binding, rewrite rich
+text or change the heading level. Previewing an effect MUST NOT create a history entry.
 
 ## Contextual Entry field adapters
 

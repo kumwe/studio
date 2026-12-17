@@ -3,6 +3,8 @@ import {
   parseStudioChartSpec,
   parseStudioDrawingDocument,
   parseStudioMoneyValue,
+  parseStudioMotion,
+  parseStudioTypography,
   parseStudioPresentationIntent,
   parseStudioTableDocument,
 } from '../src/index.js';
@@ -60,6 +62,50 @@ describe('canonical production values', () => {
       /decimal string/u,
     );
     expect(() => parseStudioMoneyValue({ amount: '01.00', currency: 'usd' })).toThrow();
+  });
+
+  it('parses only portable text styles and detaches heading and body values', () => {
+    const source = {
+      heading: { font: 'classic', weight: 'medium', color: '#007aF3' },
+      body: { style: 'italic', decoration: 'overline' },
+    };
+    const parsed = parseStudioTypography(source);
+    expect(parsed).toStrictEqual(source);
+    source.heading.color = '#FFFFFF';
+    expect(parsed.heading?.color).toBe('#007aF3');
+    for (const value of [
+      { heading: { color: 'red' } },
+      { body: { color: '#ffff' } },
+      { body: { font: 'url(image)' } },
+      { heading: { weight: 600 } },
+      { heading: { style: 'oblique' } },
+      { body: { decoration: 'blink' } },
+      { heading: { css: '' } },
+      { title: {} },
+      { heading: null },
+    ])
+      expect(() => parseStudioTypography(value)).toThrow(TypeError);
+  });
+
+  it('enforces motion units, limits, directions and easing independently of the animation kind', () => {
+    for (const value of [
+      { duration: 100, delay: 0, distance: 1, direction: 'up', easing: 'linear' },
+      { duration: 5000, delay: 5000, distance: 150, direction: 'right', easing: 'ease-in-out' },
+    ])
+      expect(parseStudioMotion(value)).toStrictEqual(value);
+    for (const value of [
+      { duration: 99 },
+      { duration: 5001 },
+      { duration: 110.5 },
+      { delay: -1 },
+      { delay: 5001 },
+      { distance: 0 },
+      { distance: 151 },
+      { distance: '50px' },
+    ])
+      expect(() => parseStudioMotion(value)).toThrow(RangeError);
+    for (const value of [{ direction: 'top' }, { easing: 'var(--theme)' }, { animation: 'slide' }])
+      expect(() => parseStudioMotion(value)).toThrow(TypeError);
   });
 
   it('detaches bounded presentation intent and rejects CSS-shaped input', () => {

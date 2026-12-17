@@ -1,4 +1,4 @@
-import type { StudioMarkupEnhancer } from '../types.js';
+import type { StudioDiagramEnhancer } from '../types.js';
 
 type ModuleLoader = () => Promise<unknown>;
 
@@ -10,13 +10,15 @@ interface MermaidModule {
 let sequence = 0;
 
 /** Lazy Mermaid 11.17.1 peer adapter using strict security and an inspected SVG DOM. */
-export function createMermaidAdapter(
-  loader: ModuleLoader = loadMermaid,
-): StudioMarkupEnhancer<string> {
+export function createMermaidAdapter(loader: ModuleLoader = loadMermaid): StudioDiagramEnhancer {
   return {
-    async render(source): Promise<Node> {
+    async render(source, theme): Promise<Node> {
       const mermaid = mermaidModule(await loader());
-      mermaid.initialize({ securityLevel: 'strict', startOnLoad: false });
+      mermaid.initialize({
+        securityLevel: 'strict',
+        startOnLoad: false,
+        ...(theme === 'dark' || theme === 'forest' || theme === 'neutral' ? { theme } : {}),
+      });
       sequence += 1;
       const { svg } = await mermaid.render(`studio-mermaid-${sequence}`, source);
       return parseSafeSvg(svg);

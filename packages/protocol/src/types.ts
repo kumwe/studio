@@ -161,6 +161,8 @@ export interface BlueprintNode {
   bindings: Record<LocalName, FieldBinding>;
   extensions?: Record<QualifiedName, JsonValue>;
   id: NodeId;
+  motion?: StudioMotion;
+  typography?: StudioTypography;
   properties: JsonObject;
   responsive?: Record<LocalName, Record<LocalName, JsonValue>>;
   /** Responsive size-role overrides per axis and viewport role, mirroring `responsive`. */
@@ -334,6 +336,30 @@ export interface StudioDrawingDocument {
 export interface StudioMoneyValue {
   amount: string;
   currency: string;
+}
+
+/** Overrides for a block's own text. Omitted choices follow the theme. */
+export interface StudioTextStyle {
+  /** A hash and six hexadecimal RGB digits. */
+  color?: string;
+  decoration?: 'line-through' | 'none' | 'overline' | 'underline';
+  font?: 'classic' | 'mono' | 'sans' | 'serif' | 'system';
+  style?: 'italic' | 'normal';
+  weight?: 'bold' | 'medium' | 'regular';
+}
+
+export interface StudioTypography {
+  body?: StudioTextStyle;
+  heading?: StudioTextStyle;
+}
+
+/** Bounded parameters for properties.design.animation. Times are in milliseconds, distance in pixels. */
+export interface StudioMotion {
+  delay?: number;
+  direction?: 'down' | 'left' | 'right' | 'up';
+  distance?: number;
+  duration?: number;
+  easing?: 'ease' | 'ease-in' | 'ease-in-out' | 'ease-out' | 'linear';
 }
 
 /** Portable visual intent resolved by Studio renderers; it contains no CSS values or selectors. */
@@ -1587,6 +1613,25 @@ export type UnsetPropertyCommand = CommandBase<
   UnsetPropertyPayload
 >;
 
+/** Replace the node's motion or clear all choices by omitting the value. */
+export interface SetMotionPayload {
+  nodeId: NodeId;
+  motion?: StudioMotion;
+}
+
+export type SetMotionCommand = CommandBase<'studio.command/set-motion', SetMotionPayload>;
+
+/** Replace the node's typography or clear all choices by omitting the value. */
+export interface SetTypographyPayload {
+  nodeId: NodeId;
+  typography?: StudioTypography;
+}
+
+export type SetTypographyCommand = CommandBase<
+  'studio.command/set-typography',
+  SetTypographyPayload
+>;
+
 export interface SetSizeRolePayload {
   axis: SizeRoleAxis;
   nodeId: NodeId;
@@ -1737,6 +1782,8 @@ export type BlueprintBatchOperation =
   | BatchOperation<'studio.command/restore-node', RestoreNodePayload>
   | BatchOperation<'studio.command/set-binding', SetBindingPayload>
   | BatchOperation<'studio.command/set-property', SetPropertyPayload>
+  | BatchOperation<'studio.command/set-motion', SetMotionPayload>
+  | BatchOperation<'studio.command/set-typography', SetTypographyPayload>
   | BatchOperation<'studio.command/set-size-role', SetSizeRolePayload>
   | BatchOperation<'studio.command/unset-property', UnsetPropertyPayload>
   | BatchOperation<'studio.command/unset-size-role', UnsetSizeRolePayload>;
@@ -1770,6 +1817,8 @@ export type BlueprintCommand =
   | RestoreNodeCommand
   | SetBindingCommand
   | SetPropertyCommand
+  | SetMotionCommand
+  | SetTypographyCommand
   | SetSizeRoleCommand
   | UnsetPropertyCommand
   | UnsetSizeRoleCommand;

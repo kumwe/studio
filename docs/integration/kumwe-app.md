@@ -460,6 +460,20 @@ canvas: the admitted composition rendered by the public semantic renderer and la
 non-authoritative. No Producer or App change is required for that projection, and it must not be described
 as App-rendered output; the dedicated Twig/KIS preview above remains the authoritative visual.
 
+## Local text and motion support
+
+Upgrade the exact Studio schema, corpus, release record, browser bundle and host validators
+together. Test saving and reopening a bound card, then compare preview and published output.
+The host can enable [local style commands](../contracts/commands.md#local-style-commands)
+independently through `hostCapabilities.capabilities` once each path supports the corresponding
+node member. Use `studio.renderer/typography` at `1.0.0` for text and `studio.renderer/motion`
+at `1.0.0` for animation parameters. A renderer update alone leaves older closed schemas
+unable to accept these members. Keep each feature unadvertised until its full path is ready.
+
+Section layout continues to use existing Columns, Stack and ordinary batch operations. Preserve
+the original node IDs, bindings and extension data during moves. A grid's condensed Outline and
+the inspector return path are browser state and require no persistence changes.
+
 ## Template and design-profile integration
 
 Kumwe App templates contribute a versioned Studio design profile that extends the KIS/template contract with:

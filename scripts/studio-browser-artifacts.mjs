@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 
 import { build } from 'vite';
 
+import { compactEditorCatalog } from './compact-editor-catalog.mjs';
 import {
   RELEASE_ARCHIVE_BUDGET_BYTES,
   assertReleaseRuntimeAsset,
@@ -132,9 +133,10 @@ export async function buildStudioBrowserAssets(
         sourcemap: false,
         target: 'es2022',
       },
-      // JS minifiers leave tagged template whitespace untouched. Only compact
-      // static editor styles, never authored content or renderer styles.
       plugins: [
+        compactEditorCatalog(rootPath),
+        // JS minifiers leave tagged template whitespace untouched. Only compact
+        // static editor styles, never authored content or renderer styles.
         {
           name: 'studio-static-editor-css',
           enforce: 'pre',

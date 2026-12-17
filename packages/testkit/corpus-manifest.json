@@ -4,7 +4,7 @@
     {
       "files": [
         {
-          "digest": "sha256-I5iN+THEXaW4v6uh9I0JcoI0NeF9XGB2HPui4iQZbl4=",
+          "digest": "sha256-0SVXVB5mg3uyo+nSOOrIibnTdkTPsPK2d+XtA4M5fMs=",
           "file": "authoring-message-catalog.en.json"
         },
         {
@@ -360,6 +360,10 @@
           "file": "set-binding.replace.json"
         },
         {
+          "digest": "sha256-mh/CUSY9MDLFKthD30r2xv80BJlh0DyfduVm/RU1mMI=",
+          "file": "set-motion.json"
+        },
+        {
           "digest": "sha256-jMIw5QznfGTTrYTeixH5hPe+UIg+tlT2i/mioalBDp8=",
           "file": "set-property.add.json"
         },
@@ -382,6 +386,10 @@
         {
           "digest": "sha256-Yc/mNghMJLQKWC9murj3Tl5fuedyjYJdXpGzK4pFrN0=",
           "file": "set-size-role.viewport-add.json"
+        },
+        {
+          "digest": "sha256-b0q6BRPKvwc2HKqxi9px9m/PjqG3et6XpZDjq6DRkEU=",
+          "file": "set-typography.json"
         },
         {
           "digest": "sha256-iK4X1ILxuXQFf24ESQBv2ZxMtltRh+a0AOjzFOat77E=",
@@ -1036,6 +1044,14 @@
           "file": "blueprint.unknown-member.json"
         },
         {
+          "digest": "sha256-66IqZ1mogbazZOFaB7H/m5IuM9skMWfTaRqA5slOkRI=",
+          "file": "blueprint.unsafe-motion.json"
+        },
+        {
+          "digest": "sha256-/F9t3bpkGnIH+sRTa9Q89DJmWoCS91BziTl2WgrOinA=",
+          "file": "blueprint.unsafe-typography.json"
+        },
+        {
           "digest": "sha256-lrwBnue6iIjTlsE3EGULrkTjIJteqfycmxjAYAcwYIA=",
           "file": "command-vector.unknown-error-code.json"
         },
@@ -1070,6 +1086,14 @@
         {
           "digest": "sha256-TzsDYwk5FpcXIketV4wsQhwNXy4jsIq2RXznaNG29r8=",
           "file": "command.unknown-member.json"
+        },
+        {
+          "digest": "sha256-IcFqmIsgsBolITPlQv8lArMrBfBr691lSOBC4kFGya0=",
+          "file": "command.unsafe-motion.json"
+        },
+        {
+          "digest": "sha256-WyiZ6nuPY0rO8oz/C+oYlZROGS68S9dRvh0Pbtutcfo=",
+          "file": "command.unsafe-typography.json"
         },
         {
           "digest": "sha256-ZcqZZ47AxdqUjqaPo4eSPhW91rnG8nWqU7pumtMUsgk=",
@@ -1278,35 +1302,35 @@
     {
       "files": [
         {
-          "digest": "sha256-2oGROiWkPVzuaR5SUt781ys7Q6itRY3IBwK7MXq4yAA=",
+          "digest": "sha256-kOJ/OwDiD9XjjgpZglvvKY+iU2KnY6ksCnvGyqMtRQE=",
           "file": "blob-default-deny.json"
         },
         {
-          "digest": "sha256-IIiRyZBhwOx6mmHQkYkVivizehpbNOTssHNHwEe0YwA=",
+          "digest": "sha256-wtWuPVxCpmLxwAGImi4QjzZbI+yItV9vqbnq8naHcE0=",
           "file": "chart-fallback.json"
         },
         {
-          "digest": "sha256-ScdG3XmPTIr8iUNo6oIe73876e3I626nGK0VdWqkOCg=",
+          "digest": "sha256-VpE6Umv5qgDtZpQylWPUO1beGKEqMXXRGMugmsu8A9I=",
           "file": "complete-catalog.json"
         },
         {
-          "digest": "sha256-8MSR3lTM8xTYOzo7IsVFjvxIf46gh/xo6z9YIrURVUo=",
+          "digest": "sha256-PL8eE8SF5jSc/KO5KwkCpijzBrYKr8fJDFaQPZzIY2o=",
           "file": "escaped-heading.json"
         },
         {
-          "digest": "sha256-mqB9ODQSu5BmCcZwUKVWEzZMYjsXTj6qnzsXpIearaU=",
+          "digest": "sha256-vo8+yVcOGgmtbwWoOrxFU7arfadVdW69UytGi4+5eqk=",
           "file": "interactive-behaviors.json"
         },
         {
-          "digest": "sha256-cCRU6GZqgWqd2G+yR3CoGjY9R9bal/9t/x4M48bCAIo=",
+          "digest": "sha256-tSf1S4dvpTP2UP+FdSG4Nq8p4fpbCKCedYHoXa4wDwk=",
           "file": "presentation-capabilities.json"
         },
         {
-          "digest": "sha256-bJpIcWGTUkKxXbAmMTkvPIs40dBjE4wO39xHRJn2eYs=",
+          "digest": "sha256-IJF7rORmru9wZAAbTCuVn7nKRcBPLSG63YHzPkI9NIY=",
           "file": "responsive-grid.json"
         },
         {
-          "digest": "sha256-M6fXBiAu5c73xGHt7m2914EHPvMbIfkcJxJUCqyXm7o=",
+          "digest": "sha256-VK8N2E/eyh9tZmXuBRQL+vMT4y2om7Zp3GYONaJJ3fQ=",
           "file": "security-fallbacks.json"
         }
       ],

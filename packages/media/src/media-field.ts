@@ -52,6 +52,7 @@ export class StudioMediaFieldController {
   readonly #upload: MediaUploadController | undefined;
   readonly #usage: `${string}/${string}`;
   #asset: MediaAsset | undefined;
+  #description: Extract<MediaReference['accessibility'], { mode: 'informative' }> | undefined;
   #libraryState: MediaLibraryState = { assets: [], status: 'idle' };
   #status: StudioMediaFieldStatus;
   #uploadState: MediaUploadSession | undefined;
@@ -113,6 +114,7 @@ export class StudioMediaFieldController {
     this.#assertMutable();
     this.#asset = undefined;
     this.#value = undefined;
+    this.#description = undefined;
     this.#status = 'empty';
     this.#emit(true);
   }
@@ -148,10 +150,12 @@ export class StudioMediaFieldController {
 
   public async resolve(): Promise<StudioMediaFieldState> {
     if (this.#value === undefined) return this.state;
+    const id = this.#value.assetId;
     this.#status = 'browsing';
     this.#emit(false);
     try {
-      const asset = await this.#provider.get(this.#value.assetId);
+      const asset = await this.#provider.get(id);
+      if (this.#value?.assetId !== id) return this.state;
       if (asset === null) {
         this.#asset = undefined;
         this.#status = 'orphaned';
@@ -161,6 +165,7 @@ export class StudioMediaFieldController {
           asset.state === 'rejected' || asset.state === 'quarantined' ? 'error' : 'ready';
       }
     } catch {
+      if (this.#value?.assetId !== id) return this.state;
       this.#status = 'error';
     }
     this.#emit(false);
@@ -189,21 +194,36 @@ export class StudioMediaFieldController {
     this.#assertMutable();
     this.#asset = structuredClone(asset);
     const alt = asset.metadata.altText?.trim();
+    this.#replace(asset, {
+      altText: alt === undefined || alt.length === 0 ? asset.filename : alt,
+      ...(asset.metadata.caption === undefined ? {} : { caption: asset.metadata.caption }),
+      mode: 'informative',
+    });
+    this.#status =
+      asset.state === 'ready' ? 'ready' : asset.state === 'processing' ? 'uploading' : 'error';
+    this.#emit(true);
+  }
+
+  // Framing and linked descriptions belong to this use of an asset.
+  #replace(
+    asset: Pick<MediaAsset, 'id' | 'revision'>,
+    description: MediaReference['accessibility'],
+  ): void {
+    const previous = this.#value;
+    if (previous?.assetId !== asset.id) this.#description = undefined;
     this.#value = {
-      accessibility: {
-        altText: alt === undefined || alt.length === 0 ? asset.filename : alt,
-        ...(asset.metadata.caption === undefined ? {} : { caption: asset.metadata.caption }),
-        mode: 'informative',
-      },
+      ...previous,
+      accessibility:
+        previous !== undefined &&
+        (previous.assetId === asset.id || previous.accessibility.mode !== 'informative')
+          ? previous.accessibility
+          : description,
       assetId: asset.id,
       assetRevision: asset.revision,
       contractVersion: STUDIO_CONTRACT_VERSION,
       kind: 'media-reference',
-      usage: this.#usage,
+      usage: previous?.usage ?? this.#usage,
     };
-    this.#status =
-      asset.state === 'ready' ? 'ready' : asset.state === 'processing' ? 'uploading' : 'error';
-    this.#emit(true);
   }
 
   public setAltText(altText: string): void {
@@ -224,7 +244,8 @@ export class StudioMediaFieldController {
     const value = this.#requireValue();
     if (value.accessibility.mode !== 'informative') return;
     value.accessibility = {
-      ...value.accessibility,
+      mode: 'informative',
+      altText: value.accessibility.altText,
       ...(caption === undefined || caption.length === 0
         ? {}
         : { caption: caption.slice(0, 20_000) }),
@@ -236,13 +257,14 @@ export class StudioMediaFieldController {
     this.#assertMutable();
     const value = this.#requireValue();
     if (decorative) {
+      if (value.accessibility.mode === 'informative') this.#description = value.accessibility;
       value.accessibility = { mode: 'decorative' };
     } else {
       const metadataAlt = this.#asset?.metadata.altText?.trim() ?? '';
       const filename = this.#asset?.filename ?? '';
       const suggested =
         metadataAlt.length > 0 ? metadataAlt : filename.length > 0 ? filename : 'Media';
-      value.accessibility = { altText: suggested, mode: 'informative' };
+      value.accessibility = this.#description ?? { altText: suggested, mode: 'informative' };
     }
     this.#emit(true);
   }
@@ -289,14 +311,7 @@ export class StudioMediaFieldController {
     if (session.state !== 'complete' || session.asset === undefined) return;
     const asset = await this.#provider.get(session.asset.id);
     if (asset === null) {
-      this.#value = {
-        accessibility: { altText: session.request.filename, mode: 'informative' },
-        assetId: session.asset.id,
-        assetRevision: session.asset.revision,
-        contractVersion: STUDIO_CONTRACT_VERSION,
-        kind: 'media-reference',
-        usage: this.#usage,
-      };
+      this.#replace(session.asset, { altText: session.request.filename, mode: 'informative' });
       this.#asset = undefined;
       this.#status = 'orphaned';
       this.#emit(true);

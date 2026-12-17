@@ -69,6 +69,14 @@
       "then": { "properties": { "payload": { "$ref": "#/$defs/resetInheritedProperty" } } }
     },
     {
+      "if": { "properties": { "type": { "const": "studio.command/set-motion" } } },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/setMotion" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "studio.command/set-typography" } } },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/setTypography" } } }
+    },
+    {
       "if": { "properties": { "type": { "const": "studio.command/set-size-role" } } },
       "then": { "properties": { "payload": { "$ref": "#/$defs/setSizeRole" } } }
     },
@@ -215,6 +223,24 @@
       "properties": {
         "nodeId": { "$ref": "common.schema.json#/$defs/stableId" },
         "property": { "$ref": "common.schema.json#/$defs/localName" }
+      }
+    },
+    "setMotion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nodeId"],
+      "properties": {
+        "nodeId": { "$ref": "common.schema.json#/$defs/stableId" },
+        "motion": { "$ref": "blueprint.schema.json#/$defs/motion" }
+      }
+    },
+    "setTypography": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nodeId"],
+      "properties": {
+        "nodeId": { "$ref": "common.schema.json#/$defs/stableId" },
+        "typography": { "$ref": "blueprint.schema.json#/$defs/typography" }
       }
     },
     "setSizeRole": {
@@ -383,6 +409,14 @@
         {
           "if": { "properties": { "type": { "const": "studio.command/unset-property" } } },
           "then": { "properties": { "payload": { "$ref": "#/$defs/unsetProperty" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "studio.command/set-motion" } } },
+          "then": { "properties": { "payload": { "$ref": "#/$defs/setMotion" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "studio.command/set-typography" } } },
+          "then": { "properties": { "payload": { "$ref": "#/$defs/setTypography" } } }
         },
         {
           "if": { "properties": { "type": { "const": "studio.command/set-size-role" } } },

@@ -25,7 +25,7 @@ const catalog = JSON.parse(canonicalBytes.toString('utf8'));
 if (
   catalog.kind !== 'authoring-message-catalog' ||
   catalog.contractVersion !== '0.1-draft' ||
-  catalog.catalogVersion !== '1.14.0' ||
+  catalog.catalogVersion !== '1.17.0' ||
   catalog.locale !== 'en'
 ) {
   throw new Error('The canonical English authoring catalog has an unexpected identity.');
@@ -58,7 +58,9 @@ const source = (
       'hosted-runtime.ts',
       'hosted-start.ts',
       'kumwe-studio.ts',
+      'motion-controls.ts',
       'outline.ts',
+      'text-style.ts',
       'standalone-runtime.ts',
     ].map((file) =>
       readFile(new URL(`../packages/studio-lit/src/${file}`, import.meta.url), 'utf8'),

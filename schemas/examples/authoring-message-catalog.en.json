@@ -2,7 +2,7 @@
   "$schema": "https://schemas.kumwe.org/studio/v1/authoring-message-catalog.schema.json",
   "kind": "authoring-message-catalog",
   "contractVersion": "0.1-draft",
-  "catalogVersion": "1.14.0",
+  "catalogVersion": "1.17.0",
   "locale": "en",
   "messages": {
     "studio.contextual/add-field": {
@@ -657,6 +657,46 @@
       "defaultMessage": "Start with {label}",
       "parameters": ["label"]
     },
+    "studio.shell/card-arrow": {
+      "defaultMessage": "Arrow",
+      "parameters": []
+    },
+    "studio.shell/card-boxes": {
+      "defaultMessage": "Boxes",
+      "parameters": []
+    },
+    "studio.shell/card-check": {
+      "defaultMessage": "Check",
+      "parameters": []
+    },
+    "studio.shell/card-code": {
+      "defaultMessage": "Code",
+      "parameters": []
+    },
+    "studio.shell/card-cube": {
+      "defaultMessage": "Cube",
+      "parameters": []
+    },
+    "studio.shell/card-globe": {
+      "defaultMessage": "Globe",
+      "parameters": []
+    },
+    "studio.shell/card-heart": {
+      "defaultMessage": "Heart",
+      "parameters": []
+    },
+    "studio.shell/card-no-icon": {
+      "defaultMessage": "No icon",
+      "parameters": []
+    },
+    "studio.shell/card-puzzle": {
+      "defaultMessage": "Puzzle",
+      "parameters": []
+    },
+    "studio.shell/card-star": {
+      "defaultMessage": "Star",
+      "parameters": []
+    },
     "studio.shell/chooser-basic": {
       "defaultMessage": "Content",
       "parameters": []
@@ -687,6 +727,38 @@
     },
     "studio.shell/chooser-page": {
       "defaultMessage": "the page",
+      "parameters": []
+    },
+    "studio.shell/columns-add": {
+      "defaultMessage": "Add column",
+      "parameters": []
+    },
+    "studio.shell/columns-cell": {
+      "defaultMessage": "Column {number}",
+      "parameters": ["number"]
+    },
+    "studio.shell/columns-changed": {
+      "defaultMessage": "Layout updated to fit {count} across.",
+      "parameters": ["count"]
+    },
+    "studio.shell/columns-first": {
+      "defaultMessage": "Choose up to 12 columns. Existing blocks stay together in the first column.",
+      "parameters": []
+    },
+    "studio.shell/columns-full": {
+      "defaultMessage": "This section has too many blocks to wrap in a single edit. Group some blocks first.",
+      "parameters": []
+    },
+    "studio.shell/columns-group": {
+      "defaultMessage": "Column group {number}",
+      "parameters": ["number"]
+    },
+    "studio.shell/columns-per-row": {
+      "defaultMessage": "Columns per row",
+      "parameters": []
+    },
+    "studio.shell/columns-wrap": {
+      "defaultMessage": "Up to 12 across. Fewer columns move the extra items to the next row.",
       "parameters": []
     },
     "studio.shell/command-apply-pattern": {
@@ -753,12 +825,32 @@
       "defaultMessage": "Duplicate",
       "parameters": []
     },
+    "studio.shell/fields-help": {
+      "defaultMessage": "Link a field to show its value from Kumwe. Changes to the source will follow automatically.",
+      "parameters": []
+    },
+    "studio.shell/grid-across": {
+      "defaultMessage": "Items per row",
+      "parameters": []
+    },
+    "studio.shell/grid-arrange": {
+      "defaultMessage": "Arrange items",
+      "parameters": []
+    },
     "studio.shell/heading-level": {
       "defaultMessage": "Heading level",
       "parameters": []
     },
     "studio.shell/history-label": {
       "defaultMessage": "History",
+      "parameters": []
+    },
+    "studio.shell/inspector-add-action": {
+      "defaultMessage": "Add action",
+      "parameters": []
+    },
+    "studio.shell/inspector-add-item": {
+      "defaultMessage": "Add item",
       "parameters": []
     },
     "studio.shell/inspector-add-override": {
@@ -834,11 +926,11 @@
       "parameters": []
     },
     "studio.shell/inspector-binding-no-compatible-fields": {
-      "defaultMessage": "No compatible model fields",
+      "defaultMessage": "No matching fields available",
       "parameters": []
     },
     "studio.shell/inspector-binding-non-field-source": {
-      "defaultMessage": "This port uses a non-field source. Choosing a model field replaces that source explicitly.",
+      "defaultMessage": "Choosing a field replaces the current content source.",
       "parameters": []
     },
     "studio.shell/inspector-binding-port-label": {
@@ -847,6 +939,10 @@
     },
     "studio.shell/inspector-binding-required": {
       "defaultMessage": " (required)",
+      "parameters": []
+    },
+    "studio.shell/inspector-binding-static": {
+      "defaultMessage": "Linking replaces the current value.",
       "parameters": []
     },
     "studio.shell/inspector-binding-value-label": {
@@ -859,6 +955,14 @@
     },
     "studio.shell/inspector-bindings-heading": {
       "defaultMessage": "Bindings",
+      "parameters": []
+    },
+    "studio.shell/inspector-clear-label": {
+      "defaultMessage": "Clear content for {port}",
+      "parameters": ["port"]
+    },
+    "studio.shell/inspector-clear-value": {
+      "defaultMessage": "Clear content",
       "parameters": []
     },
     "studio.shell/inspector-content": {
@@ -877,12 +981,24 @@
       "defaultMessage": "Remove",
       "parameters": []
     },
+    "studio.shell/inspector-devices": {
+      "defaultMessage": "Screen size overrides",
+      "parameters": []
+    },
+    "studio.shell/inspector-devices-help": {
+      "defaultMessage": "Change a setting for this screen size only. Remove an override to use the default again.",
+      "parameters": []
+    },
     "studio.shell/inspector-dynamic": {
       "defaultMessage": "Dynamic content",
       "parameters": []
     },
     "studio.shell/inspector-empty": {
       "defaultMessage": "Select a block to inspect its contract.",
+      "parameters": []
+    },
+    "studio.shell/inspector-field-details": {
+      "defaultMessage": "Field details",
       "parameters": []
     },
     "studio.shell/inspector-heading": {
@@ -1037,9 +1153,21 @@
       "defaultMessage": "Settings",
       "parameters": []
     },
+    "studio.shell/inspector-technical": {
+      "defaultMessage": "Block details and code",
+      "parameters": []
+    },
     "studio.shell/inspector-type": {
       "defaultMessage": "Type",
       "parameters": []
+    },
+    "studio.shell/inspector-unlink": {
+      "defaultMessage": "Unlink field",
+      "parameters": []
+    },
+    "studio.shell/inspector-unlink-label": {
+      "defaultMessage": "Unlink field for {port}",
+      "parameters": ["port"]
     },
     "studio.shell/inspector-unset": {
       "defaultMessage": "Unset",
@@ -1129,6 +1257,62 @@
       "defaultMessage": "{block} needs a value for “{field}”.",
       "parameters": ["block", "field"]
     },
+    "studio.shell/motion-delay": {
+      "defaultMessage": "Start delay (ms)",
+      "parameters": []
+    },
+    "studio.shell/motion-direction": {
+      "defaultMessage": "Move toward",
+      "parameters": []
+    },
+    "studio.shell/motion-distance": {
+      "defaultMessage": "Distance (px)",
+      "parameters": []
+    },
+    "studio.shell/motion-duration": {
+      "defaultMessage": "Duration (ms)",
+      "parameters": []
+    },
+    "studio.shell/motion-ease": {
+      "defaultMessage": "Smooth",
+      "parameters": []
+    },
+    "studio.shell/motion-easing": {
+      "defaultMessage": "Speed curve",
+      "parameters": []
+    },
+    "studio.shell/motion-in": {
+      "defaultMessage": "Start slowly",
+      "parameters": []
+    },
+    "studio.shell/motion-in-out": {
+      "defaultMessage": "Start and finish slowly",
+      "parameters": []
+    },
+    "studio.shell/motion-linear": {
+      "defaultMessage": "Constant speed",
+      "parameters": []
+    },
+    "studio.shell/motion-out": {
+      "defaultMessage": "Finish slowly",
+      "parameters": []
+    },
+    "studio.shell/motion-reduced": {
+      "defaultMessage": "Your device is set to reduce motion.",
+      "parameters": []
+    },
+    "studio.shell/motion-replay": {
+      "defaultMessage": "Replay animation",
+      "parameters": []
+    },
+    "studio.shell/motion-scroll": {
+      "defaultMessage": "Parallax follows the page as you scroll. Replay previews the movement.",
+      "parameters": []
+    },
+    "studio.shell/motion-updated": {
+      "defaultMessage": "Animation updated.",
+      "parameters": []
+    },
     "studio.shell/move-destination-label": {
       "defaultMessage": "Move block to another position or slot",
       "parameters": []
@@ -1145,12 +1329,28 @@
       "defaultMessage": "Move down",
       "parameters": []
     },
+    "studio.shell/move-downward": {
+      "defaultMessage": "Down",
+      "parameters": []
+    },
+    "studio.shell/move-leftward": {
+      "defaultMessage": "Left",
+      "parameters": []
+    },
+    "studio.shell/move-rightward": {
+      "defaultMessage": "Right",
+      "parameters": []
+    },
     "studio.shell/move-slot-collection": {
       "defaultMessage": "{parent}: {slot} slot",
       "parameters": ["parent", "slot"]
     },
     "studio.shell/move-up": {
       "defaultMessage": "Move up",
+      "parameters": []
+    },
+    "studio.shell/move-upward": {
+      "defaultMessage": "Up",
       "parameters": []
     },
     "studio.shell/outline-column-of": {
@@ -1297,8 +1497,140 @@
       "defaultMessage": "Show sidebar",
       "parameters": []
     },
+    "studio.shell/stack-block": {
+      "defaultMessage": "One below another",
+      "parameters": []
+    },
+    "studio.shell/stack-flow": {
+      "defaultMessage": "Arrange blocks",
+      "parameters": []
+    },
+    "studio.shell/stack-inline": {
+      "defaultMessage": "Side by side",
+      "parameters": []
+    },
     "studio.shell/status-label": {
       "defaultMessage": "Status",
+      "parameters": []
+    },
+    "studio.shell/text-style-body": {
+      "defaultMessage": "Body",
+      "parameters": []
+    },
+    "studio.shell/text-style-bold": {
+      "defaultMessage": "Bold",
+      "parameters": []
+    },
+    "studio.shell/text-style-classic": {
+      "defaultMessage": "Times New Roman",
+      "parameters": []
+    },
+    "studio.shell/text-style-clear": {
+      "defaultMessage": "Use theme color",
+      "parameters": []
+    },
+    "studio.shell/text-style-color": {
+      "defaultMessage": "Text color",
+      "parameters": []
+    },
+    "studio.shell/text-style-decoration": {
+      "defaultMessage": "Decoration",
+      "parameters": []
+    },
+    "studio.shell/text-style-font": {
+      "defaultMessage": "Font",
+      "parameters": []
+    },
+    "studio.shell/text-style-heading": {
+      "defaultMessage": "Text style",
+      "parameters": []
+    },
+    "studio.shell/text-style-hex": {
+      "defaultMessage": "Hex color",
+      "parameters": []
+    },
+    "studio.shell/text-style-invalid": {
+      "defaultMessage": "Use a hex color such as #2670CA.",
+      "parameters": []
+    },
+    "studio.shell/text-style-italic": {
+      "defaultMessage": "Italic",
+      "parameters": []
+    },
+    "studio.shell/text-style-link": {
+      "defaultMessage": "Font, color & decoration",
+      "parameters": []
+    },
+    "studio.shell/text-style-medium": {
+      "defaultMessage": "Medium",
+      "parameters": []
+    },
+    "studio.shell/text-style-mono": {
+      "defaultMessage": "Monospace",
+      "parameters": []
+    },
+    "studio.shell/text-style-none": {
+      "defaultMessage": "None",
+      "parameters": []
+    },
+    "studio.shell/text-style-normal": {
+      "defaultMessage": "Normal",
+      "parameters": []
+    },
+    "studio.shell/text-style-overline": {
+      "defaultMessage": "Overline",
+      "parameters": []
+    },
+    "studio.shell/text-style-regular": {
+      "defaultMessage": "Regular",
+      "parameters": []
+    },
+    "studio.shell/text-style-reset": {
+      "defaultMessage": "Reset",
+      "parameters": []
+    },
+    "studio.shell/text-style-sans": {
+      "defaultMessage": "Arial",
+      "parameters": []
+    },
+    "studio.shell/text-style-serif": {
+      "defaultMessage": "Georgia",
+      "parameters": []
+    },
+    "studio.shell/text-style-strike": {
+      "defaultMessage": "Strikethrough",
+      "parameters": []
+    },
+    "studio.shell/text-style-style": {
+      "defaultMessage": "Style",
+      "parameters": []
+    },
+    "studio.shell/text-style-summary": {
+      "defaultMessage": "Summary",
+      "parameters": []
+    },
+    "studio.shell/text-style-system": {
+      "defaultMessage": "System UI",
+      "parameters": []
+    },
+    "studio.shell/text-style-theme": {
+      "defaultMessage": "Theme",
+      "parameters": []
+    },
+    "studio.shell/text-style-title": {
+      "defaultMessage": "Title",
+      "parameters": []
+    },
+    "studio.shell/text-style-underline": {
+      "defaultMessage": "Underline",
+      "parameters": []
+    },
+    "studio.shell/text-style-updated": {
+      "defaultMessage": "Text style updated.",
+      "parameters": []
+    },
+    "studio.shell/text-style-weight": {
+      "defaultMessage": "Weight",
       "parameters": []
     },
     "studio.shell/undo": {

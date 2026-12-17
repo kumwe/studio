@@ -223,6 +223,14 @@ describe('model-projected inspector bindings', () => {
       'Contact (contact)',
       'Category (category)',
     ]);
+    const row = select.closest('.inspector-binding-model');
+    const details = row?.querySelector('details.inspector-field-details');
+    expect(details?.hasAttribute('open')).toBe(false);
+    expect(details?.querySelector('summary')?.textContent?.trim()).toBe('Field details');
+    expect(details?.querySelector('.inspector-binding-path')?.textContent).toBe('title');
+    expect(
+      row?.querySelector(':scope > button.inspector-binding-remove')?.textContent?.trim(),
+    ).toBe('Unlink field');
     expect(select.dataset.authoringControl).toBe('studio.control/single-line-text');
     expect(
       element.shadowRoot?.querySelector(

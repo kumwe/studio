@@ -75,7 +75,11 @@ export async function openAdvancedInspector(shell: Locator): Promise<void> {
   await expect(disclosure).toHaveCount(1);
   const open = await disclosure.evaluate((element) => (element as HTMLDetailsElement).open);
   if (!open) {
-    await disclosure.locator('summary').click();
+    await disclosure.locator(':scope > summary').click();
+  }
+  const technical = disclosure.locator('details.inspector-technical').first();
+  if (!(await technical.evaluate((element) => (element as HTMLDetailsElement).open))) {
+    await technical.locator(':scope > summary').click();
   }
 }
 

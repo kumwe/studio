@@ -10,7 +10,8 @@ import {
 import {
   STUDIO_PROTOCOL_MAXIMUM_COMMAND_POLICY_LIMITS,
   StudioSession,
-  type StudioCommandPolicyLimits,
+  invertCommand,
+  type StudioSessionPolicyOptions,
 } from '../src/index.js';
 
 const REQUIRED_PERMISSION: QualifiedName = 'studio.permission/edit-protected';
@@ -62,18 +63,11 @@ function document(roots: BlueprintNode[]): BlueprintDocument {
   };
 }
 
-function session(
-  roots: BlueprintNode[],
-  options: {
-    limits?: Readonly<Partial<StudioCommandPolicyLimits>>;
-    permissions?: readonly QualifiedName[];
-  } = {},
-): StudioSession {
+function session(roots: BlueprintNode[], options: StudioSessionPolicyOptions = {}): StudioSession {
   return new StudioSession({
+    ...options,
     document: document(roots),
-    ...(options.limits === undefined ? {} : { limits: options.limits }),
     mode: 'blueprint',
-    ...(options.permissions === undefined ? {} : { permissions: options.permissions }),
     sessionGeneration: 'generation-1',
   });
 }
@@ -113,7 +107,7 @@ function setProperty(nodeId: string, property: string, value: JsonValue): Bluepr
 function expectAtomicRejection(
   current: StudioSession,
   rejected: BlueprintCommand,
-  code: 'permission-forbidden' | 'resource-limit',
+  code: 'permission-forbidden' | 'resource-limit' | 'unsupported-command',
 ): void {
   const before = current.document;
   const selection = current.selection;
@@ -125,6 +119,103 @@ function expectAtomicRejection(
   expect(current.canUndo).toBe(false);
   expect(current.canRedo).toBe(false);
 }
+
+describe('StudioSession local text and motion overrides', () => {
+  const motion = { duration: 450, direction: 'left' } as const;
+  const typography = { heading: { color: '#00Ac45', font: 'sans' } } as const;
+  const setText = command('studio.command/set-typography', { nodeId: 'root', typography });
+  const setMotion = command('studio.command/set-motion', { nodeId: 'root', motion });
+  const motionFeature = { id: 'studio.renderer/motion', version: '1.0.0' } as const;
+  const textFeature = { id: 'studio.renderer/typography', version: '1.0.0' } as const;
+  const hostCapabilities = { capabilities: [motionFeature, textFeature] };
+
+  it('negotiates each capability and version separately and respects node permissions', () => {
+    const textOnly = session([node('root')], {
+      hostCapabilities: { capabilities: [textFeature, { ...motionFeature, version: '2.0.0' }] },
+    });
+    expectAtomicRejection(textOnly, setMotion, 'unsupported-command');
+    expect(textOnly.execute(setText).roots[0]?.typography).toStrictEqual(typography);
+    const motionOnly = session([node('root')], {
+      hostCapabilities: { capabilities: [motionFeature] },
+    });
+    expectAtomicRejection(motionOnly, setText, 'unsupported-command');
+    expect(motionOnly.execute(setMotion).roots[0]?.motion).toStrictEqual(motion);
+    const protectedSession = session([node('root', { permission: REQUIRED_PERMISSION })], {
+      hostCapabilities,
+    });
+    expectAtomicRejection(protectedSession, setText, 'permission-forbidden');
+    expectAtomicRejection(protectedSession, setMotion, 'permission-forbidden');
+  });
+
+  it('blocks unsupported styles inside batches and inserted subtrees but preserves existing overrides', () => {
+    const current = session([{ ...node('root'), motion }], {
+      hostCapabilities: { capabilities: [] },
+    });
+    expectAtomicRejection(
+      current,
+      command('studio.command/batch', {
+        operations: [
+          {
+            type: 'studio.command/set-property',
+            payload: { nodeId: 'root', property: 'title', value: 'Changed' },
+          },
+          { type: setText.type, payload: setText.payload },
+        ],
+      }),
+      'unsupported-command',
+    );
+    expectAtomicRejection(
+      current,
+      insert(node('new', { children: [{ ...node('child'), motion }] })),
+      'unsupported-command',
+    );
+    expect(current.execute(setProperty('root', 'title', 'Changed')).roots[0]?.motion).toStrictEqual(
+      motion,
+    );
+  });
+
+  it('clears by omission and restores both overrides in one inverse, leaving design and locks untouched', () => {
+    const current = session(
+      [{ ...node('root'), motion, typography, properties: { design: { animation: 'slide' } } }],
+      { hostCapabilities },
+    );
+    const before = current.document;
+    const clear = command('studio.command/batch', {
+      operations: [
+        { type: setText.type, payload: { nodeId: 'root' } },
+        { type: setMotion.type, payload: { nodeId: 'root' } },
+      ],
+    });
+    const inverse = invertCommand(before, clear, { id: 'commands/restore-style' });
+    const after = current.execute(clear);
+    expect(after.roots[0]).not.toHaveProperty('motion');
+    expect(after.roots[0]).not.toHaveProperty('typography');
+    expect(after.roots[0]?.properties).toStrictEqual(before.roots[0]?.properties);
+    expect(after.dependencyLock).toStrictEqual(before.dependencyLock);
+    expect(current.execute(inverse)).toStrictEqual(before);
+    expect(current.undo()).toStrictEqual(after);
+    expect(current.redo()).toStrictEqual(before);
+  });
+
+  it('rejects malformed values before draft state advances', () => {
+    const current = session([node('root')], { hostCapabilities });
+    expect(() =>
+      current.execute(
+        command('studio.command/set-typography', {
+          nodeId: 'root',
+          typography: { body: { color: 'url(image)' } },
+        }),
+      ),
+    ).toThrow(TypeError);
+    expect(() =>
+      current.execute(
+        command('studio.command/set-motion', { nodeId: 'root', motion: { duration: 9000 } }),
+      ),
+    ).toThrow(RangeError);
+    expect(current.stateVersion).toBe(0);
+    expect(current.canUndo).toBe(false);
+  });
+});
 
 describe('StudioSession command resource policy', () => {
   it('rejects a projected node count above maxNodes atomically', () => {

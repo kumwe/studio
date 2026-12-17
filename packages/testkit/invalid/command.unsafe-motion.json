@@ -1,0 +1,19 @@
+{
+  "schema": "command.schema.json",
+  "description": "The motion command rejects unrecognized choices and URLs.",
+  "value": {
+    "artifactId": "vector.blueprint",
+    "baseStateVersion": 0,
+    "contractVersion": "0.1-draft",
+    "id": "vector.command.set-motion",
+    "kind": "command",
+    "payload": {
+      "nodeId": "text-a",
+      "motion": {
+        "direction": "url(image)"
+      }
+    },
+    "sessionGeneration": "session-r1",
+    "type": "studio.command/set-motion"
+  }
+}

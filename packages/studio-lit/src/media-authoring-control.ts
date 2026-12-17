@@ -46,16 +46,25 @@ class StudioMediaReferenceControl implements StudioAuthoringControlHandle<
   public readonly readOnly: boolean;
   #error: string | undefined;
   #lastValid: MediaReference | undefined;
+  readonly #mode: 'single' | 'collection' | number;
+  #browsing: boolean;
+  #editing = false;
 
   public constructor(
     options: StudioAuthoringControlOptions,
     services: StudioMediaAuthoringServices,
+    // A numbered gallery item shares the picker but owns its own usage settings.
+    mode: 'single' | 'collection' | number = 'single',
   ) {
     this.#holder = group(options.holder, 'Media picker');
+    this.#mode = mode;
     this.#onChange = options.onChange;
     this.#uploadsEnabled = services.uploadsEnabled !== false;
     this.#lastValid = optionalReference(options.value);
-    const uploadTransport = services.uploadTransportFactory?.() ?? services.uploadTransport;
+    const uploadTransport =
+      typeof mode === 'number'
+        ? undefined
+        : (services.uploadTransportFactory?.() ?? services.uploadTransport);
     this.#controller = new StudioMediaFieldController({
       ...(options.binding === undefined ? {} : { binding: options.binding }),
       ...(options.mediaTypes === undefined ? {} : { mediaTypes: [...options.mediaTypes] }),
@@ -67,6 +76,15 @@ class StudioMediaReferenceControl implements StudioAuthoringControlHandle<
       ...(this.#lastValid === undefined ? {} : { value: this.#lastValid }),
     });
     this.readOnly = this.#controller.state.readOnly;
+    this.#browsing =
+      !this.readOnly &&
+      this.#lastValid === undefined &&
+      !options.holder.hasAttribute('data-optional-media');
+    this.#unsubscribe = this.#controller.subscribe(() => {
+      if (!this.#editing) this.#render();
+    });
+    // Collection members never browse or start independent requests.
+    if (typeof mode === 'number') return;
     this.#holder.addEventListener('dragover', (event) => {
       if (!this.readOnly && this.#uploadsEnabled) event.preventDefault();
     });
@@ -79,9 +97,8 @@ class StudioMediaReferenceControl implements StudioAuthoringControlHandle<
       if (this.readOnly || !this.#uploadsEnabled || event.clipboardData === null) return;
       void this.#run(() => this.#controller.paste(event.clipboardData?.items ?? []));
     });
-    this.#unsubscribe = this.#controller.subscribe(() => this.#render());
-    if (this.#lastValid === undefined) void this.#run(() => this.#controller.open());
-    else void this.#run(() => this.#controller.resolve());
+    if (this.#browsing) void this.#run(() => this.#controller.open());
+    else if (this.#lastValid !== undefined) void this.#run(() => this.#controller.resolve());
   }
 
   public destroy(): void {
@@ -91,7 +108,7 @@ class StudioMediaReferenceControl implements StudioAuthoringControlHandle<
   }
 
   public focus(): void {
-    this.#holder.querySelector<HTMLElement>('[aria-label="Search media"]')?.focus();
+    this.#holder.querySelector<HTMLElement>('input:enabled,button:enabled')?.focus();
   }
 
   public value(): MediaReference | undefined {
@@ -109,19 +126,126 @@ class StudioMediaReferenceControl implements StudioAuthoringControlHandle<
     } else if (valid) {
       this.#lastValid = undefined;
     }
+    this.#browsing = this.#mode === 'collection';
     this.#onChange?.({ valid, value: this.value() });
+  }
+
+  // Retain the input DOM and selection during synchronous value notifications.
+  #edit(change: () => void): void {
+    this.#editing = true;
+    try {
+      change();
+    } finally {
+      this.#editing = false;
+    }
   }
 
   #render(): void {
     const state = this.#controller.state;
+    const focused = this.#holder.matches(':focus-within');
+    this.#holder.replaceChildren(this.#browsing ? this.#browser(state) : this.#selection(state));
+    const status = document.createElement('p');
+    status.setAttribute('role', state.status === 'error' ? 'alert' : 'status');
+    status.setAttribute('aria-live', 'polite');
+    status.textContent = this.#statusText(state);
+    if (status.textContent) this.#holder.append(status);
+    if (state.upload?.state === 'failed') {
+      this.#holder.append(
+        button(
+          'Retry media upload',
+          () => {
+            void this.#run(() => this.#controller.retryUpload());
+          },
+          this.readOnly,
+        ),
+      );
+    }
+    if (
+      state.upload !== undefined &&
+      !['cancelled', 'complete', 'failed'].includes(state.upload.state)
+    ) {
+      this.#holder.append(button('Cancel media upload', () => this.#controller.cancelUpload()));
+    }
+
+    if (focused) this.focus();
+  }
+
+  #selection(state: StudioMediaFieldState): HTMLElement {
+    const usage = document.createElement('section');
+    usage.setAttribute('aria-label', 'Selected media usage');
+    const value = state.value;
+    if (typeof this.#mode === 'number' && value !== undefined) {
+      this.#renderUsage(usage, value);
+      return usage;
+    }
+    const actions = document.createElement('div');
+    actions.className = 'media-actions';
+    actions.append(
+      button(
+        value === undefined ? 'Choose media' : 'Replace media',
+        () => {
+          this.#browsing = true;
+          void this.#run(() => this.#controller.open());
+          this.focus();
+        },
+        this.readOnly,
+      ),
+    );
+    if (value !== undefined) {
+      const selected = document.createElement('p');
+      selected.textContent = state.asset?.filename ?? value.assetId;
+      if (state.asset?.state === 'ready' && state.asset.id === value.assetId)
+        selected.dataset.mediaAsset = value.assetId;
+      usage.append(selected);
+      actions.append(button('Clear media', () => this.#controller.clear(), this.readOnly));
+    }
+    usage.append(actions);
+    if (
+      value !== undefined &&
+      !this.#holder.parentElement?.hasAttribute('data-media-source-only')
+    ) {
+      this.#renderUsage(usage, value);
+    }
+    return usage;
+  }
+
+  #browser(state: StudioMediaFieldState): HTMLElement {
     const browser = document.createElement('section');
     browser.setAttribute('aria-label', 'Media library');
-    const search = input('Search media', '', this.readOnly);
-    const searchButton = button('Search media library', () => {
-      void this.#run(() => this.#controller.search(search.value));
+    const search = input(
+      'Search media',
+      this.#holder.querySelector<HTMLInputElement>('[aria-label="Search media"]')?.value ?? '',
+      this.readOnly,
+    );
+    const actions = document.createElement('div');
+    actions.className = 'media-actions';
+    const searchButton = button(
+      'Search media library',
+      () => {
+        void this.#run(() => this.#controller.search(search.value));
+      },
+      this.readOnly,
+    );
+    searchButton.textContent = 'Search';
+    search.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.isComposing) {
+        event.preventDefault();
+        searchButton.click();
+      }
     });
-    searchButton.disabled = this.readOnly;
-    browser.append(search, searchButton);
+    actions.append(searchButton);
+    browser.append(field('Search media', search), actions);
+    if (this.#mode !== 'collection' && state.status !== 'uploading') {
+      actions.append(
+        button('Cancel', () => {
+          this.#browsing = false;
+          this.#error = undefined;
+          if (state.value !== undefined && state.asset === undefined)
+            void this.#run(() => this.#controller.resolve());
+          else this.#render();
+        }),
+      );
+    }
     for (const asset of state.library.assets) {
       browser.append(
         button(
@@ -155,111 +279,161 @@ class StudioMediaReferenceControl implements StudioAuthoringControlHandle<
       const file = upload.files?.[0];
       if (file !== undefined) void this.#run(() => this.#controller.upload(file));
     });
-    browser.append(upload);
-
-    const status = document.createElement('p');
-    status.setAttribute('role', state.status === 'error' ? 'alert' : 'status');
-    status.setAttribute('aria-live', 'polite');
-    status.textContent = this.#statusText(state);
-    browser.append(status);
-    if (state.upload?.state === 'failed') {
-      browser.append(
-        button(
-          'Retry media upload',
-          () => {
-            void this.#run(() => this.#controller.retryUpload());
-          },
-          this.readOnly,
-        ),
-      );
-    }
-    if (
-      state.upload !== undefined &&
-      !['cancelled', 'complete', 'failed'].includes(state.upload.state)
-    ) {
-      browser.append(button('Cancel media upload', () => this.#controller.cancelUpload()));
-    }
-
-    const usage = document.createElement('section');
-    usage.setAttribute('aria-label', 'Selected media usage');
-    if (state.value === undefined) {
-      usage.append(document.createTextNode('No media selected.'));
-    } else {
-      this.#renderUsage(usage, state);
-    }
-    this.#holder.replaceChildren(browser, usage);
+    upload.hidden = !this.#uploadsEnabled;
+    browser.append(upload.hidden ? upload : field('Upload media', upload));
+    return browser;
   }
 
-  #renderUsage(holder: HTMLElement, state: StudioMediaFieldState): void {
-    const value = state.value;
-    if (value === undefined) return;
-    const selected = document.createElement('p');
-    selected.textContent =
-      state.status === 'orphaned'
-        ? `Missing media ${value.assetId}. Select a replacement.`
-        : `Selected media ${state.asset?.filename ?? value.assetId}.`;
-    holder.append(selected);
-    const decorative = document.createElement('input');
-    decorative.type = 'checkbox';
-    decorative.checked = value.accessibility.mode === 'decorative';
-    decorative.disabled = this.readOnly;
-    decorative.setAttribute('aria-label', 'Media is decorative');
-    decorative.addEventListener('change', () => this.#controller.setDecorative(decorative.checked));
-    holder.append(decorative);
+  #renderUsage(holder: HTMLElement, value: MediaReference): void {
+    const background = this.#holder.parentElement?.hasAttribute('data-media-background');
+    const name = typeof this.#mode === 'number' ? `Media ${this.#mode}` : 'Media';
     const accessibility = value.accessibility;
-    const informative = accessibility.mode === 'informative';
-    const alt = input(
-      'Media alternative text',
-      accessibility.mode === 'informative' ? accessibility.altText : '',
-      this.readOnly || !informative,
-    );
-    alt.maxLength = 5_000;
-    alt.addEventListener('input', () => this.#controller.setAltText(alt.value));
-    const caption = input(
-      'Media caption',
-      accessibility.mode === 'informative' ? (accessibility.caption ?? '') : '',
-      this.readOnly || !informative,
-    );
-    caption.maxLength = 20_000;
-    caption.addEventListener('input', () => this.#controller.setCaption(caption.value));
-    holder.append(alt, caption);
+    const display = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent =
+      !background && accessibility.mode === 'informative'
+        ? 'Caption and display'
+        : 'Display settings';
+    display.open = this.#holder.querySelector('details')?.open ?? false;
+    display.append(summary);
+    if (!background && accessibility.mode === 'bound') {
+      holder.append('Alternative text comes from linked content.');
+    } else if (!background) {
+      if (accessibility.mode === 'informative') {
+        const alt = input(
+          name + ' alternative text',
+          accessibility.altText,
+          this.readOnly,
+          'textarea',
+        );
+        alt.rows = 3;
+        alt.maxLength = 5_000;
+        alt.required = true;
+        alt.placeholder = 'Describe the image for screen readers';
+        alt.addEventListener(typeof this.#mode === 'number' ? 'change' : 'input', () =>
+          this.#edit(() => this.#controller.setAltText(alt.value)),
+        );
+        holder.append(field('Alternative text', alt));
+        const caption = input(
+          name + ' caption',
+          accessibility.caption ?? '',
+          this.readOnly,
+          'textarea',
+        );
+        caption.maxLength = 20_000;
+        caption.addEventListener('input', () =>
+          this.#edit(() => this.#controller.setCaption(caption.value)),
+        );
+        display.append(field('Caption', caption));
+      }
 
-    const focalX = numberInput('Media focal point x', value.focalPoint?.x ?? 0.5, this.readOnly);
-    const focalY = numberInput('Media focal point y', value.focalPoint?.y ?? 0.5, this.readOnly);
-    const setFocal = (): void => {
-      this.#controller.setFocalPoint({ x: focalX.valueAsNumber, y: focalY.valueAsNumber });
-    };
-    focalX.addEventListener('change', setFocal);
-    focalY.addEventListener('change', setFocal);
-    holder.append(focalX, focalY);
+      const decorative = input(name + ' is decorative', '', this.readOnly);
+      decorative.type = 'checkbox';
+      decorative.checked = accessibility.mode === 'decorative';
+      decorative.addEventListener('change', () => {
+        this.#controller.setDecorative(decorative.checked);
+        this.#holder.querySelector<HTMLInputElement>('input[type=checkbox]')?.focus();
+      });
+      holder.append(field('Decorative image (skip in screen readers)', decorative));
+    }
 
     const role = input(
-      'Media rendition role',
+      name + ' rendition role',
       value.renditionIntent?.role ?? 'content',
       this.readOnly,
     );
-    role.maxLength = 64;
+    role.maxLength = 100;
+    role.pattern = '[a-z][a-z0-9]*(?:[._\\-][a-z0-9]+)*';
+    const inherited = this.#holder.parentElement?.dataset.mediaFit;
+    const defaultFit = inherited ? fitLabels[inherited] : undefined;
     const fit = select(
-      'Media rendition fit',
-      ['contain', 'cover', 'fill', 'scale-down'],
-      value.renditionIntent?.fit ?? 'cover',
+      name + ' rendition fit',
+      {
+        '': defaultFit === undefined ? 'Automatic' : 'Block default · ' + defaultFit,
+        ...fitLabels,
+      },
+      value.renditionIntent?.fit ?? '',
       this.readOnly,
     );
-    const setRendition = (): void => {
-      this.#controller.setRenditionIntent({
-        fit: fit.value as 'contain' | 'cover' | 'fill' | 'scale-down',
-        role: role.value.trim() || 'content',
-      });
+    const focal = this.#focalPoint(value);
+    const update = (): void => {
+      focal.hidden = (fit.value || inherited) === 'fill';
     };
+    const setRendition = (): void => {
+      update();
+      if (!role.reportValidity()) return;
+      const intent: NonNullable<MediaReference['renditionIntent']> = {
+        ...value.renditionIntent,
+        role: role.value.trim() || 'content',
+      };
+      if (fit.value === '') delete intent.fit;
+      else intent.fit = fit.value as 'contain' | 'cover' | 'fill' | 'scale-down';
+      this.#edit(() => this.#controller.setRenditionIntent(intent));
+    };
+    update();
     role.addEventListener('change', setRendition);
     fit.addEventListener('change', setRendition);
-    holder.append(role, fit);
-    holder.append(
-      button('Replace media', () => this.focus(), this.readOnly),
-      button('Clear media', () => this.#controller.clear(), this.readOnly),
+    const delivery = document.createElement('details');
+    const title = document.createElement('summary');
+    title.textContent = 'Image delivery';
+    delivery.append(
+      title,
+      field('Media role', role),
+      'Your site can use this name to choose an image size.',
     );
+    display.append(field('Image fit', fit), focal, delivery);
+    holder.append(display);
   }
 
+  #focalPoint(value: MediaReference): HTMLElement {
+    const group = document.createElement('div');
+    const x = numberInput('Media focal point x', value.focalPoint?.x ?? 0.5, this.readOnly);
+    const y = numberInput('Media focal point y', value.focalPoint?.y ?? 0.5, this.readOnly);
+    const points = {
+      '50,50': 'Center',
+      '0,0': 'Top left',
+      '50,0': 'Top center',
+      '100,0': 'Top right',
+      '0,50': 'Center left',
+      '100,50': 'Center right',
+      '0,100': 'Bottom left',
+      '50,100': 'Bottom center',
+      '100,100': 'Bottom right',
+      custom: 'Custom',
+    };
+    const key = x.value + ',' + y.value;
+    const preset = select(
+      typeof this.#mode === 'number' ? `Focal point ${this.#mode}` : 'Focal point',
+      points,
+      key in points ? key : 'custom',
+      this.readOnly,
+    );
+    const custom = document.createElement('div');
+    custom.className = 'media-focal';
+    custom.hidden = preset.value !== 'custom';
+    custom.append(field('From left (%)', x), field('From top (%)', y));
+    const setFocal = (): void => {
+      if (!x.reportValidity() || !y.reportValidity()) return;
+      this.#edit(() =>
+        this.#controller.setFocalPoint({ x: x.valueAsNumber / 100, y: y.valueAsNumber / 100 }),
+      );
+    };
+    x.addEventListener('change', setFocal);
+    y.addEventListener('change', setFocal);
+    preset.addEventListener('change', () => {
+      custom.hidden = preset.value !== 'custom';
+      if (!custom.hidden) return;
+      const [left, top] = preset.value.split(',');
+      if (left === undefined || top === undefined) return;
+      x.value = left;
+      y.value = top;
+      setFocal();
+    });
+    const hint = document.createElement('small');
+    hint.textContent = 'Choose the area to keep visible when the image is cropped.';
+    group.append(field('Focal point', preset), hint, custom);
+    return group;
+  }
   async #run(action: () => Promise<unknown>): Promise<void> {
     try {
       this.#error = undefined;
@@ -278,15 +452,16 @@ class StudioMediaReferenceControl implements StudioAuthoringControlHandle<
     }
     switch (state.status) {
       case 'browsing':
-        return 'Browse, search, paste, drop, or upload media.';
+        return this.#browsing && state.library.status === 'ready' && !state.library.assets.length
+          ? 'No media found.'
+          : '';
       case 'empty':
-        return 'No media selected.';
+      case 'ready':
+        return '';
       case 'error':
         return 'The media operation needs attention.';
       case 'orphaned':
         return 'The stored media reference is missing. Select a replacement.';
-      case 'ready':
-        return 'Media is ready.';
       case 'uploading':
         return 'Media is processing.';
     }
@@ -300,6 +475,8 @@ class StudioMediaCollectionControl implements StudioAuthoringControlHandle<
   readonly #list: HTMLElement;
   readonly #onChange: StudioAuthoringControlOptions['onChange'];
   readonly #picker: StudioAuthoringControlHandle<MediaReference | undefined>;
+  readonly #items: StudioMediaReferenceControl[] = [];
+  readonly #services: StudioMediaAuthoringServices;
   public readonly readOnly: boolean;
   #lastValid: MediaReference[];
 
@@ -307,6 +484,7 @@ class StudioMediaCollectionControl implements StudioAuthoringControlHandle<
     options: StudioAuthoringControlOptions,
     services: StudioMediaAuthoringServices,
   ) {
+    this.#services = services;
     this.#holder = group(options.holder, 'Media collection editor');
     this.#list = document.createElement('ol');
     this.#list.setAttribute('aria-label', 'Selected media order');
@@ -329,6 +507,7 @@ class StudioMediaCollectionControl implements StudioAuthoringControlHandle<
         value: undefined,
       },
       services,
+      'collection',
     );
     this.#holder.append(pickerHolder, this.#list);
     this.#render();
@@ -336,6 +515,7 @@ class StudioMediaCollectionControl implements StudioAuthoringControlHandle<
 
   public destroy(): void {
     this.#picker.destroy();
+    this.#clearItems();
     this.#holder.remove();
   }
 
@@ -375,41 +555,33 @@ class StudioMediaCollectionControl implements StudioAuthoringControlHandle<
     this.#commit(next);
   }
 
+  #clearItems(): void {
+    for (const control of this.#items.splice(0)) control.destroy();
+  }
+
   #render(): void {
+    this.#clearItems();
     this.#list.replaceChildren();
     for (const [index, reference] of this.#lastValid.entries()) {
       const item = document.createElement('li');
       const label = document.createElement('p');
       label.textContent = `${index + 1}. ${reference.assetId}`;
       item.append(label);
-      const decorative = document.createElement('input');
-      decorative.type = 'checkbox';
-      decorative.checked = reference.accessibility.mode === 'decorative';
-      decorative.disabled = this.readOnly;
-      decorative.setAttribute('aria-label', `Media ${index + 1} is decorative`);
-      decorative.addEventListener('change', () => {
-        const next = structuredClone(this.#lastValid);
-        const selected = next[index];
-        if (selected === undefined) return;
-        selected.accessibility = decorative.checked
-          ? { mode: 'decorative' }
-          : { altText: selected.assetId, mode: 'informative' };
-        this.#commit(next);
-      });
-      item.append(decorative);
-      const alt = input(
-        `Media ${index + 1} alternative text`,
-        reference.accessibility.mode === 'informative' ? reference.accessibility.altText : '',
-        this.readOnly || reference.accessibility.mode !== 'informative',
+      this.#items.push(
+        new StudioMediaReferenceControl(
+          {
+            holder: item,
+            readOnly: this.readOnly,
+            value: reference,
+            onChange: ({ valid, value }) => {
+              if (valid) this.#lastValid[index] = canonicalReference(value);
+              this.#onChange?.({ valid, value: this.value() });
+            },
+          },
+          this.#services,
+          index + 1,
+        ),
       );
-      alt.addEventListener('change', () => {
-        const next = structuredClone(this.#lastValid);
-        const selected = next[index];
-        if (selected?.accessibility.mode !== 'informative') return;
-        selected.accessibility.altText = alt.value;
-        this.#commit(next);
-      });
-      item.append(alt);
       item.append(
         button(
           `Move media ${index + 1} up`,
@@ -682,9 +854,35 @@ function group(holder: HTMLElement, label: string): HTMLElement {
   return element;
 }
 
-function input(label: string, value: string, disabled: boolean): HTMLInputElement {
-  const element = document.createElement('input');
-  element.type = 'text';
+const fitLabels: Record<string, string> = {
+  contain: 'Show whole image',
+  cover: 'Crop to fill',
+  fill: 'Stretch to fill',
+  'scale-down': 'Shrink only',
+};
+
+function field(title: string, control: HTMLElement): HTMLLabelElement {
+  const label = document.createElement('label');
+  if (control instanceof HTMLInputElement && control.type === 'checkbox')
+    label.append(control, title);
+  else label.append(title, control);
+  return label;
+}
+
+function input(label: string, value: string, disabled: boolean): HTMLInputElement;
+function input(
+  label: string,
+  value: string,
+  disabled: boolean,
+  tag: 'textarea',
+): HTMLTextAreaElement;
+function input(
+  label: string,
+  value: string,
+  disabled: boolean,
+  tag: 'input' | 'textarea' = 'input',
+): HTMLInputElement | HTMLTextAreaElement {
+  const element = document.createElement(tag);
   element.value = value;
   element.disabled = disabled;
   element.setAttribute('aria-label', label);
@@ -692,30 +890,28 @@ function input(label: string, value: string, disabled: boolean): HTMLInputElemen
 }
 
 function numberInput(label: string, value: number, disabled: boolean): HTMLInputElement {
-  const element = document.createElement('input');
+  const element = input(label, String(Number((value * 100).toFixed(8))), disabled);
   element.type = 'number';
   element.min = '0';
-  element.max = '1';
-  element.step = '0.01';
-  element.value = String(value);
-  element.disabled = disabled;
-  element.setAttribute('aria-label', label);
+  element.max = '100';
+  element.step = 'any';
+  element.required = true;
   return element;
 }
 
 function select(
   label: string,
-  values: readonly string[],
+  values: Readonly<Record<string, string>>,
   selected: string,
   disabled: boolean,
 ): HTMLSelectElement {
   const element = document.createElement('select');
   element.disabled = disabled;
   element.setAttribute('aria-label', label);
-  for (const value of values) {
+  for (const [value, title] of Object.entries(values)) {
     const option = document.createElement('option');
     option.value = value;
-    option.textContent = value;
+    option.textContent = title;
     option.selected = value === selected;
     element.append(option);
   }

@@ -470,6 +470,7 @@ class BoundContextualPreflight implements StudioContextualPreflightHandle {
 }
 
 class BoundContextualDraftSession implements StudioContextualSession {
+  readonly #hostCapabilities: StudioConfiguration['hostCapabilities'];
   readonly #limits: StudioConfiguration['limits'];
   readonly #maximumHistoryEntries: number;
   readonly #permissions: readonly QualifiedName[];
@@ -485,6 +486,7 @@ class BoundContextualDraftSession implements StudioContextualSession {
   #snapshot!: AuthoringSessionSnapshot;
 
   public constructor(snapshot: AuthoringSessionSnapshot, configuration: StudioConfiguration) {
+    this.#hostCapabilities = cloneContractValue(configuration.hostCapabilities);
     this.#limits = cloneContractValue(configuration.limits);
     this.#maximumHistoryEntries = configuration.limits.maxHistoryEntries;
     this.#permissions = cloneContractValue(configuration.permissions);
@@ -682,6 +684,7 @@ class BoundContextualDraftSession implements StudioContextualSession {
     this.#initialDirty = new Set(snapshot.state.dirty);
     this.#blueprintSession = new StudioSession({
       document: cloneContractValue(snapshot.state.blueprint),
+      hostCapabilities: this.#hostCapabilities,
       limits: this.#limits,
       maximumHistoryEntries: this.#maximumHistoryEntries,
       mode: resolveBlueprintDraftMode(snapshot, this.#readOnly),

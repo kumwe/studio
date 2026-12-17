@@ -256,6 +256,13 @@ describe('Studio strict-CSP rich-text surface', () => {
 
     const type = holder.querySelector<HTMLSelectElement>('[aria-label="Rich text block type"]');
     if (type === null) throw new Error('Missing block type selector.');
+    const menu = type.closest('details');
+    expect(menu?.open).toBe(false);
+    expect(menu?.querySelector('summary')?.textContent).toBe('Add or remove a text block');
+    expect(menu?.querySelector('[aria-label="Remove block"]')).not.toBeNull();
+    expect(holder.querySelector('[aria-label="Move block up"]')).toBeNull();
+    menu?.querySelector('summary')?.click();
+    expect(type.value).toBe('paragraph');
     type.value = 'paragraph';
     holder.querySelector<HTMLButtonElement>('[aria-label="Add rich text block"]')?.click();
     expect(document.activeElement).toBe(

@@ -82,9 +82,10 @@ const EDITOR_CSS = `
 .canvas-page :is(h1,h2,h3,h4,h5,h6){line-height:1.2}
 .canvas-page [data-studio-layout]:empty{min-block-size:4rem;outline:1px dashed #c5cad2;outline-offset:-1px}
 .canvas-page :is(h1,h2,h3,h4,h5,h6,[data-studio-part=value]):empty{min-block-size:1.2em;outline:1px dashed #c5cad2}
-.canvas-page [data-studio-block]{position:relative}
+.canvas-page [data-studio-block]:not([data-studio-position]){position:relative}
 .canvas-page img{max-inline-size:100%;block-size:auto}
-.canvas-page [data-studio-part=action]{display:inline-block;padding:.7em 1.2em;border:1px solid currentColor;border-radius:.3rem;text-decoration:none}
+.canvas-page [data-studio-animation]:not([data-studio-play]){animation:none!important}
+.canvas-page :is(a,span)[data-studio-part=action]{display:inline-block;padding:.7em 1.2em;border:1px solid currentColor;border-radius:.3rem;text-decoration:none}
 `;
 
 /**
@@ -158,6 +159,28 @@ export class StudioLocalCanvas {
 
   public refreshGeometry(): void {
     this.#requestMeasurement();
+  }
+
+  /** Replay only the requested block after the current edit has rendered. */
+  public playMotion(nodeId: NodeId): void {
+    const view = this.#host.ownerDocument.defaultView;
+    if (this.#disposed || !view || view.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+      return;
+    view.requestAnimationFrame(() => {
+      const ready = this.#ready;
+      void ready.then(() => {
+        if (this.#disposed || ready !== this.#ready) return;
+        const element = [
+          ...this.#root.querySelectorAll<HTMLElement>('[data-studio-animation]'),
+        ].find((item) => item.dataset.studioNode === nodeId);
+        if (!element || element.dataset.studioAnimation === 'none') return;
+        this.#root.querySelector('[data-studio-play]')?.removeAttribute('data-studio-play');
+        this.reveal(nodeId);
+        // Flush the reset before replaying an unchanged animation.
+        element.getBoundingClientRect();
+        element.dataset.studioPlay = '';
+      });
+    });
   }
 
   public reveal(nodeId: NodeId, smooth = false): void {
@@ -250,7 +273,15 @@ export class StudioLocalCanvas {
       ) {
         throw new Error('The local canvas renderer did not preserve the exact node inventory.');
       }
-      const enhancements = await enhanceStudioWeb(page, output, { signal: controller.signal });
+      page.querySelector('[data-studio-play]')?.removeAttribute('data-studio-play');
+      const enhancements = await enhanceStudioWeb(
+        page,
+        {
+          ...output,
+          enhancements: output.enhancements.filter((item) => item.kind !== 'motion'),
+        },
+        { signal: controller.signal },
+      );
       if (!this.#current(generation, controller)) {
         enhancements.dispose();
         return;
