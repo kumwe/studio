@@ -7,7 +7,8 @@ type TextPart = keyof StudioTypography;
 type Choice = Exclude<keyof StudioTextStyle, 'color'>;
 
 interface TextStyleControl {
-  node: BlueprintNode;
+  node?: BlueprintNode;
+  page: StudioTypography | undefined;
   parts: readonly TextPart[];
   part: TextPart;
   disabled: boolean;
@@ -46,6 +47,7 @@ const choices = {
 /** Edits just one text role, leaving the block's content and dynamic bindings untouched. */
 export function renderTextStyle({
   node,
+  page,
   parts,
   part,
   disabled,
@@ -55,7 +57,8 @@ export function renderTextStyle({
 }: TextStyleControl): TemplateResult | typeof nothing {
   if (!parts[0]) return nothing;
   const active = parts.includes(part) ? part : parts[0];
-  const current = node.typography?.[active] ?? {};
+  const current = (node ? node.typography : page)?.[active] ?? {};
+  const inherited = node ? page?.[active] : undefined;
   const theme = message('studio.shell/text-style-theme');
 
   function update(field: keyof StudioTextStyle, value: string): void {
@@ -71,6 +74,10 @@ export function renderTextStyle({
   }
 
   function select(field: Choice, label: string): TemplateResult {
+    const source = choices[field].find(([value]) => value === inherited?.[field]);
+    const fallback = source
+      ? message('studio.shell/style-page') + ' · ' + message(source[1])
+      : theme;
     return html`<label>
       <span>${message(label)}</span>
       <select
@@ -81,7 +88,7 @@ export function renderTextStyle({
           if (input instanceof HTMLSelectElement) update(field, input.value);
         }}
       >
-        <option value="" .selected=${current[field] === undefined}>${theme}</option>
+        <option value="" .selected=${current[field] === undefined}>${fallback}</option>
         ${choices[field].map(
           ([option, key]) =>
             html`<option value=${option} .selected=${current[field] === option}>
@@ -112,7 +119,9 @@ export function renderTextStyle({
 
   return html`<section class="text-style" aria-labelledby="text-style-heading">
     <div class="text-style-header">
-      <h3 id="text-style-heading" tabindex="-1">${message('studio.shell/text-style-heading')}</h3>
+      <h3 id="text-style-heading" tabindex="-1">
+        ${message(node ? 'studio.shell/text-style-heading' : 'studio.shell/page-styles')}
+      </h3>
       <button
         type="button"
         ?disabled=${disabled || Object.keys(current).length === 0}
@@ -135,16 +144,21 @@ export function renderTextStyle({
                 >
                   ${message(
                     target === 'heading'
-                      ? 'studio.shell/text-style-title'
-                      : node.type === block.card
-                        ? 'studio.shell/text-style-summary'
-                        : 'studio.shell/text-style-body',
+                      ? node
+                        ? 'studio.shell/text-style-title'
+                        : 'studio.shell/style-headings'
+                      : !node
+                        ? 'studio.shell/style-other-text'
+                        : node.type === block.card
+                          ? 'studio.shell/text-style-summary'
+                          : 'studio.shell/text-style-body',
                   )}
                 </button>`,
             )}
           </div>`
         : nothing
     }
+    ${!node ? html`<p class="hint">${message('studio.shell/page-style-help')}</p>` : nothing}
     ${select('font', 'studio.shell/text-style-font')}
     <div class="text-color">
       <label for="color-picker">${message('studio.shell/text-style-color')}</label>
@@ -153,12 +167,12 @@ export function renderTextStyle({
           id="color-picker"
           type="color"
           ?disabled=${disabled}
-          ?data-theme=${!current.color}
-          .value=${current.color ?? '#3754ba'}
+          ?data-theme=${!current.color && !inherited?.color}
+          .value=${current.color ?? inherited?.color ?? '#3754ba'}
           @change=${commitColor}
         />
         ${keyed(
-          JSON.stringify([node.id, active]),
+          JSON.stringify([node?.id, active]),
           html`<input
             class="text-hex"
             type="text"
@@ -168,7 +182,7 @@ export function renderTextStyle({
             autocomplete="off"
             aria-label=${message('studio.shell/text-style-hex')}
             aria-describedby="color-help"
-            placeholder=${theme}
+            placeholder=${inherited?.color ?? theme}
             .value=${current.color ?? ''}
             ?disabled=${disabled}
             @change=${commitColor}

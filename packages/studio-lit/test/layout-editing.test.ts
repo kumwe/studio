@@ -469,9 +469,7 @@ describe('layout fallback identifier input', () => {
     await selectNode(element, 'text-1');
     const commands = observeCommands(element);
 
-    expect(layoutSection(element).textContent).toContain(
-      'No theme size-role vocabulary is available.',
-    );
+    expect(layoutSection(element).textContent).toContain('This theme lists no size options.');
     const input = roleInput(element, 'block');
     expect(input.value).toBe('hero');
     input.value = ' wide ';

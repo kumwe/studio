@@ -1,0 +1,20 @@
+{
+  "schema": "command.schema.json",
+  "description": "Setting page typography rejects unsupported font sources.",
+  "value": {
+    "artifactId": "vector.blueprint",
+    "baseStateVersion": 0,
+    "contractVersion": "0.1-draft",
+    "id": "vector.command.set-page-typography",
+    "kind": "command",
+    "payload": {
+      "typography": {
+        "heading": {
+          "font": "url(image)"
+        }
+      }
+    },
+    "sessionGeneration": "session-r1",
+    "type": "studio.command/set-page-typography"
+  }
+}

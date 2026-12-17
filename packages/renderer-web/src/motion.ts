@@ -27,10 +27,13 @@ export function motionCss(
   const name = `studio-${scope}`;
   let css = '@media (prefers-reduced-motion:no-preference){';
   if (kind === 'parallax') {
-    // The fallback also allows the editor to replay the effect without scrolling.
-    css += `@keyframes ${name}{from{${shifted}}to{transform:translate${axis}(${-offset}px)}}`;
-    css += `${target}{animation:${name} 450ms ease-out}`;
-    css += `@supports (animation-timeline:view()){${target}:not([data-studio-play]){animation-timeline:view();animation-duration:auto;animation-timing-function:linear;animation-fill-mode:both}}`;
+    // A timed replay starts and finishes at rest. Scroll progress can instead
+    // cover the full distance without a jump back to the resting position.
+    const end = `transform:translate${axis}(${-offset}px)`;
+    css += `@keyframes ${name}{25%{${shifted}}75%{${end}}}`;
+    css += `${target}{animation:${name} 900ms ease-in-out}`;
+    css += `@supports (animation-timeline:view()){@keyframes ${name}-scroll{from{${shifted}}to{${end}}}`;
+    css += `${target}:not([data-studio-play]){animation-timeline:view();animation-name:${name}-scroll;animation-duration:auto;animation-timing-function:linear;animation-fill-mode:both}}`;
   } else {
     const start =
       kind === 'slide' ? `;${shifted}` : kind === 'scale' ? ';transform:scale(.85)' : '';

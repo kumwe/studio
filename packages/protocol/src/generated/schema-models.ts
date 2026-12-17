@@ -30,7 +30,7 @@ export const GENERATED_TYPESCRIPT_MODEL_METADATA: GeneratedTypeScriptModelMetada
   }),
   schemaCount: 55,
   schemaEpoch: 'https://schemas.kumwe.org/studio/v1/',
-  schemaManifestDigest: 'sha256-7Cz4qMgUFuaPR6ousjQhPeS+rU2HGQM2cVdXtiLLcVY=',
+  schemaManifestDigest: 'sha256-BcWQvyXMxMKozv4aBq6gpRop4E7SMNYRPLAWb6KGwgU=',
   supportedWireProtocolRange: '0.1.0-draft.2',
 });
 
@@ -1036,6 +1036,7 @@ export type GeneratedBlueprint = {
   revision: GeneratedCommonRevision;
   roots: GeneratedBlueprintNode[];
   status: 'draft' | 'published' | 'retired';
+  typography?: GeneratedBlueprintTypography;
   version: GeneratedCommonSemanticVersion;
 };
 
@@ -1259,6 +1260,8 @@ export type GeneratedCommandSetMotion = {
   motion?: GeneratedBlueprintMotion;
   nodeId: GeneratedCommonStableId;
 };
+
+export type GeneratedCommandSetPageTypography = { typography?: GeneratedBlueprintTypography };
 
 export type GeneratedCommandSetProperty = {
   nodeId: GeneratedCommonStableId;

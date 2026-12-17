@@ -40,6 +40,7 @@ const BLUEPRINT_STRUCTURE_COMMAND_TYPES: readonly StudioCommandType[] = [
   'studio.command/restore-node',
   'studio.command/set-binding',
   'studio.command/set-motion',
+  'studio.command/set-page-typography',
   'studio.command/set-property',
   'studio.command/set-size-role',
   'studio.command/set-typography',

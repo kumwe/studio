@@ -35,7 +35,7 @@ Permissions live in one deterministic table, not scattered conditionals. The pur
 `permittedCommandTypes(mode)` returns a shared immutable set per mode, total over the five
 modes and the canonical command vocabulary, so UIs render disabled affordances from the same
 source the session enforces: `blueprint` permits the Blueprint structure command types
-(including the two local style commands in [ADR 0040](0040-section-layout-and-local-styles.md)).
+(including the three style commands in [ADR 0040](0040-section-layout-and-local-styles.md)).
 `content` permits `set-field-value` and nothing that mutates structure. `model`
 permits `add-model-field` (and future model commands); `hybrid` permits `set-field-value`
 plus the composition subset — insert, remove, restore, move, duplicate, reorder, and batch;

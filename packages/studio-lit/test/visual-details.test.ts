@@ -34,6 +34,7 @@ async function mount(mode: 'editable' | 'read-only' | 'legacy' = 'editable') {
   if (mode !== 'legacy') {
     session.hostCapabilities.capabilities.push(
       { id: 'studio.renderer/typography', version: '1.0.0' },
+      { id: 'studio.renderer/page-typography', version: '1.0.0' },
       { id: 'studio.renderer/motion', version: '1.0.0' },
     );
   }
@@ -101,6 +102,45 @@ async function mount(mode: 'editable' | 'read-only' | 'legacy' = 'editable') {
 }
 
 describe('Studio grid and visual editing', () => {
+  it('edits page styles without selecting a block, and returns to the previous field with local exceptions intact', async () => {
+    const { shell, root, changes, click, change, openCard, first, find, card } = await mount();
+    const outer = 'aside.outline .page-style-link';
+    const inner = 'aside.inspector .page-style-link';
+    const back = 'aside.inspector .panel-back';
+    await click(outer);
+    await change('[data-style=font]', 'serif');
+    expect(shell.document?.typography).toEqual({ heading: { font: 'serif' } });
+    expect(changes.at(-1)?.command?.type).toBe('studio.command/set-page-typography');
+    expect(card()).toEqual(first);
+    await click(back);
+    expect(root.activeElement).toBe(find(outer));
+    await openCard();
+    await click('.text-style-link');
+    await click('.text-style-parts button:last-child');
+    await change('[data-style=decoration]', 'overline');
+    await click(inner);
+    expect(find('.text-style-parts button:last-child').getAttribute('aria-pressed')).toBe('true');
+    await change('[data-style=font]', 'system');
+    expect(shell.document?.typography).toEqual({
+      heading: { font: 'serif' },
+      body: { font: 'system' },
+    });
+    expect(card().typography).toEqual({ body: { decoration: 'overline' } });
+    await click(back);
+    expect(root.activeElement).toBe(find(inner));
+    expect(find('.inspector-settings[open] [data-style=font] option').textContent).toContain(
+      'Page',
+    );
+    expect(card().bindings).toEqual(first.bindings);
+    expect(shell.selection).toEqual([first.id]);
+    await click(inner);
+    await click('.text-style-header button');
+    expect(shell.document?.typography).toEqual({ heading: { font: 'serif' } });
+    await click(back);
+    await click(back);
+    expect(shell.selection).toEqual(['features']);
+  });
+
   it('shows a grid once in the section, opens its items, and keeps rearranging available', async () => {
     const { root, shell, click, find, changes } = await mount();
     expect(
@@ -256,7 +296,7 @@ describe('Studio grid and visual editing', () => {
   it('keeps base animation editing available on legacy hosts without optional renderer commands', async () => {
     const { openCard, click, change, root, changes } = await mount('legacy');
     await openCard();
-    expect(root.querySelector('.text-style-link, .text-style')).toBeNull();
+    expect(root.querySelector('.text-style-link, .text-style, .page-style-link')).toBeNull();
     await click('.inspector-settings > summary');
     await change(animation, 'slide');
     expect(root.querySelector('.motion-controls')).toBeNull();

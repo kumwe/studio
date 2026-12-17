@@ -434,6 +434,55 @@ export const inspectorStyles: CSSResult = css`
   .inspector .scalar-properties :is(select, option) {
     text-transform: capitalize;
   }
+  .outline-tools {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-block-end: 0.5rem;
+  }
+  .outline-tools details[open] {
+    flex-basis: 100%;
+  }
+  .panel .page-style-link {
+    color: var(--studio-primary);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    background: transparent;
+    border: 0;
+    padding-inline: 0.25rem;
+  }
+  .page-style-link span {
+    font:
+      1.1rem Georgia,
+      serif;
+  }
+  .panel .page-style-link:hover {
+    background: color-mix(in srgb, var(--studio-primary) 7%, transparent);
+  }
+  .text-style > .hint {
+    margin: 0 0 0.25rem;
+    line-height: 1.5;
+  }
+  .inspector-settings
+    .scalar-control:is(
+      [data-scalar-key='property:appearance'],
+      [data-scalar-key='property:tone'],
+      [data-scalar-key='property:design.animation']
+    ),
+  .inspector-settings .motion-controls .scalar-control {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.85fr);
+    align-items: center;
+    gap: 0.5rem;
+    margin-block-end: 0.625rem;
+  }
+  .inspector-settings .motion-controls .scalar-control {
+    margin: 0;
+  }
   .motion-controls {
     margin-block: 0.375rem 1rem;
     display: grid;

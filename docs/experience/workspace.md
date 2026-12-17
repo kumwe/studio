@@ -83,9 +83,13 @@ existing permissions and keeps edits in the same session.
 
 In **Content**, choose **Font, color & decoration** to go directly to **Settings → Text style**.
 On a card, choose **Title** or **Summary** first. Set the font, weight, italic style and decoration.
-Pick a color or enter a hex value such as `#1284da`. **Theme** returns one choice to the theme.
-**Reset** clears overrides for the selected text part. On a heading, choose H1 to H6 separately
-in **Settings**.
+Pick a color or enter a hex value such as `#1284da`. **Reset** clears overrides for the selected
+text part. On a heading, choose H1 to H6 separately in **Settings**.
+
+Set the page's heading and body styles once to give existing and new blocks the same defaults.
+For example, a card with a custom title color will still pick up a new page heading font.
+Reset the card's title to inherit the page color. Reset the page defaults to return to theme
+choices wherever a block has no local override. Other Blueprints keep their own styles.
 
 Use the card's **Content** icon picker to choose a decorative icon. In **Settings**, choose a plain,
 bordered or elevated card. To frame an image, select it and open **Caption and display**.

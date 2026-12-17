@@ -35,20 +35,29 @@ export function studioTextParts(type: string): readonly ('heading' | 'body')[] {
   return parts === undefined ? [] : textParts.filter((part) => parts[part] !== undefined);
 }
 
-export function typographyCss(node: Readonly<BlueprintNode>, scope: string): string {
+// Treat the two layers separately so an invalid override cannot hide valid defaults.
+export function validTypography(value: unknown): StudioTypography | undefined {
+  if (value === undefined) return undefined;
+  try {
+    return parseStudioTypography(value);
+  } catch {
+    return undefined;
+  }
+}
+
+export function typographyCss(
+  node: Readonly<BlueprintNode>,
+  scope: string,
+  defaults: StudioTypography | undefined,
+): string {
   const parts = targets.get(node.type);
   if (parts === undefined) return '';
-  let typography: StudioTypography;
-  try {
-    typography = parseStudioTypography(node.typography);
-  } catch {
-    return '';
-  }
+  const local = validTypography(node.typography);
   let css = '';
   for (const part of textParts) {
     const selector = parts[part];
-    const style = typography[part];
-    if (selector === undefined || style === undefined) continue;
+    if (selector === undefined) continue;
+    const style = { ...defaults?.[part], ...local?.[part] };
     const declarations = [];
     if (style.color !== undefined) declarations.push(`color:${style.color}`);
     if (style.font !== undefined) declarations.push(`font-family:${fonts[style.font]}`);

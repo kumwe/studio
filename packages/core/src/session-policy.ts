@@ -41,20 +41,38 @@ export interface ResolvedStudioSessionPolicy {
   limits: Readonly<StudioCommandPolicyLimits>;
   permissions: ReadonlySet<QualifiedName>;
   motion: boolean;
+  pageTypography: boolean;
   typography: boolean;
 }
 
 /** Configured hosts opt into each optional renderer contract independently. */
+export const STUDIO_PAGE_TYPOGRAPHY_CAPABILITY: Readonly<{
+  id: 'studio.renderer/page-typography';
+  version: '1.0.0';
+}> = Object.freeze({
+  id: 'studio.renderer/page-typography',
+  version: '1.0.0',
+});
+
+function supportsRenderer(
+  host: Pick<HostCapabilities, 'capabilities'>,
+  id: QualifiedName,
+): boolean {
+  return host.capabilities.some((feature) => feature.id === id && feature.version === '1.0.0');
+}
+
 export function supportsStudioMotion(host: Pick<HostCapabilities, 'capabilities'>): boolean {
-  return host.capabilities.some(
-    (feature) => feature.id === 'studio.renderer/motion' && feature.version === '1.0.0',
-  );
+  return supportsRenderer(host, 'studio.renderer/motion');
+}
+
+export function supportsStudioPageTypography(
+  host: Pick<HostCapabilities, 'capabilities'>,
+): boolean {
+  return supportsRenderer(host, STUDIO_PAGE_TYPOGRAPHY_CAPABILITY.id);
 }
 
 export function supportsStudioTypography(host: Pick<HostCapabilities, 'capabilities'>): boolean {
-  return host.capabilities.some(
-    (feature) => feature.id === 'studio.renderer/typography' && feature.version === '1.0.0',
-  );
+  return supportsRenderer(host, 'studio.renderer/typography');
 }
 
 /** Immutable protocol ceilings used when a low-level session has no host configuration. */
@@ -118,6 +136,9 @@ export function resolveStudioSessionPolicy(
     permissions: new Set(options.permissions ?? []),
     motion:
       options.hostCapabilities === undefined || supportsStudioMotion(options.hostCapabilities),
+    pageTypography:
+      options.hostCapabilities === undefined ||
+      supportsStudioPageTypography(options.hostCapabilities),
     typography:
       options.hostCapabilities === undefined || supportsStudioTypography(options.hostCapabilities),
   });
@@ -318,6 +339,9 @@ function assertOperationPermissions(
       assertLocatedNodePermission(document, operation.payload.nodeId, permissions);
       assertStyleSupported(policy, 'motion');
       return;
+    case 'studio.command/set-page-typography':
+      assertStyleSupported(policy, 'pageTypography');
+      return;
     case 'studio.command/set-typography':
       assertLocatedNodePermission(document, operation.payload.nodeId, permissions);
       assertStyleSupported(policy, 'typography');
@@ -351,12 +375,12 @@ function assertLocatedNodePermission(
 
 function assertStyleSupported(
   policy: Readonly<ResolvedStudioSessionPolicy>,
-  feature: 'motion' | 'typography',
+  feature: 'motion' | 'pageTypography' | 'typography',
 ): void {
   if (!policy[feature]) {
     throw new StudioCommandError(
       'unsupported-command',
-      `This host does not support ${feature} overrides.`,
+      `This host does not support ${feature === 'pageTypography' ? 'page typography' : feature} overrides.`,
     );
   }
 }

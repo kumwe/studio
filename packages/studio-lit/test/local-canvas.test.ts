@@ -259,6 +259,102 @@ describe('public standalone visual canvas', () => {
 });
 
 describe('local animation previews', () => {
+  it('coalesces automatic previews, starts manual replay immediately and cancels queued playback on edits', async () => {
+    const draft = headingProject('Badge').state.blueprint;
+    const first = draft.roots[0];
+    if (!first) throw new Error('Expected a heading.');
+    first.properties.design = { animation: 'slide' };
+    const second = { ...structuredClone(first), id: 'second' };
+    draft.roots.push(second);
+    const host = document.createElement('div');
+    document.body.append(host);
+    const canvas = new StudioLocalCanvas(host, {
+      onActivated: vi.fn(),
+      onGeometry: vi.fn(),
+      onState: vi.fn(),
+    });
+    const playing = (): string | null | undefined =>
+      host.shadowRoot?.querySelector('[data-studio-play]')?.getAttribute('data-studio-node');
+    try {
+      await canvas.update(draft, {}, 1200);
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      canvas.playMotion('page-heading', true);
+      await vi.advanceTimersByTimeAsync(80);
+      canvas.playMotion('second', true);
+      await vi.advanceTimersByTimeAsync(80);
+      expect(playing()).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(100);
+      expect(playing()).toBe('second');
+      canvas.playMotion('second', true);
+      canvas.playMotion('page-heading');
+      await Promise.resolve();
+      expect(playing()).toBe('page-heading');
+      await vi.advanceTimersByTimeAsync(200);
+      expect(playing()).toBe('page-heading');
+      canvas.playMotion('page-heading', true);
+      canvas.reveal('second');
+      await vi.advanceTimersByTimeAsync(200);
+      expect(playing()).toBeUndefined();
+      canvas.playMotion('page-heading', true);
+      await vi.advanceTimersByTimeAsync(20);
+      second.properties.level = 3;
+      await canvas.update(draft, {}, 1200);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(playing()).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+      canvas.dispose();
+    }
+  });
+
+  it('measures the resting target while it moves and releases it at the end, including a short badge animation', async () => {
+    const draft = headingProject('Badge').state.blueprint;
+    const first = draft.roots[0];
+    if (!first) throw new Error('Expected a heading.');
+    first.type = 'studio.core/badge';
+    first.properties = { appearance: 'soft', tone: 'success', design: { animation: 'slide' } };
+    first.motion = { duration: 100, distance: 72 };
+    const label = first.bindings.text;
+    if (!label) throw new Error('Missing badge label.');
+    first.bindings = { label };
+    const host = document.createElement('div');
+    document.body.append(host);
+    const canvas = new StudioLocalCanvas(host, {
+      onActivated: vi.fn(),
+      onGeometry: vi.fn(),
+      onState: vi.fn(),
+    });
+    try {
+      await canvas.update(draft, {}, 1200);
+      const item = host.shadowRoot?.querySelector<HTMLElement>('[data-studio-animation]');
+      if (!item) throw new Error('Missing badge');
+      let finish = (): void => undefined;
+      const finished = new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+      Object.defineProperty(item, 'getAnimations', {
+        value: () => [{ animationName: `studio-${item.dataset.studioScope}`, finished }],
+      });
+      const inspected: boolean[] = [];
+      vi.spyOn(host, 'getBoundingClientRect').mockImplementation(() => {
+        inspected.push(item.hasAttribute('data-studio-measure'));
+        return new DOMRect(0, 0, 1200, 600);
+      });
+      canvas.playMotion(first.id);
+      await Promise.resolve();
+      canvas.refreshGeometry();
+      await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+      expect(inspected).toContain(true);
+      expect(item.hasAttribute('data-studio-measure')).toBe(false);
+      expect(item.hasAttribute('data-studio-play')).toBe(true);
+      finish();
+      await finished;
+      expect(item.hasAttribute('data-studio-play')).toBe(false);
+    } finally {
+      canvas.dispose();
+    }
+  });
+
   it('replays only the selected block, respects reduced motion and resets on unrelated edits', async () => {
     const project = headingProject('Preview');
     const draft = project.state.blueprint;
