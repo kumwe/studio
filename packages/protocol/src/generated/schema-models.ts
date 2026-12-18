@@ -30,7 +30,7 @@ export const GENERATED_TYPESCRIPT_MODEL_METADATA: GeneratedTypeScriptModelMetada
   }),
   schemaCount: 55,
   schemaEpoch: 'https://schemas.kumwe.org/studio/v1/',
-  schemaManifestDigest: 'sha256-BcWQvyXMxMKozv4aBq6gpRop4E7SMNYRPLAWb6KGwgU=',
+  schemaManifestDigest: 'sha256-s8yBdGIQNjYGN6faJPrqxlsJzQ/kUuKefZCLq3vnisA=',
   supportedWireProtocolRange: '0.1.0-draft.2',
 });
 
@@ -1097,8 +1097,39 @@ export type GeneratedBlueprintSizeRoleAxis = 'inline' | 'block';
 
 export type GeneratedBlueprintTextStyle = {
   color?: string;
-  decoration?: 'none' | 'underline' | 'line-through' | 'overline';
-  font?: 'system' | 'sans' | 'serif' | 'classic' | 'mono';
+  decoration?:
+    | 'none'
+    | 'underline'
+    | 'line-through'
+    | 'overline'
+    | 'line'
+    | 'bullet'
+    | 'default'
+    | 'secondary'
+    | 'tertiary';
+  font?:
+    | 'system'
+    | 'sans'
+    | 'serif'
+    | 'classic'
+    | 'mono'
+    | 'inter'
+    | 'urbanist'
+    | 'roboto'
+    | 'lato'
+    | 'montserrat'
+    | 'opensans'
+    | 'poppins'
+    | 'raleway'
+    | 'merriweather'
+    | 'nunito'
+    | 'verdana'
+    | 'trebuchet'
+    | 'tahoma'
+    | 'garamond'
+    | 'default'
+    | 'secondary'
+    | 'tertiary';
   style?: 'normal' | 'italic';
   weight?: 'regular' | 'medium' | 'bold';
 };
@@ -3365,6 +3396,7 @@ export type GeneratedTheme = {
     }[],
   ];
   revision: GeneratedCommonRevision;
+  siteStyle?: GeneratedThemeSiteStyle;
   version: GeneratedCommonSemanticVersion;
   viewports: [
     {
@@ -3383,6 +3415,115 @@ export type GeneratedTheme = {
     }[],
   ];
 };
+
+export type GeneratedThemeMenuItem = { label: GeneratedThemeSiteLabel; url: GeneratedThemeSiteUrl };
+
+export type GeneratedThemeSiteColor = string;
+
+export type GeneratedThemeSiteLabel = string;
+
+export type GeneratedThemeSiteModule =
+  | { kind: 'divider'; position: GeneratedThemeSitePosition }
+  | {
+      kind: 'text' | 'heading';
+      label: GeneratedThemeSiteLabel;
+      position: GeneratedThemeSitePosition;
+    }
+  | {
+      kind: 'link' | 'button';
+      label: GeneratedThemeSiteLabel;
+      position: GeneratedThemeSitePosition;
+      url: GeneratedThemeSiteUrl;
+    };
+
+export type GeneratedThemeSitePosition = 'header' | 'footer' | 'both';
+
+export type GeneratedThemeSiteRole = {
+  color?: GeneratedThemeSiteColor;
+  decoration?: 'none' | 'underline' | 'line-through' | 'overline' | 'line' | 'bullet';
+  font?:
+    | 'system'
+    | 'sans'
+    | 'serif'
+    | 'classic'
+    | 'mono'
+    | 'inter'
+    | 'urbanist'
+    | 'roboto'
+    | 'lato'
+    | 'montserrat'
+    | 'opensans'
+    | 'poppins'
+    | 'raleway'
+    | 'merriweather'
+    | 'nunito'
+    | 'verdana'
+    | 'trebuchet'
+    | 'tahoma'
+    | 'garamond';
+};
+
+export type GeneratedThemeSiteStyle = {
+  background?: GeneratedThemeSiteColor;
+  button?: GeneratedThemeSiteSurface;
+  card?: GeneratedThemeSiteSurface;
+  contentWidth?: number;
+  footer?: string;
+  footerStyle?: GeneratedThemeSiteSurface;
+  form?: GeneratedThemeSiteSurface;
+  header?: string;
+  headerStyle?: GeneratedThemeSiteSurface;
+  link?: GeneratedThemeSiteColor;
+  menu?: GeneratedThemeMenuItem[];
+  menuPosition?: GeneratedThemeSitePosition;
+  mobileMenu?: 'collapse' | 'wrap';
+  modules?: GeneratedThemeSiteModule[];
+  motion?: GeneratedBlueprintMotion;
+  navigation?: GeneratedThemeSiteSurface;
+  spacing?: number;
+  typography?: {
+    body?: GeneratedThemeSiteTextStyle;
+    h1?: GeneratedThemeSiteTextStyle;
+    h2?: GeneratedThemeSiteTextStyle;
+    h3?: GeneratedThemeSiteTextStyle;
+    h4?: GeneratedThemeSiteTextStyle;
+    h5?: GeneratedThemeSiteTextStyle;
+    h6?: GeneratedThemeSiteTextStyle;
+  };
+};
+
+export type GeneratedThemeSiteSurface = {
+  align?: 'start' | 'center' | 'end';
+  background?: GeneratedThemeSiteColor;
+  borderColor?: GeneratedThemeSiteColor;
+  borderStyle?: 'solid' | 'dashed' | 'dotted';
+  borderWidth?: number;
+  color?: GeneratedThemeSiteColor;
+  letterSpacing?: number;
+  padding?: number;
+  radius?: number;
+  shadow?: 'none' | 'soft' | 'strong';
+  transform?: 'none' | 'uppercase' | 'lowercase' | 'capitalize';
+};
+
+export type GeneratedThemeSiteTextStyle = {
+  default?: GeneratedThemeSiteRole;
+  letterSpacing?: number;
+  lineHeight?: number;
+  mobileSize?: number;
+  ruleColor?: GeneratedThemeSiteColor;
+  ruleGap?: number;
+  ruleLength?: number;
+  ruleWidth?: number;
+  secondary?: GeneratedThemeSiteRole;
+  size?: number;
+  style?: 'normal' | 'italic';
+  tabletSize?: number;
+  tertiary?: GeneratedThemeSiteRole;
+  weight?: 'regular' | 'medium' | 'bold';
+};
+
+export type GeneratedThemeSiteUrl = string;
 
 /** Studio unresolved contribution */
 export type GeneratedUnresolvedContribution = {

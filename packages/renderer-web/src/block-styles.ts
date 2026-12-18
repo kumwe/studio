@@ -1,5 +1,6 @@
 import { CORE_PRODUCTION_BLOCK_TYPES as blocks } from '@kumwe/studio-core';
-import type { BlueprintNode, JsonValue } from '@kumwe/studio-protocol';
+import type { BlueprintNode, JsonValue, StudioSiteStyle } from '@kumwe/studio-protocol';
+import { surfaceCss } from './site-style.js';
 
 const widths = { compact: 0, medium: 48, expanded: 75 } as const;
 const hues = {
@@ -14,9 +15,13 @@ const gaps = { none: '0', compact: '.5rem', comfortable: '1rem', spacious: '2rem
 type ReadProperty = (key: string) => JsonValue | undefined;
 
 // Responsive edits inherit their base value outside the edited viewport.
-export function blockStyles(node: Readonly<BlueprintNode>, scope: string): string {
+export function blockStyles(
+  node: Readonly<BlueprintNode>,
+  scope: string,
+  site?: StudioSiteStyle,
+): string {
   const root = `[data-studio-scope=${scope}][data-studio-block][data-studio-node]`;
-  return responsiveStyles(node, (read) => styles(node, root, read));
+  return responsiveStyles(node, (read) => styles(node, root, read, site));
 }
 
 export function responsiveStyles(
@@ -35,7 +40,12 @@ export function responsiveStyles(
   return css;
 }
 
-function styles(node: Readonly<BlueprintNode>, root: string, read: ReadProperty): string {
+function styles(
+  node: Readonly<BlueprintNode>,
+  root: string,
+  read: ReadProperty,
+  site?: StudioSiteStyle,
+): string {
   const appearance = read('appearance');
   const tone = read('tone');
   const hue =
@@ -52,12 +62,16 @@ function styles(node: Readonly<BlueprintNode>, root: string, read: ReadProperty)
       const parts: string[] = [];
       const has = (key: string): boolean =>
         node.properties[key] !== undefined || node.responsive?.[key] !== undefined;
-      if (node.type === blocks.section && (has('alignment') || has('spacing')))
+      if (
+        node.type === blocks.section &&
+        (has('alignment') || has('spacing') || site?.spacing !== undefined)
+      )
         parts.push('display:grid');
       if (has('spacing'))
         parts.push(
           `gap:${typeof spacing === 'string' && Object.hasOwn(gaps, spacing) ? gaps[spacing as keyof typeof gaps] : '1rem'}`,
         );
+      else if (site?.spacing !== undefined) parts.push(`gap:${site.spacing}px`);
       if (has('alignment'))
         parts.push(
           `align-items:${alignment === 'start' || alignment === 'end' || alignment === 'center' ? alignment : 'stretch'}`,
@@ -75,11 +89,19 @@ function styles(node: Readonly<BlueprintNode>, root: string, read: ReadProperty)
           : appearance === 'elevated'
             ? 'border:0;background:var(--studio-card-elevated,color-mix(in srgb,currentColor 6%,transparent));box-shadow:var(--studio-card-shadow,0 .5rem 1.5rem #0004,0 0 0 1px #8883)'
             : 'border:0;background:transparent;box-shadow:none';
+      const { padding: inset, align, ...theme } = site?.card ?? {};
+      const alignment = align ? `${root}:not([data-studio-align]){text-align:${align}}` : '';
       const padding =
-        appearance === 'bordered' || appearance === 'elevated'
-          ? 'var(--studio-card-padding,1rem)'
-          : '0';
-      return `${root}{border-radius:.75rem;${surface}}${root}:not([data-studio-padding]){padding:${padding}}${root}[data-studio-inverse=true]{background:var(--studio-inverse-background,CanvasText)}`;
+        inset !== undefined
+          ? `${inset}px`
+          : appearance === 'bordered' || appearance === 'elevated'
+            ? 'var(--studio-card-padding,1rem)'
+            : '0';
+      const color = theme.color;
+      const text = color
+        ? `${root}>article>[data-studio-part=content] :where(p,li,th,td,blockquote){color:${color}}`
+        : '';
+      return `${root}{border-radius:.75rem;${surface}}${root}:not([data-studio-padding]){padding:${padding}}${surfaceCss(root, theme)}${alignment}${text}${root}[data-studio-inverse=true]{background:var(--studio-inverse-background,CanvasText)}`;
     }
     case blocks.callToAction: {
       const action =
@@ -89,7 +111,16 @@ function styles(node: Readonly<BlueprintNode>, root: string, read: ReadProperty)
             (appearance === 'secondary'
               ? 'background:transparent;color:inherit'
               : 'background:var(--studio-action-background,#2453bd);color:var(--studio-action-color,#fff);border-color:transparent');
-      return `${root}>:is(a,span)[data-studio-part=action]:only-child{display:inline-block;${action}}`;
+      const target = `${root}>:is(a,span)[data-studio-part=action]:only-child`;
+      const theme =
+        appearance === 'link'
+          ? site?.link
+            ? `${target}{color:${site.link}}`
+            : ''
+          : surfaceCss(target, site?.button);
+      const align = appearance !== 'link' && site?.button?.align;
+      const placement = align ? `${root}:not([data-studio-align]){text-align:${align}}` : '';
+      return `${target}{display:inline-block;${action}}${theme}${placement}`;
     }
     case blocks.badge:
     case blocks.label: {

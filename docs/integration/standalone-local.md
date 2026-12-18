@@ -66,7 +66,33 @@ contextual Model, Blueprint, and Entry surfaces. State is kept only by that moun
 closing the page, replacing the mount target, or disposing the handle discards it. Local mode deliberately does
 not use `localStorage`, cookies, IndexedDB, a service worker, or a hidden in-memory `HostAdapter`.
 
-## Two JSON downloads with different purposes
+## Share a website style across pages
+
+In **Blueprint**, open **Website → Style → Typography**. Select Body or H1–H6.
+Choose the default font, colour and decoration for that level. Set Secondary and Tertiary
+to offer alternatives. Choosing a role on a block keeps it linked to that level when
+the design changes. A direct override affects only the property you selected.
+From a heading, **Edit global typography** opens the matching level. Back returns to the heading.
+
+**Layout** controls the header, footer and page width. **Menus** manages links and
+**Modules** arranges shared content in the header, footer or both. **Templates**
+opens the available patterns. **Pages** lists the destinations supplied by the embedding
+application and contains the current page's style overrides.
+
+A site has its own undo history. **Website → Settings** imports, resets or downloads
+`kumwe-site-style.json`. Keep it alongside each page's project file. Importing a
+project into the same mount preserves the current website style.
+
+On the standalone element, assign `siteStyle` to load a validated profile and start
+a fresh history. Read `siteStyle` to get a detached snapshot. An edit, undo, redo
+or import emits `studio-site-style-change` with the detached profile in `detail`.
+The embedding application can set `sitePages` to an array of `{ id, label }` and
+handle `studio-site-page` with the selected ID in `detail`. Check for unsaved
+work before navigating. Supply approved fonts through the host stylesheet. Use
+`siteBaseFont` and `siteBaseColors` to describe the host's underlying font and
+heading and body colours in the inspector.
+
+## Project and save-intent downloads
 
 The local toolbar labels the two formats separately:
 

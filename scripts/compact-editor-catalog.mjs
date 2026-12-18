@@ -4,7 +4,44 @@ import { dirname, join, resolve } from 'node:path';
 // escapes the marker in source values, including JSON Pointer escape sequences.
 const phrases = [
   '~',
+  // Match whole common references before their shorter prefixes.
+  '"contractVersion":{"$ref":"common.schema.json#/$defs/contractVersion"}',
+  '"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://schemas.kumwe.org/studio/v1/',
+  '{"$ref":"common.schema.json#/$defs/qualifiedName"}',
+  '{"$ref":"common.schema.json#/$defs/safeJsonMemberName"}',
+  '{"$ref":"common.schema.json#/$defs/stableId"}',
+  '{"$ref":"common.schema.json#/$defs/messageReference"}',
+  '{"$ref":"common.schema.json#/$defs/semanticVersion"}',
+  '{"$ref":"common.schema.json#/$defs/localName"}',
+  '{"$ref":"common.schema.json#/$defs/revision"}',
+  '"contractVersion","kind",',
+  '"type":"object","additionalProperties":false,"required":',
   '"additionalProperties":false,',
+  '"additionalProperties":',
+  '"type":"boolean"',
+  '"uniqueItems":true,',
+  '"minItems":',
+  '"kind":',
+  '"pattern":',
+  '"maxProperties":',
+  '"minLength":',
+  '"revision"',
+  '"payload"',
+  '"version"',
+  '"id"',
+  '.schema.json","title":"Studio ',
+  '"then":',
+  '"label"',
+  '"sessionGeneration"',
+  '"outcome"',
+  '"blueprint"',
+  '"nodeId"',
+  '"extensions"',
+  '"content"',
+  '"idempotencyKey"',
+  '"resourceContext"',
+  '"mediaType"',
+  '"expectedRevision"',
   '"properties":',
   '"required":',
   '{"type":"string"',
@@ -30,7 +67,7 @@ const phrases = [
   'https://schemas.kumwe.org/studio/v1/',
   '.schema.json#/$defs/',
 ];
-const markers = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const markers = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 const dictionaryModule = '\0studio:protocol-dictionary';
 
 /** Compact the built-in data in the browser build only. */
@@ -48,7 +85,7 @@ export function compactEditorCatalog(root) {
       if (id !== dictionaryModule) return null;
       return `const phrases = ${JSON.stringify(phrases)};
         export default function decode(text) {
-          return JSON.parse(text.replace(/~([A-Z])/g, (_, code) => phrases['${markers}'.indexOf(code)]));
+          return JSON.parse(text.replace(/~([A-Za-z0-9])/g, (_, code) => phrases['${markers}'.indexOf(code)]));
         }`;
     },
     transform(source, id) {

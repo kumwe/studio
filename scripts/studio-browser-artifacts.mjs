@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, extname, join, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { build } from 'vite';
+import { build, parseSync, Visitor } from 'vite';
 
 import { compactEditorCatalog } from './compact-editor-catalog.mjs';
 import {
@@ -104,6 +104,78 @@ const browserExports = Object.freeze([
   'openContextualStudioSession',
 ]);
 
+/**
+ * JS minifiers preserve tagged template whitespace. Compact only the editor's
+ * own Lit templates. Walk the parsed TypeScript so nested templates, expression
+ * source and authored text never get mistaken for static template segments.
+ */
+export function compactEditorTemplates(source, id) {
+  const { program, errors } = parseSync(id, source);
+  if (errors.length) throw new Error(`Cannot parse ${id}: ${errors[0].message}`);
+  const tags = new Set();
+  for (const statement of program.body) {
+    if (statement.type !== 'ImportDeclaration' || statement.source.value !== 'lit') continue;
+    for (const specifier of statement.specifiers) {
+      if (specifier.imported?.name === specifier.local.name) tags.add(specifier.local.name);
+    }
+  }
+
+  const edits = [];
+  new Visitor({
+    TaggedTemplateExpression({ tag, quasi }) {
+      if (tag.type !== 'Identifier' || !tags.has(tag.name)) return;
+      const parts = quasi.quasis;
+      if (tag.name === 'css') {
+        // The shell concatenates complete stylesheets. Never minify an
+        // interpolated selector, declaration or property value in isolation.
+        if (
+          !quasi.expressions.every((e) => e.type === 'Identifier' && e.name.endsWith('Styles')) ||
+          !parts.every(
+            ({ value }) =>
+              value.cooked != null &&
+              (!value.cooked.trim() || value.cooked.trimEnd().endsWith('}')),
+          )
+        )
+          return;
+        for (const part of parts) {
+          const css = minifyReleaseCss(part.value.cooked, {
+            fileName: basename(id, '.ts') + '.css',
+          }).toString('utf8');
+          // CSS selectors may acquire escapes during minification.
+          // Re-encode them for the *cooked* template consumed by Lit.
+          edits.push([
+            part,
+            css.replaceAll('\\', '\\\\').replaceAll('`', '\\`').replaceAll('${', '\\${'),
+          ]);
+        }
+      } else if (tag.name === 'html' || tag.name === 'svg') {
+        const markup = parts.map((part) => part.value.raw).join('_');
+        if (
+          markup.includes('\\') ||
+          /<(?:textarea|pre|style|script|code|text)\b/iu.test(markup) ||
+          /=\s*(?:'[^']*\n|"[^"]*\n)/u.test(markup)
+        )
+          return;
+        for (const part of parts) {
+          const { raw } = part.value;
+          const compact = raw.replace(/\n[ \t]+/gu, ' ');
+          if (compact !== raw) edits.push([part, compact]);
+        }
+      }
+    },
+  }).visit(program);
+  if (edits.length === 0) return null;
+  // Each TemplateElement range includes its opening delimiter and either
+  // the closing backtick or the two characters opening an interpolation.
+  const chunks = [];
+  let cursor = 0;
+  for (const [part, replacement] of edits.sort(([a], [b]) => a.start - b.start)) {
+    chunks.push(source.slice(cursor, part.start + 1), replacement);
+    cursor = part.end - (part.tail ? 1 : 2);
+  }
+  return chunks.join('') + source.slice(cursor);
+}
+
 /** Build the host-neutral, self-contained ESM browser distribution. */
 export async function buildStudioBrowserAssets(
   root = new URL('../', import.meta.url),
@@ -135,20 +207,12 @@ export async function buildStudioBrowserAssets(
       },
       plugins: [
         compactEditorCatalog(rootPath),
-        // JS minifiers leave tagged template whitespace untouched. Only compact
-        // static editor styles, never authored content or renderer styles.
         {
-          name: 'studio-static-editor-css',
+          name: 'studio-static-editor-templates',
           enforce: 'pre',
           transform(source, id) {
-            if (dirname(resolve(id)) !== dirname(entry)) return null;
-            const match = /\b\w*Styles: CSSResult = (css`([^`]*)`);/iu.exec(source);
-            if (!match || match[2].includes('${') || match[2].includes('\\')) return null;
-            const css = minifyReleaseCss(match[2], {
-              fileName: basename(id, '.ts') + '.css',
-            }).toString('utf8');
-            if (css.includes('${') || css.includes('`') || css.includes('\\')) return null;
-            return source.replace(match[1], () => 'css`' + css + '`');
+            if (dirname(resolve(id)) !== dirname(entry) || !id.endsWith('.ts')) return null;
+            return compactEditorTemplates(source, id);
           },
         },
       ],

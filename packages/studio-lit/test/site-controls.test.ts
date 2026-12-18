@@ -1,0 +1,187 @@
+import { parseStudioSiteStyle } from '@kumwe/studio-core';
+import type { StudioSiteStyle } from '@kumwe/studio-protocol';
+import { render } from 'lit';
+import { afterEach, describe, expect, it } from 'vitest';
+import { renderSiteControls } from '../src/site-controls.js';
+
+afterEach(() => document.body.replaceChildren());
+
+function mount(
+  section: Parameters<typeof renderSiteControls>[0]['section'],
+  initial: StudioSiteStyle = {},
+) {
+  const container = document.body.appendChild(document.createElement('div'));
+  let style = initial;
+  function redraw() {
+    render(
+      renderSiteControls({
+        section,
+        site: style,
+        message: (key) => key,
+        onChange(next) {
+          style = parseStudioSiteStyle(next);
+          redraw();
+        },
+      }),
+      container,
+    );
+  }
+  redraw();
+  function find(selector: string) {
+    const element = container.querySelector<HTMLElement>(selector);
+    if (!element) throw new Error('Missing ' + selector);
+    return element;
+  }
+  function change(selector: string, value: string) {
+    const input = find(selector);
+    if (!(input instanceof HTMLInputElement || input instanceof HTMLSelectElement))
+      throw new Error(selector);
+    input.value = value;
+    input.dispatchEvent(new Event('change'));
+  }
+  return { container, find, change, style: () => style };
+}
+
+describe('Site-wide settings', () => {
+  it('applies layout changes independently of menu destinations and rejects unsafe labels', () => {
+    const menu = [{ label: 'News', url: '/news' }];
+    const { style, change } = mount('layout', { menu });
+    change('[name=contentWidth]', '2600');
+    expect(style()).toEqual({ menu });
+    change('[name=contentWidth]', '1080');
+    change('[name=mobileMenu]', 'wrap');
+    change('[name=menuPosition]', 'both');
+    expect(style()).toEqual({
+      menu,
+      contentWidth: 1080,
+      mobileMenu: 'wrap',
+      menuPosition: 'both',
+    });
+  });
+
+  it('edits shared header and footer text with independent advanced controls', () => {
+    const header = mount('headerStyle');
+    header.change('[name=header]', ' Studio ');
+    header.change('[name=letterSpacing]', '1.25');
+    header.change('[name=borderStyle]', 'dashed');
+    header.change('[name=transform]', 'uppercase');
+    header.change('[name=align]', 'end');
+    const footer = mount('footerStyle', header.style());
+    footer.change('[name=footer]', '<b>Kumwe</b>');
+    expect(footer.style().footer).toBeUndefined();
+    footer.change('[name=footer]', 'Contact');
+    footer.change('[name=letterSpacing]', '31');
+    footer.change('[name=align]', 'center');
+    expect(footer.style()).toEqual({
+      header: 'Studio',
+      footer: 'Contact',
+      headerStyle: {
+        letterSpacing: 1.25,
+        borderStyle: 'dashed',
+        transform: 'uppercase',
+        align: 'end',
+      },
+      footerStyle: { align: 'center' },
+    });
+  });
+
+  it('creates shared modules, validates destinations, edits placement and reorders without changing the menu', async () => {
+    const menu = [{ label: 'Docs', url: '/docs' }];
+    const { change, style, find } = mount('modules', { menu });
+    const add = () => find('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    change('form [name=kind]', 'button');
+    change('form [name=position]', 'both');
+    change('form [name=label]', 'Get help');
+    change('form [name=url]', '//external.example/path');
+    add();
+    expect(style()).toEqual({ menu });
+    change('form [name=url]', '/help');
+    add();
+    change('form [name=kind]', 'divider');
+    change('form [name=position]', 'footer');
+    add();
+    expect(style().modules).toEqual([
+      { kind: 'button', position: 'both', label: 'Get help', url: '/help' },
+      { kind: 'divider', position: 'footer' },
+    ]);
+    change('details [name=position]', 'header');
+    change('details [name=label]', 'Support');
+    change('details [name=url]', 'https://example.org/help');
+    find('details button:nth-child(2)').click();
+    await Promise.resolve();
+    expect(style()).toEqual({
+      menu,
+      modules: [
+        { kind: 'divider', position: 'footer' },
+        { kind: 'button', position: 'header', label: 'Support', url: 'https://example.org/help' },
+      ],
+    });
+    find('details[open] button:last-child').click();
+    expect(style().modules).toEqual([{ kind: 'divider', position: 'footer' }]);
+  });
+  it('keeps draft links until a valid destination is added and preserves focus through moves', async () => {
+    const home = { label: 'Home', url: '/' };
+    const { style, find, change } = mount('menus', { menu: [home] });
+    const form = find('form');
+    change('form [name=label]', 'Team');
+    change('form [name=url]', 'javascript:alert(0)');
+    const submit = () => form.dispatchEvent(new Event('submit', { cancelable: true }));
+    submit();
+    expect(style().menu).toEqual([home]);
+    expect(find('form [name=url] + small').textContent).toBe('studio.shell/site-control-addresses');
+    expect(find('form [name=label]')).toHaveProperty('value', 'Team');
+    change('form [name=url]', '#team');
+    submit();
+    expect(style().menu).toEqual([home, { label: 'Team', url: '#team' }]);
+    find('details').setAttribute('open', '');
+    change('details [name=url]', '//example.org');
+    change('details [name=label]', 'Welcome');
+    find('details button:nth-child(2)').click();
+    await Promise.resolve();
+    expect(style().menu).toEqual([
+      { label: 'Team', url: '#team' },
+      { label: 'Welcome', url: '/' },
+    ]);
+    expect(find('details[open] summary').textContent.trim()).toBe('Welcome');
+    find('details[open] button:last-child').click();
+    expect(style().menu).toEqual([{ label: 'Team', url: '#team' }]);
+    find('details button:last-child').click();
+    expect(style()).toEqual({});
+  });
+
+  it('sets and clears global defaults without modifying the previous style', () => {
+    const initial = { link: '#f6aabb', typography: { h1: { size: 32 } } };
+    const { change, find, style } = mount('global', initial);
+    change('.text-hex', '#abc');
+    change('[name=spacing]', '0');
+    find('#site-link ~ button').click();
+    expect(style()).toEqual({ background: '#aabbcc', spacing: 0, typography: initial.typography });
+    expect(initial).toEqual({ link: '#f6aabb', typography: { h1: { size: 32 } } });
+  });
+
+  it.each(['card', 'form', 'button', 'navigation'] as const)(
+    'edits and resets %s surfaces',
+    (section) => {
+      const { change, find, style, container } = mount(section);
+      change('#site-color', '#012345');
+      change('[name=borderWidth]', '0');
+      expect(container.querySelector('#site-borderColor')).toBeNull();
+      change('[name=shadow]', 'soft');
+      expect(style()).toEqual({ [section]: { color: '#012345', borderWidth: 0, shadow: 'soft' } });
+      change('[name=borderWidth]', '');
+      change('[name=shadow]', '');
+      find('#site-color ~ button').click();
+      expect(style()).toEqual({});
+    },
+  );
+
+  it('shares the motion bounds and clears just the global motion defaults', () => {
+    const { style, change, find } = mount('motion', { spacing: 24 });
+    change('[name=duration]', '650');
+    change('[name=direction]', 'right');
+    change('[name=delay]', '7500');
+    expect(style()).toEqual({ spacing: 24, motion: { duration: 650, direction: 'right' } });
+    find('button').click();
+    expect(style()).toEqual({ spacing: 24 });
+  });
+});

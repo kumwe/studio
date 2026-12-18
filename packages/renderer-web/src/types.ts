@@ -1,4 +1,9 @@
-import type { BlueprintNode, MediaReference, StudioChartSpec } from '@kumwe/studio-protocol';
+import type {
+  BlueprintNode,
+  MediaReference,
+  StudioSiteStyle,
+  StudioChartSpec,
+} from '@kumwe/studio-protocol';
 
 export interface ResolvedWebMedia {
   altText: string;
@@ -76,6 +81,8 @@ export interface StudioWebRenderContext {
   resolveMedia?: (
     reference: Readonly<MediaReference>,
   ) => Promise<ResolvedWebMedia> | ResolvedWebMedia;
+  /** Active site design, resolved independently of the page by the authorizing host. */
+  siteStyle?: StudioSiteStyle;
   scopedStyles?: Readonly<Record<string, StudioScopedStyleSheet>>;
 }
 

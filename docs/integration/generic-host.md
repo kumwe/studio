@@ -659,3 +659,24 @@ Gate B generic-host evidence proves:
 - clean-room integration by a developer using only public documentation and packages;
 - compiled-browser deployment with zero production Node.js/npm requirement; and
 - the integrated acceptance journey in `STUDIO-PROD-015`, not a collection of disconnected harness demos.
+
+## Shared website design
+
+A host can supply one validated [site style](../contracts/theme.md#site-style) to multiple
+pages. Pass the active revision as the `siteStyle` render option to `renderStudioWeb`.
+Use the same revision and fonts on preview and delivery. Keep the profile separate from
+Model, Blueprint and Entry. Changes to typography must leave field bindings intact.
+
+For a hosted **local canvas**, declare `studio.renderer/site-style` version `1.0.0`
+only when supported by the delivery renderer. Page typography, block typography and
+motion retain their own capabilities and command permissions. Pass a `StudioSiteDesign`
+as the `siteDesign` option of `mountStudioHosted`. Initialize it with the accepted
+`style` and a `save` callback. Keep it scoped to one authorized website. The callback
+must check the actor, website and expected revision on the server and return the
+accepted profile. Reject on conflict or refusal to preserve the unsaved draft.
+Check the design's `dirty` flag separately before closing or switching websites.
+Optional `pages` and `openPage` let the host provide its permitted navigation destinations.
+
+The host retains control of authoritative remote previews. Their deployment must
+provide its own design workflow. This local editor does not send a new save outcome,
+override a host refusal or install support in an existing PHP renderer.

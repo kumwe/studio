@@ -10,6 +10,7 @@ import type {
   JsonValue,
   QualifiedName,
   StudioLimits,
+  StudioTypography,
 } from '@kumwe/studio-protocol';
 import { cloneContractValue } from './clone.js';
 import { applyOperation, StudioCommandError } from './commands.js';
@@ -42,6 +43,7 @@ export interface ResolvedStudioSessionPolicy {
   permissions: ReadonlySet<QualifiedName>;
   motion: boolean;
   pageTypography: boolean;
+  siteStyle: boolean;
   typography: boolean;
 }
 
@@ -53,6 +55,18 @@ export const STUDIO_PAGE_TYPOGRAPHY_CAPABILITY: Readonly<{
   id: 'studio.renderer/page-typography',
   version: '1.0.0',
 });
+
+export const STUDIO_SITE_STYLE_CAPABILITY: Readonly<{
+  id: 'studio.renderer/site-style';
+  version: '1.0.0';
+}> = Object.freeze({
+  id: 'studio.renderer/site-style',
+  version: '1.0.0',
+});
+
+export function supportsStudioSiteStyle(host: Pick<HostCapabilities, 'capabilities'>): boolean {
+  return supportsRenderer(host, STUDIO_SITE_STYLE_CAPABILITY.id);
+}
 
 function supportsRenderer(
   host: Pick<HostCapabilities, 'capabilities'>,
@@ -136,6 +150,8 @@ export function resolveStudioSessionPolicy(
     permissions: new Set(options.permissions ?? []),
     motion:
       options.hostCapabilities === undefined || supportsStudioMotion(options.hostCapabilities),
+    siteStyle:
+      options.hostCapabilities === undefined || supportsStudioSiteStyle(options.hostCapabilities),
     pageTypography:
       options.hostCapabilities === undefined ||
       supportsStudioPageTypography(options.hostCapabilities),
@@ -341,10 +357,12 @@ function assertOperationPermissions(
       return;
     case 'studio.command/set-page-typography':
       assertStyleSupported(policy, 'pageTypography');
+      assertSiteVocabulary(policy, operation.payload.typography);
       return;
     case 'studio.command/set-typography':
       assertLocatedNodePermission(document, operation.payload.nodeId, permissions);
       assertStyleSupported(policy, 'typography');
+      assertSiteVocabulary(policy, operation.payload.typography);
       return;
     case 'studio.command/remove-binding':
     case 'studio.command/set-binding':
@@ -375,13 +393,32 @@ function assertLocatedNodePermission(
 
 function assertStyleSupported(
   policy: Readonly<ResolvedStudioSessionPolicy>,
-  feature: 'motion' | 'pageTypography' | 'typography',
+  feature: 'motion' | 'pageTypography' | 'siteStyle' | 'typography',
 ): void {
   if (!policy[feature]) {
     throw new StudioCommandError(
       'unsupported-command',
-      `This host does not support ${feature === 'pageTypography' ? 'page typography' : feature} overrides.`,
+      `This host does not support ${feature === 'pageTypography' ? 'page typography' : feature === 'siteStyle' ? 'site style' : feature} overrides.`,
     );
+  }
+}
+
+// Existing hosts still accept their original, smaller text vocabulary.
+function assertSiteVocabulary(
+  policy: Readonly<ResolvedStudioSessionPolicy>,
+  typography: StudioTypography | undefined,
+): void {
+  if (policy.siteStyle || typography === undefined) return;
+  for (const part of [typography.body, typography.heading]) {
+    if (
+      (part?.color !== undefined && !part.color.startsWith('#')) ||
+      (part?.font !== undefined &&
+        !['system', 'sans', 'serif', 'classic', 'mono'].includes(part.font)) ||
+      (part?.decoration !== undefined &&
+        !['none', 'underline', 'line-through', 'overline'].includes(part.decoration))
+    ) {
+      assertStyleSupported(policy, 'siteStyle');
+    }
   }
 }
 
@@ -402,7 +439,7 @@ function assertSubtreePermission(
     }
     if (action === 'create' && node.typography !== undefined) {
       assertStyleSupported(policy, 'typography');
-      parseStudioTypography(node.typography);
+      assertSiteVocabulary(policy, parseStudioTypography(node.typography));
     }
     for (const children of Object.values(node.slots)) stack.push(...children);
   }

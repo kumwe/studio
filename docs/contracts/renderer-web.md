@@ -51,6 +51,42 @@ only when it replays the same corpus.
 - Root and slot traversal is deterministic. Async host binding or media resolution cannot reorder the
   returned HTML, scoped CSS, or trusted enhancement jobs relative to Blueprint document order.
 
+## Site appearance
+
+A supporting host supplies the same validated `siteStyle` from its active
+[theme](theme.md) to `renderStudioWeb` for every affected page, including the live canvas.
+A renderer MUST reject malformed site input before resolving content. Omission or an empty
+object leaves existing output unchanged. Saving a page MUST NOT apply or save a site edit.
+A host that changes a site style must invalidate rendered output for all dependent pages.
+
+- Resolve each font, color and decoration independently. A concrete block choice wins
+  over page defaults. A role choice at either layer instead references that level of
+  the shared style. Missing secondary or tertiary values use the default at that level.
+  Unassigned values inherit the host presentation. The renderer never downloads fonts.
+  Hosts supply approved faces under the selected family names.
+- Use the actual H1–H6 element level, including dynamic titles. Article titles use H2,
+  cards, tabs, notices and callouts use H3, and accordion summaries share the H3 settings.
+  Other text uses the body group. Mobile size applies below 48 rem and tablet size from
+  48 to below 75 rem. Unspecified breakpoint sizes inherit the desktop size.
+- Line draws rules in the remaining inline space before and after text, clipped to its
+  column. Start, center and end alignment and text direction control the visible sides.
+  Bullet draws a leading vertical accent. These decorations contribute no readable text.
+  Rule defaults are current text color, 2 px thickness, 12 px gap and 100 percent length
+  (of the text container for a line and of one em for an accent).
+- Approved site surfaces style buttons, cards, form controls and navigation. Spacing
+  supplies a default layout gap. Motion defaults apply only to an animated block and
+  leave its explicit parameters in place. A site cannot introduce script authority.
+- Render header and footer around the root blocks, each with its optional label, matching
+  modules in source order, then the assigned menu. Escape every label, URL and link text.
+  Modules use spans, H2 headings, ordinary links, links styled as buttons and horizontal
+  rules. A divider occupies a separate line. Site H2 choices apply to heading modules.
+  Surface alignment controls both text alignment and the placement of items in the bars.
+  The menu defaults to the header. Compact disclosure uses native details unless wrap
+  was requested. Site chrome MUST NOT occupy a Blueprint node identity, change the
+  enhancement need signal or pass URLs through a permissive markup parser. Site rules
+  target only the rendered content. Hosts isolate separate sites in separate documents
+  or shadow roots.
+
 ## Local appearance
 
 Resolve [page defaults and local styles](blueprint.md#local-text-and-motion) per attribute for
@@ -61,7 +97,7 @@ Dynamic values pass through normal host resolution and escaping before rendering
 - Heading styles apply to headings, article titles, accordion summaries and tab titles. Body
   styles apply to rich text, calls to action, attachments, badges and labels. Cards, callouts
   and notices support both parts. A parent's text choices MUST leave child blocks independent.
-- Font presets use local system, Arial, Georgia, Times New Roman and monospace stacks for
+- The original five font presets use local system, Arial, Georgia, Times New Roman and monospace stacks for
   `system`, `sans`, `serif`, `classic` and `mono`, respectively. Regular, medium and bold map to
   weights 400, 500 and 700. Color, italic style and decoration resolve from the bounded choices.
 - Fade, slide and scale use duration, delay and easing. Defaults are 450 ms, 0 ms and ease-out.

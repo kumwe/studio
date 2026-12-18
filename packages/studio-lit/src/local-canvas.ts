@@ -278,10 +278,15 @@ export class StudioLocalCanvas {
       // Only the semantic renderer's fixed width queries become container
       // queries. Print and reduced-motion queries retain browser semantics.
       const canvasCss = output.css.replaceAll(
-        /@media\s*\(width\s*>=\s*(48|75)rem\)/gu,
-        '@container studio-local-canvas (width >= $1rem)',
+        /@media\s*\(width\s*(>=|<)\s*(48|75)rem\)/gu,
+        '@container studio-local-canvas (width $1 $2rem)',
       );
-      this.#sheet.replaceSync(EDITOR_CSS + canvasCss);
+      const background = renderContext.siteStyle?.background;
+      const backdrop =
+        background && /^#[a-f0-9]{6}$/iu.test(background)
+          ? `:host .canvas-page{background:${background}}`
+          : '';
+      this.#sheet.replaceSync(EDITOR_CSS + backdrop + canvasCss);
       render(
         html`<div class="canvas-frame">
           <div class="canvas-viewport">

@@ -9,6 +9,7 @@ import {
 } from '@kumwe/studio-protocol';
 import {
   STUDIO_PAGE_TYPOGRAPHY_CAPABILITY,
+  STUDIO_SITE_STYLE_CAPABILITY,
   STUDIO_PROTOCOL_MAXIMUM_COMMAND_POLICY_LIMITS,
   StudioSession,
   invertCommand,
@@ -146,6 +147,48 @@ describe('StudioSession local text and motion overrides', () => {
     });
     expectAtomicRejection(protectedSession, setText, 'permission-forbidden');
     expectAtomicRejection(protectedSession, setMotion, 'permission-forbidden');
+  });
+
+  it('requires site style in addition to local permission for new choices on any path', () => {
+    const legacy = [textFeature, STUDIO_PAGE_TYPOGRAPHY_CAPABILITY];
+    const linked = {
+      heading: { font: 'tertiary', color: 'secondary', decoration: 'line' },
+    } as const;
+    const edit = command('studio.command/set-typography', { nodeId: 'root', typography: linked });
+    const page = command('studio.command/set-page-typography', {
+      typography: { body: { font: 'urbanist' } },
+    });
+    const tree = insert(
+      node('new', {
+        children: [{ ...node('child'), typography: { body: { decoration: 'bullet' } } }],
+      }),
+    );
+    const batch = command('studio.command/batch', {
+      operations: [
+        { type: setText.type, payload: setText.payload },
+        { type: edit.type, payload: edit.payload },
+      ],
+    });
+    const current = session([node('root')], {
+      hostCapabilities: {
+        capabilities: [...legacy, { ...STUDIO_SITE_STYLE_CAPABILITY, version: '2.0.0' }],
+      },
+    });
+    for (const attempt of [edit, page, tree, batch]) {
+      expectAtomicRejection(current, attempt, 'unsupported-command');
+    }
+    const siteOnly = session([node('root')], {
+      hostCapabilities: { capabilities: [STUDIO_SITE_STYLE_CAPABILITY] },
+    });
+    expectAtomicRejection(siteOnly, edit, 'unsupported-command');
+    expectAtomicRejection(siteOnly, page, 'unsupported-command');
+    const supported = session([node('root')], {
+      hostCapabilities: { capabilities: [...legacy, STUDIO_SITE_STYLE_CAPABILITY] },
+    });
+    const before = supported.document;
+    expect(supported.execute(batch).roots[0]?.typography).toStrictEqual(linked);
+    expect(supported.undo()).toStrictEqual(before);
+    expect(supported.redo().roots[0]?.typography).toStrictEqual(linked);
   });
 
   it('requires a separate page feature and never copies defaults into existing or new nodes', () => {

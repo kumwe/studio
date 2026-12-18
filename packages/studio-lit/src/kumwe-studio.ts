@@ -23,6 +23,7 @@ import {
   projectBlueprintFieldBindings,
   recipeSelectionOperations,
   resolveSessionMode,
+  supportsStudioSiteStyle,
   supportsStudioMotion,
   supportsStudioTypography,
   supportsStudioPageTypography,
@@ -80,6 +81,8 @@ import type {
   StudioCommand,
   StudioSessionMode,
   StudioTypography,
+  StudioSiteStyle,
+  StudioSiteTextPart,
   ThemeDesignChoice,
   ThemeDesignControl,
   ThemeDocument,
@@ -108,6 +111,10 @@ import {
   isStudioCardIconName,
   STUDIO_CARD_ICONS,
 } from '@kumwe/studio-renderer-web';
+import { renderSitePanel, sitePanelStyles, type SiteView } from './site-panel.js';
+import type { StudioSiteDesign } from './site-design.js';
+import { siteControlStyles } from './site-controls.js';
+import { siteTypographyStyles } from './site-typography-styles.js';
 import { renderTextStyle } from './text-style.js';
 import { mediaStyles } from './media-styles.js';
 import { renderMotionControls } from './motion-controls.js';
@@ -405,6 +412,8 @@ export class KumweStudioElement extends LitElement {
     previewState: { attribute: false, state: true },
     resourceSearchService: { attribute: false },
     selectedNodeId: { attribute: false, state: true },
+    siteDesign: { attribute: false },
+    siteView: { attribute: false, state: true },
     theme: { attribute: false },
     viewports: { attribute: false },
   };
@@ -1001,6 +1010,9 @@ export class KumweStudioElement extends LitElement {
     ${mediaStyles}
     ${sectionColumnStyles}
     ${builderStyles}
+    ${sitePanelStyles}
+    ${siteControlStyles}
+    ${siteTypographyStyles}
 
     /* SR-019: no chrome motion is essential, so a reduced-motion preference
        zeroes every animation and transition the shell declares now or later. */
@@ -1045,6 +1057,8 @@ export class KumweStudioElement extends LitElement {
   #localCanvasViewport: string | undefined;
   declare public messages: StudioMessageOverrides | undefined;
   declare public patterns: PatternDocument[] | undefined;
+  declare public siteDesign: StudioSiteDesign | undefined;
+  declare protected siteView: SiteView | undefined;
   declare public theme: ThemeDocument | undefined;
   declare public previewBinding: StudioPreviewBinding | undefined;
   declare public resourceSearchService: StudioResourceSearchService | undefined;
@@ -1067,7 +1081,7 @@ export class KumweStudioElement extends LitElement {
   declare protected panelScopeId: NodeId | undefined;
   /** Which layer the structure column shows: the tree or the selected block's details. */
   declare protected panelView: 'structure' | 'details';
-  declare protected pageStylesFrom: 'structure' | 'details' | undefined;
+  declare protected pageStylesFrom: 'structure' | 'details' | 'pages' | undefined;
   /**
    * The explicit destination chosen through a `+` control, which the add
    * layer names and every card, command-palette insert and pattern honours
@@ -1298,6 +1312,7 @@ export class KumweStudioElement extends LitElement {
   }
 
   public override disconnectedCallback(): void {
+    this.siteDesign?.removeEventListener('update', this.#siteUpdated);
     this.#disposeLocalCanvas();
     this.#destroyAuthoringControls();
     this.#destroyResourceBindingControls();
@@ -1308,6 +1323,7 @@ export class KumweStudioElement extends LitElement {
 
   public override connectedCallback(): void {
     super.connectedCallback();
+    this.siteDesign?.addEventListener('update', this.#siteUpdated);
     this.ownerDocument.addEventListener('keydown', this.#onDocumentKeydown, true);
     this.requestUpdate();
   }
@@ -1364,6 +1380,11 @@ export class KumweStudioElement extends LitElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('siteDesign')) {
+      changed.get('siteDesign')?.removeEventListener('update', this.#siteUpdated);
+      if (this.isConnected) this.siteDesign?.addEventListener('update', this.#siteUpdated);
+      this.siteView = undefined;
+    }
     // A host can replace the card holding capture before pointerup reaches it.
     if (
       (this.#paletteDrag?.cancelled === false || this.#previewDrag?.map !== undefined) &&
@@ -1424,6 +1445,12 @@ export class KumweStudioElement extends LitElement {
       changedKeys.has('selectedNodeId')
     )
       this.pageStylesFrom = undefined;
+    if (
+      this.panelView !== 'details' ||
+      changed.has('inspectorMode') ||
+      changedKeys.has('selectedNodeId')
+    )
+      this.siteView = undefined;
     if (changed.has('configuration')) {
       this.#rebuildRegistry();
     }
@@ -1454,6 +1481,7 @@ export class KumweStudioElement extends LitElement {
     ) {
       this.#clearInsertDestination();
     }
+    if (this.siteView && !this.#canEditSite()) this.siteView = undefined;
     if (!this.libraryOpen || this.panelView !== 'structure') this.#chooserExpanded = false;
   }
 
@@ -1846,13 +1874,13 @@ export class KumweStudioElement extends LitElement {
           aria-label=${this.#text('studio.shell/outline-heading')}
           tabindex="0"
         >
-          ${this.#renderPanelHeader('structure')}
+          ${this.#siteLaunch()} ${this.#renderPanelHeader('structure')}
           <div class="outline-tools">
             <details class="outline-keys">
               <summary>${this.#text('studio.shell/outline-keys')}</summary>
               <p class="hint">${this.#text('studio.shell/outline-hint')}</p>
             </details>
-            ${this.#pageStyleButton('structure')}
+            ${this.#canEditSite() ? nothing : this.#pageStyleButton('structure')}
           </div>
           ${this.#renderOutline(roots)}
         </aside>
@@ -1862,12 +1890,12 @@ export class KumweStudioElement extends LitElement {
           aria-label=${this.#text('studio.shell/inspector-heading')}
           tabindex="-1"
         >
-          ${this.#renderPanelHeader('details')}
-          ${this.pageStylesFrom ? nothing : this.#renderBreadcrumb()}
+          ${this.siteView ? this.#sitePanel() : this.#renderPanelHeader('details')}
+          ${this.siteView || this.pageStylesFrom ? nothing : this.#renderBreadcrumb()}
           <slot class="inspector-slot" name="contextual-inspector"></slot>
           <div
             class="inspector-default"
-            ?hidden=${this.inspectorMode !== undefined && this.inspectorMode !== 'blueprint'}
+            ?hidden=${this.siteView !== undefined || (this.inspectorMode !== undefined && this.inspectorMode !== 'blueprint')}
           >
             ${
               this.pageStylesFrom
@@ -3807,6 +3835,7 @@ export class KumweStudioElement extends LitElement {
   }
 
   #rebuildSession(): void {
+    this.siteView = undefined;
     this.pageStylesFrom = undefined;
     this.#detailPath = [];
     this.#sidebarHidden = false;
@@ -4527,10 +4556,153 @@ export class KumweStudioElement extends LitElement {
     });
   }
 
+  #siteTrail: SiteView[] = [];
+  #siteLevel: StudioSiteTextPart = 'h1';
+  #siteFrom: 'structure' | 'details' = 'structure';
+  #siteReturn?: Element | null;
+  #siteScroll = 0;
+  #lastProfile?: string;
+  readonly #siteUpdated = (): void => this.requestUpdate();
+
+  #siteSupported(): boolean {
+    return (
+      !this.configuration || supportsStudioSiteStyle(this.configuration.session.hostCapabilities)
+    );
+  }
+
+  #profile(): StudioSiteStyle | undefined {
+    if (!this.#siteSupported()) return undefined;
+    return (
+      this.siteDesign?.style ??
+      this.theme?.siteStyle ??
+      this.localCanvasContext?.renderContext?.siteStyle
+    );
+  }
+
+  #canEditSite(): boolean {
+    return (
+      !!this.siteDesign &&
+      this.#siteSupported() &&
+      this.#usesLocalCanvas() &&
+      (!this.inspectorMode || this.inspectorMode === 'blueprint') &&
+      !this.#isReadOnly()
+    );
+  }
+
+  #textSiteOptions(part: keyof StudioTypography) {
+    const site = this.#profile();
+    const baseFont = this.siteDesign?.baseFont;
+    return {
+      ...(site ? { site, baseColor: this.siteDesign?.baseColors?.[part] } : {}),
+      ...(baseFont ? { baseFont } : {}),
+      ...(this.#canEditSite()
+        ? {
+            onSite: (level: StudioSiteTextPart) => {
+              this.#siteLevel = level;
+              this.#openSite('typography');
+            },
+          }
+        : {}),
+    };
+  }
+
+  #openSite(view: SiteView): void {
+    if (!this.#canEditSite()) return;
+    if (view === 'templates') {
+      this.siteView = undefined;
+      this.panelView = 'structure';
+      this.libraryQuery = '';
+      this.#filterLibrary('patterns');
+      this.libraryOpen = true;
+      this.activePane = 'library';
+      this.#expandLibrary();
+      void this.updateComplete.then(() =>
+        this.shadowRoot?.querySelector<HTMLElement>('.library-search input')?.focus(),
+      );
+      return;
+    }
+    if (!this.siteView) {
+      this.#siteFrom = this.panelView;
+      this.#siteReturn = this.#shadowActiveElement();
+      this.#siteScroll =
+        this.shadowRoot?.querySelector(
+          this.panelView === 'details' ? 'aside.inspector' : 'aside.outline',
+        )?.scrollTop ?? 0;
+      this.#siteTrail = [];
+    } else {
+      const index = this.#siteTrail.indexOf(view);
+      if (index < 0) this.#siteTrail.push(this.siteView);
+      else this.#siteTrail.length = index;
+    }
+    this.panelView = 'details';
+    if (this.activePane === 'outline' || this.#sheetsActive()) this.activePane = 'inspector';
+    this.siteView = view;
+    void this.updateComplete.then(() =>
+      this.shadowRoot?.querySelector<HTMLElement>('.site-head h2')?.focus({ preventScroll: true }),
+    );
+  }
+
+  #leaveSite(exit = false): void {
+    const previous = this.siteView;
+    this.#returning = true;
+    this.siteView = exit ? undefined : this.#siteTrail.pop();
+    if (!this.siteView) {
+      this.panelView = this.#siteFrom;
+      if (this.panelView === 'structure' && this.activePane === 'inspector')
+        this.activePane = 'outline';
+    }
+    void this.updateComplete.then(() => {
+      const panel = this.shadowRoot?.querySelector<HTMLElement>(
+        this.panelView === 'structure' ? 'aside.outline' : 'aside.inspector',
+      );
+      if (!panel) return;
+      panel.scrollTop = this.siteView ? 0 : this.#siteScroll;
+      const target = this.siteView
+        ? panel.querySelector<HTMLElement>(`[data-site-open="${previous}"]`)
+        : this.#siteReturn;
+      (target instanceof HTMLElement && panel.contains(target) ? target : panel).focus({
+        preventScroll: true,
+      });
+    });
+  }
+
+  #sitePanel(): TemplateResult | typeof nothing {
+    const design = this.siteDesign;
+    if (!this.siteView || !design || !this.#canEditSite()) return nothing;
+    return renderSitePanel({
+      design,
+      view: this.siteView,
+      level: this.#siteLevel,
+      message: (key) => this.#text(key),
+      back: () => this.#leaveSite(),
+      exit: () => this.#leaveSite(true),
+      open: (view) => this.#openSite(view),
+      onLevel: (level) => {
+        this.#siteLevel = level;
+        this.requestUpdate();
+      },
+      templates: this.#activePatterns().length > 0,
+      pageStyles: this.#pageStyleButton('pages'),
+      report: (key) => this.#announce(key),
+    });
+  }
+
+  #siteLaunch(): TemplateResult | typeof nothing {
+    if (!this.#canEditSite()) return nothing;
+    return html`<div class="site-launch">
+      <button type="button" data-site-open="website" @click=${() => this.#openSite('website')}>
+        ${builderIcon('desktop')}${this.#text('studio.shell/site-website')}
+      </button>
+      <button type="button" data-site-open="style" @click=${() => this.#openSite('style')}>
+        ${builderIcon('settings')}${this.#text('studio.shell/site-style')}
+      </button>
+    </div>`;
+  }
+
   #pageStylePart: keyof StudioTypography = 'heading';
   #previousPanelScroll = 0;
 
-  #pageStyleButton(view: 'structure' | 'details'): TemplateResult | typeof nothing {
+  #pageStyleButton(view: 'structure' | 'details' | 'pages'): TemplateResult | typeof nothing {
     if (
       (this.inspectorMode && this.inspectorMode !== 'blueprint') ||
       !this.#permits('studio.command/set-page-typography') ||
@@ -4554,6 +4726,7 @@ export class KumweStudioElement extends LitElement {
         this.#pageStylePart = parts.includes(this.#stylePart)
           ? this.#stylePart
           : (parts[0] ?? 'heading');
+        this.siteView = undefined;
         this.pageStylesFrom = view;
         this.panelView = 'details';
         if (this.activePane === 'outline') this.activePane = 'inspector';
@@ -4571,6 +4744,7 @@ export class KumweStudioElement extends LitElement {
   #renderPageStyles(): TemplateResult | typeof nothing {
     const part = this.#pageStylePart;
     return renderTextStyle({
+      ...this.#textSiteOptions(part),
       page: this.document?.typography,
       parts: ['heading', 'body'],
       part,
@@ -4687,6 +4861,7 @@ export class KumweStudioElement extends LitElement {
           ${
             part
               ? renderTextStyle({
+                  ...this.#textSiteOptions(part),
                   node,
                   page: this.document?.typography,
                   parts,
@@ -5754,6 +5929,7 @@ export class KumweStudioElement extends LitElement {
           ? renderMotionControls({
               kind: current,
               motion: node.motion,
+              defaults: this.#profile()?.motion,
               disabled: this.#isReadOnly() || !this.#permits('studio.command/set-motion'),
               replay: this.#usesLocalCanvas() ? () => replay() : undefined,
               message: (key) => this.#text(key),
@@ -7565,6 +7741,7 @@ export class KumweStudioElement extends LitElement {
   #renderCanvasTools(geometry: StudioPreviewGeometry): TemplateResult | typeof nothing {
     const id = this.selectedNodeId;
     if (
+      this.siteView ||
       !id ||
       !this.canvasDirectManipulation ||
       this.#isReadOnly() ||
@@ -8928,6 +9105,7 @@ export class KumweStudioElement extends LitElement {
     const sheet = changes.has('activePane') && this.#sheetsActive();
     if (
       !changes.has('panelView') &&
+      !changes.has('siteView') &&
       !changes.has('pageStylesFrom') &&
       !changes.has('panelScopeId') &&
       !changes.has('inspectorMode') &&
@@ -8994,6 +9172,7 @@ export class KumweStudioElement extends LitElement {
   }
 
   #openDetails(nodeId: NodeId, options: { focus: 'control' | 'none' }): void {
+    this.siteView = undefined;
     this.pageStylesFrom = undefined;
     this.#detailPath = [];
     this.#sidebarHidden = false;
@@ -9039,10 +9218,37 @@ export class KumweStudioElement extends LitElement {
     if (this.inspectorMode === 'content' || this.inspectorMode === 'model') {
       return;
     }
+    if (this.siteView) {
+      this.#leaveSite();
+      return;
+    }
     if (this.pageStylesFrom) {
       const from = this.pageStylesFrom;
       this.#returning = true;
       this.pageStylesFrom = undefined;
+      if (from === 'pages' && this.#canEditSite()) {
+        // The page editor may itself have opened the global typography panel.
+        // Restore the Pages path regardless of that intermediate visit.
+        this.#siteFrom = 'structure';
+        this.#siteTrail = ['website'];
+        this.#siteReturn =
+          this.shadowRoot?.querySelector('.site-launch [data-site-open="website"]') ?? null;
+        this.#siteScroll = 0;
+        this.siteView = 'pages';
+        void this.updateComplete.then(() => {
+          const panel = this.shadowRoot?.querySelector<HTMLElement>('aside.inspector');
+          if (!panel) return;
+          panel.scrollTop = this.#previousPanelScroll;
+          panel
+            .querySelector<HTMLElement>('.site-panel .page-style-link')
+            ?.focus({ preventScroll: true });
+        });
+        return;
+      }
+      if (from === 'pages') {
+        this.panelView = 'structure';
+        return;
+      }
       this.panelView = from;
       if (from === 'structure' && this.activePane === 'inspector') this.activePane = 'outline';
       void this.updateComplete.then(() => {
@@ -9051,7 +9257,9 @@ export class KumweStudioElement extends LitElement {
         );
         if (panel) {
           panel.scrollTop = this.#previousPanelScroll;
-          panel.querySelector<HTMLElement>('.page-style-link')?.focus({ preventScroll: true });
+          panel
+            .querySelector<HTMLElement>('.page-style-link, .site-launch button')
+            ?.focus({ preventScroll: true });
         }
       });
       return;
@@ -9454,14 +9662,24 @@ export class KumweStudioElement extends LitElement {
       created = true;
     }
     const viewport = this.activeViewport;
+    const profile = this.#profile();
+    const key = JSON.stringify(profile);
     if (
       created ||
+      this.#lastProfile !== key ||
       changed.has('document') ||
       changed.has('localCanvasContext') ||
       this.#localCanvasViewport !== viewport?.id
     ) {
       this.#localCanvasViewport = viewport?.id;
-      void this.#localCanvas.update(draft, context, viewport?.previewWidth ?? 1440);
+      this.#lastProfile = key;
+      void this.#localCanvas.update(
+        draft,
+        profile
+          ? { ...context, renderContext: { ...context.renderContext, siteStyle: profile } }
+          : context,
+        viewport?.previewWidth ?? 1440,
+      );
     }
   }
 

@@ -2,6 +2,20 @@ import { KumweStudioElement } from './kumwe-studio.js';
 import { KumweStudioContextualElement } from './contextual-authoring.js';
 
 export {
+  StudioSiteDesign,
+  type StudioSiteOptions,
+  type StudioSiteBaseColors,
+  type StudioSitePage,
+} from './site-design.js';
+export type {
+  StudioSiteStyle,
+  StudioSiteTextStyle,
+  StudioSiteRole,
+  StudioSiteSurface,
+  StudioFont,
+} from '@kumwe/studio-protocol';
+
+export {
   createStudioStandaloneSetup,
   type StudioStandaloneExtensions,
   type StudioStandaloneSetup,

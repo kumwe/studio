@@ -94,9 +94,12 @@ property schema, fields, viewport overrides and dependency locks. They apply acr
 roles. Opening an editor MUST leave absent choices absent.
 
 - `typography.heading` and `typography.body` apply to the block's own supported text parts.
-  Each part can set `color` (a hash followed by six hexadecimal RGB digits), `font` (system,
-  sans, serif, classic or mono), `weight` (regular, medium or bold), `style` (normal or italic)
-  and `decoration` (none, underline, line-through or overline). An override MUST preserve any
+  Each part can set `color` (a hash followed by six hexadecimal RGB digits), `font` (a fixed
+  family token), `weight` (regular, medium or bold), `style` (normal or italic) and `decoration`
+  (none, underline, line-through, overline, line or bullet). Color, font and decoration also
+  accept `default`, `secondary` or `tertiary` to select a [site role](theme.md#site-style)
+  independently by attribute. A block can explicitly select the site's default to bypass a page
+  exception. Removing an attribute restores the cascade. An override MUST preserve any
   dynamic source and inline marks.
 - `motion` refines the effect named by `properties.design.animation`. The optional integer
   fields are `duration` (100–5000 ms), `delay` (0–5000 ms) and `distance` (1–150 px).

@@ -111,6 +111,8 @@ export {
   parseStudioPresentationIntent,
   parseStudioTableDocument,
   parseStudioTypography,
+  parseStudioSiteStyle,
+  STUDIO_FONTS,
 } from './production-values.js';
 export {
   openStudioSession,
@@ -188,6 +190,8 @@ export {
   assertEntryWithinSessionPolicy,
   assertModelWithinSessionPolicy,
   STUDIO_PAGE_TYPOGRAPHY_CAPABILITY,
+  STUDIO_SITE_STYLE_CAPABILITY,
+  supportsStudioSiteStyle,
   supportsStudioMotion,
   supportsStudioPageTypography,
   supportsStudioTypography,
