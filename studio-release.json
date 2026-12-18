@@ -1,16 +1,16 @@
 {
   "contractVersion": "0.1-draft",
   "kind": "studio-release",
-  "release": "0.1.0-beta.20",
+  "release": "0.1.0-beta.21",
   "packages": {
-    "@kumwe/studio-core": "0.1.0-beta.20",
-    "@kumwe/studio-media": "0.1.0-beta.20",
-    "@kumwe/studio-preview": "0.1.0-beta.20",
-    "@kumwe/studio-protocol": "0.1.0-beta.20",
-    "@kumwe/studio-renderer-web": "0.1.0-beta.20",
-    "@kumwe/studio-rich-text": "0.1.0-beta.20",
-    "@kumwe/studio": "0.1.0-beta.20",
-    "@kumwe/studio-testkit": "0.1.0-beta.20"
+    "@kumwe/studio-core": "0.1.0-beta.21",
+    "@kumwe/studio-media": "0.1.0-beta.21",
+    "@kumwe/studio-preview": "0.1.0-beta.21",
+    "@kumwe/studio-protocol": "0.1.0-beta.21",
+    "@kumwe/studio-renderer-web": "0.1.0-beta.21",
+    "@kumwe/studio-rich-text": "0.1.0-beta.21",
+    "@kumwe/studio": "0.1.0-beta.21",
+    "@kumwe/studio-testkit": "0.1.0-beta.21"
   },
   "browserArtifacts": {
     "manifest": {
@@ -18,7 +18,7 @@
       "schema": "https://schemas.kumwe.org/studio/v1/studio-browser-assets.schema.json"
     },
     "authoringArchive": {
-      "archiveStem": "studio-browser-0.1.0-beta.20",
+      "archiveStem": "studio-browser-0.1.0-beta.21",
       "assetRole": "browser-module",
       "loading": "module"
     },
