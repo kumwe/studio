@@ -1,5 +1,12 @@
 # @kumwe/studio-media
 
+## 0.1.0-beta.20
+
+### Patch Changes
+
+- Updated dependencies [[`c18479c`](https://github.com/kumwe/studio/commit/c18479cb8609aafb6dc4cf3e8b686e0814e3d624)]:
+  - @kumwe/studio-protocol@0.1.0-beta.20
+
 ## 0.1.0-beta.19
 
 ### Patch Changes

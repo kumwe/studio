@@ -1,5 +1,15 @@
 # @kumwe/studio-renderer-web
 
+## 0.1.0-beta.20
+
+### Patch Changes
+
+- [#108](https://github.com/kumwe/studio/pull/108) [`c18479c`](https://github.com/kumwe/studio/commit/c18479cb8609aafb6dc4cf3e8b686e0814e3d624) Thanks [@Rolinevdm](https://github.com/Rolinevdm)! - Build shared footers and headers with the Studio block editor, keeping page drafts and shared layouts independent. Improve website navigation, typography, appearance and motion settings. Hosted editors opt into shared layouts through the site regions renderer capability.
+- Updated dependencies [[`c18479c`](https://github.com/kumwe/studio/commit/c18479cb8609aafb6dc4cf3e8b686e0814e3d624)]:
+  - @kumwe/studio-core@0.1.0-beta.20
+  - @kumwe/studio-protocol@0.1.0-beta.20
+  - @kumwe/studio-rich-text@0.1.0-beta.20
+
 ## 0.1.0-beta.19
 
 ### Patch Changes
