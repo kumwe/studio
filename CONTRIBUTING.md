@@ -132,7 +132,9 @@ flowchart TD
 3. Merging that generated PR consumes the Changesets. The next train run accepts only a
    coordinated numeric `beta.N`, uploads the exact approved tarballs under a version-scoped
    `studio-stage-*` tag, verifies the complete set and provenance from npm, and only then repairs the `beta`
-   tag. After final registry and provenance verification, the workflow creates or verifies one source-bound
+   tag. Initial verification allows up to 15 minutes of npm propagation time shared across all eight
+   packages. Once the tag moves, verification allows five minutes for the tag to propagate.
+   After final registry and provenance verification, the workflow creates or verifies one source-bound
    `studio-v<version>` GitHub prerelease with the approved browser archive and checksum. Changesets itself
    never publishes, creates a Git tag, or creates a GitHub release.
 4. To recover a deleted or failed run, correct any [npm trusted publisher](#npm-trusted-publishing)
