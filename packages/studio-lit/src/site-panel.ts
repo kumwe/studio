@@ -9,23 +9,23 @@ import { renderSiteControls } from './site-controls.js';
 import { renderSiteTypography } from './site-typography.js';
 
 const panels = {
-  website: ['studio.shell/site-website', 'desktop'],
-  layout: ['studio.shell/site-layout', 'layout'],
-  headerStyle: ['studio.shell/site-control-top', 'layout'],
-  footerStyle: ['studio.shell/site-control-bottom', 'layout'],
-  style: ['studio.shell/site-style', 'settings'],
-  pages: ['studio.shell/site-pages', 'page'],
-  templates: ['studio.shell/site-templates', 'layers'],
-  menus: ['studio.shell/site-menus', 'studio.core/navigation'],
-  modules: ['studio.shell/site-modules', 'library'],
-  settings: ['studio.shell/site-settings', 'settings'],
-  global: ['studio.shell/site-global', 'settings'],
-  typography: ['studio.shell/site-typography', 'studio.core/heading'],
-  button: ['studio.shell/site-buttons', 'studio.core/call-to-action'],
-  card: ['studio.shell/site-cards', 'studio.core/card'],
-  form: ['studio.shell/site-forms', 'studio.core/search'],
-  navigation: ['studio.shell/site-navigation', 'studio.core/navigation'],
-  motion: ['studio.shell/site-motion', 'right'],
+  website: 'studio.shell/site-website',
+  layout: 'studio.shell/site-layout',
+  headerStyle: 'studio.shell/site-control-top',
+  footerStyle: 'studio.shell/site-control-bottom',
+  style: 'studio.shell/site-style',
+  pages: 'studio.shell/site-pages',
+  templates: 'studio.shell/site-templates',
+  menus: 'studio.shell/site-menus',
+  modules: 'studio.shell/site-modules',
+  settings: 'studio.shell/site-settings',
+  global: 'studio.shell/site-global',
+  typography: 'studio.shell/site-typography',
+  button: 'studio.shell/site-buttons',
+  card: 'studio.shell/site-cards',
+  form: 'studio.shell/site-forms',
+  navigation: 'studio.shell/site-navigation',
+  motion: 'studio.shell/site-motion',
 } as const;
 
 export type SiteView = keyof typeof panels;
@@ -50,7 +50,11 @@ interface PanelOptions {
   back: () => void;
   exit: () => void;
   onLevel: (part: StudioSiteTextPart) => void;
-  pageStyles: TemplateResult | typeof nothing;
+  pageOptions: TemplateResult | typeof nothing;
+  region?: 'header' | 'footer' | undefined;
+  edit?: ((next: StudioSiteStyle) => void) | undefined;
+  query: string;
+  search: (query: string) => void;
   templates: boolean;
   report: (key: StudioMessageKey) => void;
 }
@@ -70,26 +74,26 @@ export function renderSitePanel(options: PanelOptions): TemplateResult {
   } = options;
   const site = design.style;
   const saving = design.status === 'saving';
-  const onChange = (next: StudioSiteStyle) => design.edit(next);
+  const onChange = options.edit ?? ((next: StudioSiteStyle) => design.edit(next));
   const row = (target: SiteView) => {
     const hint =
       view === 'website' && (target !== 'settings' || design.downloadable) && hints[target];
-    const label = t(panels[target][0]);
+    const label = t(panels[target]);
+    const area =
+      target === 'headerStyle' ? 'header' : target === 'footerStyle' ? 'footer' : undefined;
+    const builder = area && buildRegion;
     return html`<button
       type="button"
       class="site-row"
       data-site-open=${target}
-      aria-label=${label}
-      aria-describedby=${hint ? 'site-hint-' + target : nothing}
-      @click=${() => open(target)}
+      data-build-region=${builder ? area : nothing}
+      title=${hint ? t(hint) : builder ? t(area === 'header' ? 'studio.shell/site-build-header' : 'studio.shell/site-build-footer') : nothing}
+      @click=${() => (area && buildRegion ? buildRegion(area) : open(target))}
     >
-      ${builderIcon(panels[target][1])}
-      <span
-        >${label}${hint ? html`<small id=${'site-hint-' + target}>${t(hint)}</small>` : nothing}</span
-      >
-      <span aria-hidden="true">›</span>
+      ${label}
     </button>`;
   };
+
   async function importStyle(event: Event): Promise<void> {
     const input = event.currentTarget;
     if (!(input instanceof HTMLInputElement)) return;
@@ -108,24 +112,46 @@ export function renderSitePanel(options: PanelOptions): TemplateResult {
   function contents(): TemplateResult | typeof nothing {
     switch (view) {
       case 'website':
-        return html`${row('layout')}${row('style')}${row('pages')}
-        ${options.templates ? row('templates') : nothing}${row('menus')}${row('modules')}${row('settings')}`;
+        return html`<div class="site-home">
+          ${row('layout')}${row('style')}${row('pages')}
+          ${options.templates ? row('templates') : nothing}${row('menus')}${row('modules')}${row('settings')}
+        </div>`;
       case 'style':
-        return html`<p class="hint">${t('studio.shell/site-all')}</p>
+        return html`<h3>${t('studio.shell/site-general')}</h3>
           ${row('global')}${row('typography')}
           <h3>${t('studio.shell/site-components')}</h3>
           ${row('button')}${row('card')}${row('form')}${row('navigation')}${row('motion')}`;
-      case 'pages':
-        return html`<button type="button" class="site-row" @click=${exit}>
-            ${builderIcon('page')}${t('studio.shell/site-current')}
-          </button>
-          ${options.pageStyles}
-          ${design.pages.map(
-            (page) =>
-              html`<button type="button" class="site-row" @click=${() => design.openPage(page.id)}>
-                ${builderIcon('page')}${page.label}
-              </button>`,
-          )}`;
+      case 'pages': {
+        const query = options.query.trim().toLocaleLowerCase();
+        const pages = design.pages.filter((page) => page.label.toLocaleLowerCase().includes(query));
+        const search = t('studio.shell/site-search');
+        return html` ${
+          design.pages.length
+            ? html`<input
+                type="search"
+                aria-label=${search}
+                placeholder=${search}
+                .value=${options.query}
+                @input=${(event: Event) => options.search((event.currentTarget as HTMLInputElement).value)}
+              />`
+            : nothing
+        }
+        ${
+          query
+            ? nothing
+            : html`<button type="button" class="site-row current-page" @click=${exit}>
+                  ${t('studio.shell/site-current')}
+                </button>
+                ${options.pageOptions}`
+        }
+        ${pages.map(
+          (page) =>
+            html`<button type="button" class="site-row" @click=${() => design.openPage(page.id)}>
+              ${page.label}
+            </button>`,
+        )}
+        ${query && !pages.length ? html`<p role="status">${t('studio.shell/site-no-pages')}</p>` : nothing}`;
+      }
       case 'settings':
         return html` ${
             design.downloadable
@@ -163,37 +189,31 @@ export function renderSitePanel(options: PanelOptions): TemplateResult {
       case 'templates':
         // Templates open the existing patterns library.
         return nothing;
-      default: {
-        const region =
-          view === 'headerStyle' ? 'header' : view === 'footerStyle' ? 'footer' : undefined;
+      default:
         return html` ${
-          region && buildRegion
-            ? html`
-                <button
-                  type="button"
-                  data-build-region=${region}
-                  @click=${() => buildRegion(region)}
-                >
-                  ${builderIcon('layout')}
-                  ${t(region === 'header' ? 'studio.shell/site-build-header' : 'studio.shell/site-build-footer')}
-                </button>
-                <p class="hint">${t('studio.shell/site-region-info')}</p>
-              `
+          view === 'layout'
+            ? html`<p class="hint">${t('studio.shell/site-region-info')}</p>
+                ${row('headerStyle')}${row('footerStyle')}`
             : nothing
         }
-        ${view === 'layout' ? html`${row('headerStyle')}${row('footerStyle')}${row('menus')}` : nothing}
-        ${renderSiteControls({ section: view, site, onChange, message: t })}
-        ${view === 'menus' ? row('layout') : region ? row('modules') : nothing}`;
-      }
+        ${renderSiteControls({ section: view, site, region: options.region, onChange, message: t })}`;
     }
   }
 
+  const backLabel = parent
+    ? t(panels[parent])
+    : options.region
+      ? t(panels[options.region === 'header' ? 'headerStyle' : 'footerStyle'])
+      : t('studio.shell/site-builder');
   return html`<div class="panel-header site-head">
       <button type="button" class="panel-back" @click=${back}>
-        ${builderIcon('left')}${parent ? t('studio.shell/panel-back-to', { label: t(panels[parent][0]) }) : t('studio.shell/panel-back')}
+        ${builderIcon('left')}${t('studio.shell/panel-back-to', { label: backLabel })}
       </button>
-      <h2 tabindex="-1">${t(panels[view][0])}</h2>
-      <div class="site-history">
+      <h2 tabindex="-1" ?hidden=${view === 'website'}>${t(panels[view])}</h2>
+      <div
+        class="site-history"
+        ?hidden=${!!options.region || (view === 'website' && !design.canUndo && !design.canRedo)}
+      >
         ${(['undo', 'redo'] as const).map((op) => {
           const label = t(op === 'undo' ? 'studio.shell/site-undo' : 'studio.shell/site-redo');
           return html`<button
@@ -209,7 +229,7 @@ export function renderSitePanel(options: PanelOptions): TemplateResult {
       </div>
     </div>
     <div class="site-panel" data-site-view=${view}>
-      <div class="site-scope">
+      <div class="site-scope" ?hidden=${!!options.region || (!design.hosted && view !== 'style')}>
         ${
           design.hosted
             ? html`<button
@@ -222,7 +242,7 @@ export function renderSitePanel(options: PanelOptions): TemplateResult {
                 <span role="status"
                   >${t(design.status === 'failed' ? 'studio.shell/site-failed' : saving ? 'studio.shell/site-saving' : design.dirty ? 'studio.shell/site-draft' : 'studio.shell/site-saved')}</span
                 >`
-            : t('studio.shell/site-local')
+            : t('studio.shell/site-all')
         }
       </div>
       <fieldset ?disabled=${saving}>${keyed(view, contents())}</fieldset>
@@ -238,47 +258,53 @@ export const sitePanelStyles: CSSResult = css`
     gap: 0.375rem;
     flex-wrap: wrap;
   }
-  .site-launch {
-    justify-content: space-between;
-    margin-block: 0.125rem 0.5rem;
-    padding-block-end: 0.5rem;
-    border-block-end: 1px solid var(--studio-border);
-  }
   .site-launch button,
-  .site-history button {
-    background: none;
-    border: none;
+  .site-history button,
+  .site-head button.panel-back {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.45rem 0.25rem;
-    font-size: 0.84rem;
-    color: var(--studio-primary);
+    gap: 0.45rem;
+    min-block-size: 2.5rem;
+    padding: 0.4rem;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    font-size: 0.75rem;
+    font-weight: 500;
   }
-  .site-head {
+  .site-launch button:first-child,
+  .site-head button.panel-back {
+    padding-inline-start: 0;
+  }
+  .panel-header.site-head {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.25rem;
-    padding-block: 0.375rem;
+    padding-block: 0.65rem;
     overflow-wrap: anywhere;
   }
   .site-head .panel-back {
     justify-self: start;
     text-align: start;
   }
+  .site-history[hidden],
+  .site-scope[hidden],
+  .site-head h2[hidden] {
+    display: none;
+  }
   .site-head h2 {
     grid-area: 2/1/3/-1;
-    font-size: 1.05rem;
+    margin-block: 1rem 0.5rem;
+    font-size: 1.075rem;
     font-weight: 550;
-    letter-spacing: normal;
-    text-transform: none;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
   }
-  .site-head:dir(rtl) .panel-back svg,
-  .site-row:dir(rtl) span[aria-hidden] {
+  .site-head:dir(rtl) .panel-back svg {
     transform: scaleX(-1);
   }
-  .site-panel {
-    font-size: 0.875rem;
+  .site-panel,
+  .page-options {
+    font-size: 0.8125rem;
     overflow-wrap: anywhere;
   }
   .site-panel fieldset {
@@ -293,58 +319,63 @@ export const sitePanelStyles: CSSResult = css`
     padding-block: 0.125rem 0.875rem;
   }
   .site-panel h3 {
-    margin-block: 1.25rem 0.25rem;
+    margin-block: 1.5rem 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 550;
+    text-transform: uppercase;
   }
-  .site-panel .site-row {
+  .site-panel .site-row,
+  .page-options > summary {
     display: flex;
     align-items: center;
-    gap: 0.875rem;
     inline-size: 100%;
     text-align: start;
     border: none;
-    border-bottom: 1px solid var(--studio-border);
     border-radius: 0;
+    color: inherit;
     background: transparent;
-    font-size: 0.9rem;
+    font-size: 0.825rem;
     font-weight: 450;
-    padding: 0.68rem 0.25rem;
-    min-block-size: 2.75rem;
+    padding: 0.65rem 0.4rem;
+    min-block-size: 2.7rem;
+    box-sizing: border-box;
+    line-height: 1.4;
   }
-  .site-row small {
-    display: block;
-    font-size: 0.77rem;
-    color: var(--studio-muted);
-    font-weight: 400;
+  .site-home {
+    margin-block-start: clamp(1rem, 8vh, 6rem);
   }
-  .site-panel [data-build-region] {
-    width: 100%;
-    min-height: 2.6rem;
-    background: var(--studio-primary);
-    color: white;
-    display: flex;
-    align-items: center;
+  .site-home .site-row {
     justify-content: center;
-    gap: 0.6rem;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    font-weight: 525;
+    letter-spacing: 0.02em;
+  }
+  .site-panel .current-page {
     font-weight: 550;
-    margin-block-end: 0.5rem;
   }
-  .site-panel [data-build-region]:hover {
-    background: color-mix(in srgb, var(--studio-primary) 85%, black);
+  .site-panel input[type='search'] {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.7rem;
+    margin-block-end: 1rem;
+    font: inherit;
+    border: 1px solid var(--studio-border);
+    border-radius: 0;
   }
-  .site-row span[aria-hidden] {
+  .page-options > summary::after {
+    content: '+';
     margin-inline-start: auto;
-    color: var(--studio-muted);
-    font-size: 1.125rem;
+    font-size: 1rem;
   }
-  .site-row svg {
-    flex: none;
-    color: var(--studio-muted);
-    font-size: 1.15rem;
+  .page-options[open] > summary::after {
+    content: '−';
   }
   .site-panel .site-row:hover,
+  .page-options > summary:hover,
   .site-launch button:hover,
   .site-history button:enabled:hover {
-    background: color-mix(in srgb, var(--studio-primary) 7%, transparent);
+    background: #e8e8e8;
     color: var(--studio-primary);
   }
   [data-site-view='settings'] fieldset {

@@ -26,6 +26,9 @@ it('preserves all schema documents, message keys, defaults and host interpolatio
   }
   const sample = {
     $ref: '#/$defs/a~1b~0',
+    // Include a marker-like value both outside and inside repeated fragments.
+    marker: '~!00',
+    examples: Array(4).fill('~!00 ~!zz ~A ~a ~0 $& \\ "🔎"'),
     description: '~A~Z~~X~a~z~0~9 “ü” "\\d+" https://schemas.kumwe.org/studio/v1/',
   };
   await writeFile(join(fixture, schemas, 'escape.schema.json'), JSON.stringify(sample));
@@ -73,6 +76,18 @@ it('preserves all schema documents, message keys, defaults and host interpolatio
     actual.messageText(key, { [key]: { defaultMessage: 'Added {label}' } }, { label: 'Title' }),
     'Added Title',
   );
+});
+
+it('assigns the same compact references regardless of schema transform order', async () => {
+  const paths = ['blueprint', 'command'].map((name) => join(root, schemas, name + '.schema.json'));
+  const sources = await Promise.all(paths.map((path) => readFile(path, 'utf8')));
+  const first = compactEditorCatalog(root);
+  const second = compactEditorCatalog(root);
+  const pack = (plugin, index) => plugin.transform(sources[index], paths[index]).code;
+  const normal = [pack(first, 0), pack(first, 1)];
+  const reverse = [pack(second, 1), pack(second, 0)];
+  assert.deepEqual(normal, reverse.reverse());
+  for (const code of normal) assert.match(code, /~![0-9a-z]{2}/u);
 });
 
 it('leaves unrelated JSON alone and fails on unsupported catalog changes', () => {

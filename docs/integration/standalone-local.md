@@ -77,12 +77,14 @@ From a heading, **Edit global typography** opens the matching level. Back return
 **Layout** controls the header, footer and page width. **Menus** manages links and
 **Modules** arranges shared content in the header, footer or both. **Templates**
 opens the available patterns. **Pages** lists the destinations supplied by the embedding
-application and contains the current page's style overrides.
+application. Search by name, or expand **This page only** to override the
+website typography on the current page.
 
-Open **Website → Layout → Footer → Build footer** to arrange blocks, start with
-columns or use a pattern. The same controls are available under **Header**.
-**Done** returns to the settings and page preview. Click a shared area on the
-canvas to reopen it. The shared layout belongs to the website style. Reuse the
+Open **Website → Layout → Footer** to arrange blocks. Choose a ready-made
+layout, start with empty columns or add a single block. **Appearance** sets the
+background, spacing and border. **Menus** and **Modules** edit shared items.
+The same controls are available under **Header**. Return to **Layout** to see the
+result on your page. Click a shared area on the canvas to reopen it. The shared layout belongs to the website style. Reuse the
 same profile on each page to keep all pages in sync. To change text from an
 Entry field, edit that page's Content.
 

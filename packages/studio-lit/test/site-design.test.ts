@@ -98,11 +98,11 @@ describe('Website design', () => {
     expect(root?.activeElement).toBe(find('.site-panel [data-site-open=typography]'));
     await click('.site-head .panel-back');
     await click('.site-panel [data-site-open=pages]');
-    await click('.site-panel .page-style-link');
-    await click('.inspector-default .edit-global-type');
+    expect(root?.querySelector('.page-style-link, .site-launch [data-site-open=style]')).toBeNull();
+    await click('.site-panel .page-options summary');
+    await click('.site-panel .page-options .edit-global-type');
     await click('.site-head .panel-back');
-    await click('.inspector .panel-back');
-    expect(root?.activeElement).toBe(find('.site-panel .page-style-link'));
+    expect(find('.site-panel').dataset.siteView).toBe('pages');
     await click('.site-head .panel-back');
     await click('.site-panel [data-site-open=settings]');
     await click('.site-panel fieldset button');
@@ -115,4 +115,43 @@ describe('Website design', () => {
     await editor.updateComplete;
     expect(editor.siteStyle).toEqual(changes[0]);
   });
+});
+
+it('filters only host supplied page names and leaves navigation up to the host', async () => {
+  const editor = createStudioStandaloneRuntime();
+  editor.sitePages = [
+    { id: 'one', label: 'Contact' },
+    { id: 'two', label: 'Team' },
+  ];
+  const opened = vi.fn();
+  editor.addEventListener('studio-site-page', (e) => {
+    opened((e as CustomEvent<string>).detail);
+  });
+  document.body.append(editor);
+  await editor.updateComplete;
+  await editor.contextualElement?.updateComplete;
+  const shell = editor.contextualElement?.blueprintElement;
+  if (!shell) throw Error('Missing shell');
+  await shell.updateComplete;
+  const find = (selector: string) => {
+    const element = shell.shadowRoot?.querySelector<HTMLElement>(selector);
+    if (!element) throw new Error('Missing ' + selector);
+    return element;
+  };
+  find('.site-launch button').click();
+  await shell.updateComplete;
+  find('[data-site-open=pages]').click();
+  await shell.updateComplete;
+  const input = find('input[type=search][placeholder="Search pages"]') as HTMLInputElement;
+  input.value = 'none';
+  input.dispatchEvent(new Event('input'));
+  await shell.updateComplete;
+  expect(find('.site-panel fieldset [role=status]').textContent).toMatch(/No pages/);
+  input.value = ' teAM ';
+  input.dispatchEvent(new Event('input'));
+  await shell.updateComplete;
+  expect(find('.site-panel .site-row').textContent?.trim()).toBe('Team');
+  expect(opened).not.toHaveBeenCalled();
+  find('.site-panel .site-row').click();
+  expect(opened).toHaveBeenCalledWith('two');
 });

@@ -8,6 +8,7 @@ import {
   type PropertyValues,
   type TemplateResult,
 } from 'lit';
+import { ref } from 'lit/directives/ref.js';
 import { guard } from 'lit/directives/guard.js';
 import {
   BlockRegistry,
@@ -408,7 +409,6 @@ export class KumweStudioElement extends LitElement {
     paletteOpen: { attribute: false, state: true },
     panelScopeId: { attribute: false, state: true },
     panelView: { attribute: false, state: true },
-    pageStylesFrom: { attribute: false, state: true },
     pendingInsertDestination: { attribute: false, state: true },
     previewBinding: { attribute: false },
     previewState: { attribute: false, state: true },
@@ -1139,7 +1139,6 @@ export class KumweStudioElement extends LitElement {
   declare protected panelScopeId: NodeId | undefined;
   /** Which layer the structure column shows: the tree or the selected block's details. */
   declare protected panelView: 'structure' | 'details';
-  declare protected pageStylesFrom: 'structure' | 'details' | 'pages' | undefined;
   /**
    * The explicit destination chosen through a `+` control, which the add
    * layer names and every card, command-palette insert and pattern honours
@@ -1498,14 +1497,6 @@ export class KumweStudioElement extends LitElement {
     if (
       this.panelView !== 'details' ||
       changed.has('inspectorMode') ||
-      changed.has('configuration') ||
-      changed.has('commandSession') ||
-      changedKeys.has('selectedNodeId')
-    )
-      this.pageStylesFrom = undefined;
-    if (
-      this.panelView !== 'details' ||
-      changed.has('inspectorMode') ||
       changedKeys.has('selectedNodeId')
     )
       this.siteView = undefined;
@@ -1540,7 +1531,8 @@ export class KumweStudioElement extends LitElement {
       this.#clearInsertDestination();
     }
     if (this.siteView && !this.#canEditSite()) this.siteView = undefined;
-    if (this.#region && (!this.siteView || !this.#canBuildRegion())) this.#region = undefined;
+    if (this.#region && (!this.#canBuildRegion() || changed.has('siteDesign')))
+      this.#region = undefined;
     if (!this.libraryOpen || this.panelView !== 'structure') this.#chooserExpanded = false;
   }
 
@@ -1718,6 +1710,7 @@ export class KumweStudioElement extends LitElement {
         data-contextual=${this.inspectorMode === undefined ? 'false' : 'true'}
         data-library=${this.libraryOpen ? 'open' : 'closed'}
         data-panel-view=${this.panelView}
+        data-site-panel=${this.siteView ?? nothing}
         data-panel-scope=${this.panelScopeId ?? nothing}
         @pointerdown=${(event: PointerEvent): void => {
           if (event.pointerId === this.#cancelledPointerId) this.#cancelledPointerId = undefined;
@@ -1935,14 +1928,14 @@ export class KumweStudioElement extends LitElement {
           tabindex="0"
         >
           ${this.#siteLaunch()} ${this.#renderPanelHeader('structure')}
+          ${this.#renderOutline(roots)}
           <div class="outline-tools">
             <details class="outline-keys">
               <summary>${this.#text('studio.shell/outline-keys')}</summary>
               <p class="hint">${this.#text('studio.shell/outline-hint')}</p>
             </details>
-            ${this.#canEditSite() ? nothing : this.#pageStyleButton('structure')}
+            ${this.#canEditSite() ? nothing : this.#pageOptions()}
           </div>
-          ${this.#renderOutline(roots)}
         </aside>
 
         <aside
@@ -1951,24 +1944,23 @@ export class KumweStudioElement extends LitElement {
           tabindex="-1"
         >
           ${this.siteView ? this.#sitePanel() : this.#renderPanelHeader('details')}
-          ${this.siteView || this.pageStylesFrom ? nothing : this.#renderBreadcrumb()}
+          ${this.siteView ? nothing : this.#renderBreadcrumb()}
           <slot class="inspector-slot" name="contextual-inspector"></slot>
           <div
             class="inspector-default"
             ?hidden=${this.siteView !== undefined || (this.inspectorMode !== undefined && this.inspectorMode !== 'blueprint')}
           >
             ${
-              this.pageStylesFrom
-                ? this.#renderPageStyles()
-                : selected === undefined
-                  ? html`<p>${this.#text('studio.shell/inspector-empty')}</p>`
-                  : this.#renderInspector(selected)
+              selected === undefined
+                ? html`<p>${this.#text('studio.shell/inspector-empty')}</p>`
+                : this.#renderInspector(selected)
             }
           </div>
         </aside>
 
         <main
           class="canvas"
+          tabindex="-1"
           aria-label=${this.#text('studio.shell/canvas-label')}
           data-empty=${roots.length === 0 ? 'true' : 'false'}
           data-viewport=${this.activeViewport?.id ?? nothing}
@@ -3896,8 +3888,9 @@ export class KumweStudioElement extends LitElement {
   }
 
   #rebuildSession(): void {
+    this.#region = undefined;
+    this.#pageOptionsOpen = false;
     this.siteView = undefined;
-    this.pageStylesFrom = undefined;
     this.#detailPath = [];
     this.#sidebarHidden = false;
     this.#chooserExpanded = false;
@@ -3936,7 +3929,7 @@ export class KumweStudioElement extends LitElement {
     // A replacement must never hide the library while its search field has focus.
     const empty = (this.document?.roots.length ?? 0) === 0;
     if (!this.#libraryHoldsFocus()) {
-      this.libraryOpen = empty;
+      this.libraryOpen = empty && !this.localCanvasContext?.renderContext?.editingRegion;
       this.libraryFilter = 'all';
     }
     if (this.commandSession !== undefined) {
@@ -4618,6 +4611,10 @@ export class KumweStudioElement extends LitElement {
   }
 
   #siteTrail: SiteView[] = [];
+  #pageQuery = '';
+  #pageOptionsOpen = false;
+  #editSharedStyle: ((next: StudioSiteStyle) => void) | undefined;
+
   #siteLevel: StudioSiteTextPart = 'h1';
   #siteFrom: 'structure' | 'details' = 'structure';
   #siteReturn?: Element | null;
@@ -4634,6 +4631,7 @@ export class KumweStudioElement extends LitElement {
   #canBuildRegion(): boolean {
     return (
       this.#canEditSite() &&
+      !this.localCanvasContext?.renderContext?.editingRegion &&
       this.siteDesign?.status !== 'saving' &&
       this.sessionMode === 'blueprint' &&
       (!this.configuration ||
@@ -4664,6 +4662,11 @@ export class KumweStudioElement extends LitElement {
     const stop = (event: Event) => event.stopPropagation();
     const editor = html`<kumwe-studio
       data-site-region=${name}
+      .siteDesign=${this.siteDesign}
+      ${ref((element) => {
+        if (element instanceof KumweStudioElement)
+          element.#editSharedStyle = (next) => this.#editRegion(next);
+      })}
       .configuration=${configuration}
       .document=${draft}
       .localCanvasContext=${context}
@@ -4700,9 +4703,17 @@ export class KumweStudioElement extends LitElement {
     const roots = event.detail.document.roots;
     if (roots.length) next[key] = roots;
     else Reflect.deleteProperty(next, key);
+    this.#editRegion(next);
+  };
+
+  // An edit through the shared controls must not replace the nested session.
+  // Updates originating outside this editor still invalidate the session.
+  #editRegion(next: StudioSiteStyle): void {
+    const region = this.#region;
+    if (!region || !this.siteDesign || !this.#canBuildRegion()) return;
     this.#applyingRegion = true;
     try {
-      design.edit(next);
+      this.siteDesign.edit(next);
       region.invalid = false;
     } catch {
       region.invalid = true;
@@ -4710,7 +4721,7 @@ export class KumweStudioElement extends LitElement {
       this.#applyingRegion = false;
       this.requestUpdate();
     }
-  };
+  }
 
   #finishRegion(): void {
     const name = this.#region?.name;
@@ -4718,7 +4729,14 @@ export class KumweStudioElement extends LitElement {
     this.requestUpdate();
     void this.updateComplete.then(() => {
       this.refreshPreviewGeometry();
-      this.shadowRoot?.querySelector<HTMLElement>(`[data-build-region="${name}"]`)?.focus();
+      const origin = this.shadowRoot?.querySelector<HTMLElement>(`[data-build-region="${name}"]`);
+      (origin ?? this.shadowRoot?.querySelector<HTMLElement>('main.canvas'))?.focus({
+        preventScroll: true,
+      });
+      if (name)
+        void this.#localCanvas?.ready.then(() => {
+          if (!this.#region) this.#localCanvas?.revealRegion(name);
+        });
     });
   }
 
@@ -4735,7 +4753,7 @@ export class KumweStudioElement extends LitElement {
         <h2 tabindex="-1" class="region-heading">${builderIcon('layout')}${title}</h2>
         <span>${this.#text('studio.shell/region-guide')}</span>
         <button type="button" data-region-done @click=${this.#finishRegion}>
-          ${this.#text(region.invalid ? 'studio.shell/region-discard' : 'studio.shell/region-done')}
+          ${this.#text(region.invalid ? 'studio.shell/region-discard' : this.siteView === 'layout' ? 'studio.shell/panel-back-to' : 'studio.shell/region-done', { label: this.#text('studio.shell/site-layout') })}
         </button>
       </div>
       ${region.invalid ? html`<p role="alert">${this.#text('studio.shell/region-invalid')}</p>` : nothing}
@@ -4787,6 +4805,7 @@ export class KumweStudioElement extends LitElement {
 
   #openSite(view: SiteView): void {
     if (!this.#canEditSite()) return;
+    if (view === 'pages') this.#pageQuery = '';
     if (view === 'templates') {
       this.siteView = undefined;
       this.panelView = 'structure';
@@ -4815,9 +4834,14 @@ export class KumweStudioElement extends LitElement {
     }
     this.panelView = 'details';
     if (this.activePane === 'outline' || this.#sheetsActive()) this.activePane = 'inspector';
+    this.#sidebarHidden = false;
     this.siteView = view;
     void this.updateComplete.then(() => {
-      this.shadowRoot?.querySelector<HTMLElement>('.site-head h2')?.focus({ preventScroll: true });
+      this.shadowRoot
+        ?.querySelector<HTMLElement>(
+          view === 'website' ? '.site-head .panel-back' : '.site-head h2',
+        )
+        ?.focus({ preventScroll: true });
       this.#revealSiteRegion();
     });
   }
@@ -4838,7 +4862,11 @@ export class KumweStudioElement extends LitElement {
       if (!panel) return;
       panel.scrollTop = this.siteView ? 0 : this.#siteScroll;
       const target = this.siteView
-        ? panel.querySelector<HTMLElement>(`[data-site-open="${previous}"]`)
+        ? panel.querySelector<HTMLElement>(
+            previous === 'typography' && this.siteView === 'pages'
+              ? '.edit-global-type'
+              : `[data-site-open="${previous}"]`,
+          )
         : this.#siteReturn;
       (target instanceof HTMLElement && panel.contains(target) ? target : panel).focus({
         preventScroll: true,
@@ -4864,27 +4892,37 @@ export class KumweStudioElement extends LitElement {
         this.requestUpdate();
       },
       templates: this.#activePatterns().length > 0,
-      pageStyles: this.#pageStyleButton('pages'),
+      pageOptions: this.siteView === 'pages' ? this.#pageOptions() : nothing,
+      query: this.#pageQuery,
+      search: (query) => {
+        this.#pageQuery = query;
+        this.requestUpdate();
+      },
+      region: this.localCanvasContext?.renderContext?.editingRegion,
+      edit: this.#editSharedStyle,
       report: (key) => this.#announce(key),
     });
   }
 
   #siteLaunch(): TemplateResult | typeof nothing {
     if (!this.#canEditSite()) return nothing;
+    const region = this.localCanvasContext?.renderContext?.editingRegion;
+    const link = (view: SiteView, key: StudioMessageKey) =>
+      html`<button type="button" data-site-open=${view} @click=${() => this.#openSite(view)}>
+        ${view === 'website' ? builderIcon('left') : nothing}${this.#text(key)}
+      </button>`;
     return html`<div class="site-launch">
-      <button type="button" data-site-open="website" @click=${() => this.#openSite('website')}>
-        ${builderIcon('desktop')}${this.#text('studio.shell/site-website')}
-      </button>
-      <button type="button" data-site-open="style" @click=${() => this.#openSite('style')}>
-        ${builderIcon('settings')}${this.#text('studio.shell/site-style')}
-      </button>
+      ${
+        region
+          ? html`${link(region === 'header' ? 'headerStyle' : 'footerStyle', 'studio.shell/site-control-chrome')}
+            ${link('menus', 'studio.shell/site-menus')}${link('modules', 'studio.shell/site-modules')}`
+          : link('website', 'studio.shell/site-website')
+      }
     </div>`;
   }
 
   #pageStylePart: keyof StudioTypography = 'heading';
-  #previousPanelScroll = 0;
-
-  #pageStyleButton(view: 'structure' | 'details' | 'pages'): TemplateResult | typeof nothing {
+  #pageOptions(): TemplateResult | typeof nothing {
     if (
       (this.inspectorMode && this.inspectorMode !== 'blueprint') ||
       this.localCanvasContext?.renderContext?.editingRegion ||
@@ -4893,35 +4931,18 @@ export class KumweStudioElement extends LitElement {
         !supportsStudioPageTypography(this.configuration.session.hostCapabilities))
     )
       return nothing;
-    return html`<button
-      class="page-style-link"
-      type="button"
-      @click=${(event: MouseEvent): void => {
-        const button = event.currentTarget;
-        if (!(button instanceof HTMLElement)) return;
-        this.#previousPanelScroll = button.closest('aside')?.scrollTop ?? 0;
-        const parts =
-          view === 'details' && this.selectedNodeId && this.document
-            ? studioTextParts(
-                findOutlineLocation(this.document.roots, this.selectedNodeId)?.node.type ?? '',
-              )
-            : [];
-        this.#pageStylePart = parts.includes(this.#stylePart)
-          ? this.#stylePart
-          : (parts[0] ?? 'heading');
-        this.siteView = undefined;
-        this.pageStylesFrom = view;
-        this.panelView = 'details';
-        if (this.activePane === 'outline') this.activePane = 'inspector';
-        void this.updateComplete.then(() =>
-          this.shadowRoot
-            ?.querySelector<HTMLElement>('.text-style h3')
-            ?.focus({ preventScroll: true }),
-        );
-      }}
-    >
-      <span aria-hidden="true">Aa</span>${this.#text('studio.shell/page-styles')}
-    </button>`;
+    return html`<details class="page-options" ?open=${this.#pageOptionsOpen}>
+      <summary
+        @click=${(event: Event) => {
+          event.preventDefault();
+          this.#pageOptionsOpen = !this.#pageOptionsOpen;
+          this.requestUpdate();
+        }}
+      >
+        ${this.#text('studio.shell/page-only')}
+      </summary>
+      ${this.#pageOptionsOpen ? this.#renderPageStyles() : nothing}
+    </details>`;
   }
 
   #renderPageStyles(): TemplateResult | typeof nothing {
@@ -4996,7 +5017,9 @@ export class KumweStudioElement extends LitElement {
                     this.#inspectorSection = 'settings';
                     this.requestUpdate();
                     void this.updateComplete.then(() =>
-                      this.shadowRoot?.querySelector<HTMLElement>('.text-style h3')?.focus(),
+                      this.shadowRoot
+                        ?.querySelector<HTMLElement>('.inspector-settings .text-style h3')
+                        ?.focus(),
                     );
                   }}
                 >
@@ -7171,8 +7194,13 @@ export class KumweStudioElement extends LitElement {
     const hovered = this.hoveredNodeId;
     this.#hoveredRowId =
       hovered === undefined ? hovered : listedAncestorOf(roots, scopeId, hovered);
-    const empty = html`<p class="empty">${this.#text('studio.shell/outline-empty')}</p>`;
+    const empty = html`<p class="empty">
+      ${this.#text(this.localCanvasContext?.renderContext?.editingRegion ? 'studio.shell/region-empty' : 'studio.shell/outline-empty')}
+    </p>`;
     if (scopeId === undefined) {
+      // An empty region already has the outline's Add blocks control and
+      // the starter picker. Only repeat the insertion point after content.
+      if (roots.length === 0 && this.localCanvasContext?.renderContext?.editingRegion) return empty;
       // The page level ends with its own `+`, also on a blank document.
       const addToPage = html`<div class="outline-level-add">
         ${this.#renderAddButton(
@@ -7240,7 +7268,7 @@ export class KumweStudioElement extends LitElement {
    */
   #renderPanelHeader(view: 'structure' | 'details'): TemplateResult {
     if (view === 'details') {
-      const parent = this.pageStylesFrom ? undefined : this.#detailParent();
+      const parent = this.#detailParent();
       const returnable = this.inspectorMode === undefined || this.inspectorMode === 'blueprint';
       return html`
         <div class="panel-header">
@@ -7260,7 +7288,6 @@ export class KumweStudioElement extends LitElement {
               : nothing
           }
           <h2>${this.#text('studio.shell/inspector-heading')}</h2>
-          ${this.pageStylesFrom ? nothing : this.#pageStyleButton('details')}
         </div>
       `;
     }
@@ -7660,6 +7687,7 @@ export class KumweStudioElement extends LitElement {
         class="map-item"
         data-drop=${drop?.nodeId === node.id && drop.slot === undefined ? drop.edge : nothing}
         data-section=${String(node.type === block.section)}
+        data-columns-block=${node.type === block.columns ? 'true' : nothing}
       >
         <div
           class="map-row"
@@ -8096,6 +8124,109 @@ export class KumweStudioElement extends LitElement {
     );
   }
 
+  // A starter is an ordinary insertion batch, with no page data or pattern lock.
+  // The two columns and both editable blocks share a single undo step.
+  #regionStarter(area: 'header' | 'footer'): TemplateResult | typeof nothing {
+    const catalog = this.#columnsCatalog();
+    const text = area === 'footer' ? block.richText : block.heading;
+    const copy = this.#activeDefinitions().find((entry) => entry.type === text);
+    const action = this.#activeDefinitions().find((entry) => entry.type === block.callToAction);
+    const accepts = catalog?.stack.slots.find((slot) => slot.id === 'items')?.accepts.types;
+    const limits = this.configuration?.session.limits;
+    if (
+      !catalog ||
+      !copy ||
+      !action ||
+      !accepts?.includes(text) ||
+      !accepts.includes(action.type) ||
+      !this.#permits('studio.command/batch') ||
+      !this.#canInsertDefinition(catalog.columns) ||
+      (limits && (limits.maxCommandBatch < 5 || limits.maxChildrenPerSlot < 2))
+    )
+      return nothing;
+    const label = this.#text(
+      area === 'footer'
+        ? 'studio.shell/region-footer-starter'
+        : 'studio.shell/region-header-starter',
+    );
+    const apply = () => {
+      if (
+        !this.document ||
+        this.document.roots.length ||
+        !this.#session ||
+        !this.#permits('studio.command/batch') ||
+        !this.#canInsertDefinition(catalog.columns)
+      )
+        return;
+      const taken = new Set<NodeId>();
+      const destination = { position: 0 };
+      const plan = planColumnsInsertion({
+        allocateId: (base) => this.#allocateNodeId(base, taken),
+        count: 2,
+        destination,
+        stackVersion: catalog.stack.version,
+        version: catalog.columns.version,
+      });
+      const words = this.#text('studio.shell/region-site-name');
+      const content = {
+        type: 'doc',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text: '© ' + words }] }],
+      };
+      const operations = plan.command.payload.operations;
+      for (const [index, parentNodeId] of plan.stackNodeIds.entries()) {
+        const link = index === 1;
+        const type = link ? block.callToAction : text;
+        const port = link ? 'label' : area === 'footer' ? 'content' : 'text';
+        const value = link
+          ? this.#text('studio.shell/region-home')
+          : area === 'footer'
+            ? content
+            : words;
+        operations.push({
+          type: 'studio.command/insert-node',
+          payload: {
+            destination: { parentNodeId, slot: 'items', position: 0 },
+            node: {
+              id: this.#allocateNodeId(link ? 'home' : 'name', taken),
+              type,
+              version: link ? action.version : copy.version,
+              authoring: { mode: 'content' },
+              slots: {},
+              properties: link
+                ? { appearance: 'link', href: '/' }
+                : coreProductionInitialProperties(type),
+              bindings: {
+                [port]: {
+                  source: { kind: 'static-value', value },
+                  onError: 'error',
+                  onNull: 'empty',
+                  transforms: [],
+                },
+              },
+            },
+          },
+        });
+      }
+      if (
+        this.#dispatchInsertRequest(
+          {
+            ...this.#insertRequestDetail(catalog.columns, destination),
+            operations: structuredClone(operations),
+          },
+          label,
+        ) &&
+        this.#runShellCommand({
+          ...this.#commandEnvelope(this.document, this.#session),
+          ...plan.command,
+        })
+      )
+        this.#completeInsert(plan.columnsNodeId, label);
+    };
+    return html`<button type="button" data-region-starter=${area} @click=${apply}>
+      ${renderPatternPreview('studio.pattern/document-header')}${label}
+    </button>`;
+  }
+
   /** The initial choices match the destination. All patterns remain in the library. */
   #renderEmptyPageZone(): TemplateResult {
     const catalog = this.#columnsCatalog();
@@ -8119,6 +8250,7 @@ export class KumweStudioElement extends LitElement {
           ? nothing
           : html` <h2>${this.#text('studio.shell/canvas-start')}</h2>
               <div class="canvas-starters">
+                ${region ? this.#regionStarter(region) : nothing}
                 ${starters.map(
                   (pattern) =>
                     html`<button
@@ -8132,18 +8264,31 @@ export class KumweStudioElement extends LitElement {
                 ${
                   !canStartColumns
                     ? nothing
-                    : (region ? COLUMN_COUNTS : [2]).map((count) => {
-                        const label = this.#text('studio.shell/add-columns', {
-                          count: String(count),
-                        });
-                        return html`<button
-                          type="button"
-                          aria-label=${this.#text('studio.shell/canvas-start-with', { label })}
-                          @click=${(): void => this.#requestColumnsInsert(count)}
-                        >
-                          ${renderColumnsPreview(count)}${label}
-                        </button>`;
-                      })
+                    : (region ? [1, ...COLUMN_COUNTS] : [2])
+                        .filter(
+                          (count) =>
+                            !region ||
+                            (this.#permits('studio.command/batch') &&
+                              count < (this.configuration?.session.limits.maxCommandBatch ?? 100) &&
+                              count <=
+                                (this.configuration?.session.limits.maxChildrenPerSlot ?? 1000)),
+                        )
+                        .map((count) => {
+                          const label =
+                            count === 1
+                              ? this.#text('studio.shell/region-one')
+                              : this.#text('studio.shell/add-columns', {
+                                  count: String(count),
+                                });
+                          return html`<button
+                            type="button"
+                            data-region-columns=${region ? count : nothing}
+                            aria-label=${this.#text('studio.shell/canvas-start-with', { label })}
+                            @click=${(): void => this.#requestColumnsInsert(count)}
+                          >
+                            ${renderColumnsPreview(count)}${label}
+                          </button>`;
+                        })
                 }
               </div>`
       }
@@ -9313,7 +9458,6 @@ export class KumweStudioElement extends LitElement {
     if (
       !changes.has('panelView') &&
       !changes.has('siteView') &&
-      !changes.has('pageStylesFrom') &&
       !changes.has('panelScopeId') &&
       !changes.has('inspectorMode') &&
       !(details && changes.has('selectedNodeId')) &&
@@ -9380,7 +9524,6 @@ export class KumweStudioElement extends LitElement {
 
   #openDetails(nodeId: NodeId, options: { focus: 'control' | 'none' }): void {
     this.siteView = undefined;
-    this.pageStylesFrom = undefined;
     this.#detailPath = [];
     this.#sidebarHidden = false;
     this.#actionsNodeId = undefined;
@@ -9427,48 +9570,6 @@ export class KumweStudioElement extends LitElement {
     }
     if (this.siteView) {
       this.#leaveSite();
-      return;
-    }
-    if (this.pageStylesFrom) {
-      const from = this.pageStylesFrom;
-      this.#returning = true;
-      this.pageStylesFrom = undefined;
-      if (from === 'pages' && this.#canEditSite()) {
-        // The page editor may itself have opened the global typography panel.
-        // Restore the Pages path regardless of that intermediate visit.
-        this.#siteFrom = 'structure';
-        this.#siteTrail = ['website'];
-        this.#siteReturn =
-          this.shadowRoot?.querySelector('.site-launch [data-site-open="website"]') ?? null;
-        this.#siteScroll = 0;
-        this.siteView = 'pages';
-        void this.updateComplete.then(() => {
-          const panel = this.shadowRoot?.querySelector<HTMLElement>('aside.inspector');
-          if (!panel) return;
-          panel.scrollTop = this.#previousPanelScroll;
-          panel
-            .querySelector<HTMLElement>('.site-panel .page-style-link')
-            ?.focus({ preventScroll: true });
-        });
-        return;
-      }
-      if (from === 'pages') {
-        this.panelView = 'structure';
-        return;
-      }
-      this.panelView = from;
-      if (from === 'structure' && this.activePane === 'inspector') this.activePane = 'outline';
-      void this.updateComplete.then(() => {
-        const panel = this.shadowRoot?.querySelector<HTMLElement>(
-          from === 'structure' ? 'aside.outline' : 'aside.inspector',
-        );
-        if (panel) {
-          panel.scrollTop = this.#previousPanelScroll;
-          panel
-            .querySelector<HTMLElement>('.page-style-link, .site-launch button')
-            ?.focus({ preventScroll: true });
-        }
-      });
       return;
     }
     const parent = this.#detailParent();
@@ -9819,9 +9920,23 @@ export class KumweStudioElement extends LitElement {
   #renderLocalCanvas(): TemplateResult {
     const empty = this.document?.roots.length === 0;
     const site = empty ? this.#profile() : undefined;
+    const region = this.localCanvasContext?.renderContext?.editingRegion;
+    // Do not reserve an empty preview above the starter layouts. A caption,
+    // menu or module can already be visible even when there are no blocks.
+    const blankRegion =
+      empty &&
+      region &&
+      !site?.[region] &&
+      !(
+        site?.menu?.length &&
+        ((site.menuPosition ?? 'header') === region || site.menuPosition === 'both')
+      ) &&
+      !site?.modules?.some((item) => item.position === region || item.position === 'both') &&
+      this.siteView !== 'headerStyle' &&
+      this.siteView !== 'footerStyle';
     const betweenBars =
       !!site &&
-      !this.localCanvasContext?.renderContext?.editingRegion &&
+      !region &&
       [
         site.header,
         site.footer,
@@ -9845,6 +9960,7 @@ export class KumweStudioElement extends LitElement {
         </div>
         <div
           class="preview-stage"
+          ?hidden=${blankRegion}
           role="group"
           aria-label=${this.#text('studio.shell/local-canvas-label')}
           tabindex="0"
@@ -9855,9 +9971,10 @@ export class KumweStudioElement extends LitElement {
           <div class="local-canvas-host" ?data-edit-bars=${this.#canBuildRegion()}>
             ${betweenBars ? this.#renderEmptyPageZone() : nothing}
           </div>
-          ${empty && !betweenBars ? this.#renderEmptyPageZone() : nothing}
+          ${empty && !betweenBars && !region ? this.#renderEmptyPageZone() : nothing}
           ${this.#renderPreviewCanvasOverlay()}
         </div>
+        ${empty && region ? this.#renderEmptyPageZone() : nothing}
         ${this.#renderPreviewCanvasStatus()}
       </section>
     `;
@@ -9887,7 +10004,6 @@ export class KumweStudioElement extends LitElement {
         },
         onRegion: (region) => {
           if (!this.#canBuildRegion()) return;
-          this.#openSite(region === 'header' ? 'headerStyle' : 'footerStyle');
           this.#buildRegion(region);
         },
         onGeometry: (geometry): void => {

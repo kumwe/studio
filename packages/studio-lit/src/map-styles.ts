@@ -2,25 +2,6 @@ import { css, type CSSResult } from 'lit';
 
 /** Each slot measures its own available space, including nested layouts and narrow sheets. */
 export const mapStyles: CSSResult = css`
-  /* The header stays in view while the tree scrolls, so the disclosure
-     control is reachable from any entry the panel has scrolled to. */
-  .panel-header {
-    align-items: center;
-    background: var(--studio-panel);
-    /* A sticky box holds at the scrollport's content edge, so the panel's
-       own top padding is painted by the shadow rather than pulled over by
-       a negative margin, which would only push the header onto the row
-       below it. */
-    box-shadow: 0 -0.875rem 0 0 var(--studio-panel);
-    display: flex;
-    gap: 0.5rem;
-    inset-block-start: 0;
-    justify-content: space-between;
-    padding-block: 0 0.25rem;
-    position: sticky;
-    z-index: 1;
-  }
-
   .panel-header > h2 {
     margin: 0;
   }
@@ -43,8 +24,7 @@ export const mapStyles: CSSResult = css`
     justify-items: start;
   }
 
-  .panel-header[data-scope] > .add-blocks-toggle,
-  .panel-header[data-scope] > .outline-whole-tree {
+  .panel-header[data-scope] > :is(.add-blocks-toggle, .outline-whole-tree) {
     justify-self: end;
   }
 
@@ -52,45 +32,41 @@ export const mapStyles: CSSResult = css`
     overflow-wrap: anywhere;
   }
 
-  /* The inset ring is the non-colour hover indicator, mirrored by the page
-     rect; it composes with the pressed bar so a hovered selected entry
-     still shows both states. */
+  /* The inset ring is mirrored on the page. The selection bar remains
+     visible when a selected row is also hovered. */
   .outline-entry[data-hovered='true'] {
-    background: color-mix(in srgb, var(--studio-primary), transparent 92%);
     box-shadow: inset 0 0 0 1px var(--studio-primary);
   }
-
   .outline-entry[data-hovered='true'][aria-pressed='true'] {
     box-shadow:
-      inset 0.1875rem 0 0 var(--studio-primary),
+      inset 3px 0 var(--studio-primary),
       inset 0 0 0 1px var(--studio-primary);
   }
-
   .outline-move-destination-label {
-    display: grid;
     flex-basis: 100%;
     font-size: 0.75rem;
-    gap: 0.25rem;
     min-inline-size: 0;
+    color: var(--studio-muted);
   }
-
   .outline-move-destination {
     border: 1px solid var(--studio-border);
-    border-radius: 0.375rem;
+    border-radius: 0;
     box-sizing: border-box;
     font: inherit;
     inline-size: 100%;
-    max-inline-size: 100%;
     min-inline-size: 0;
+    color: inherit;
+    background: white;
+    text-overflow: ellipsis;
     padding: 0.375rem 0.5rem;
   }
 
   .outline .tree {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.1875rem;
+    gap: 0;
   }
   .outline > .tree {
-    gap: 0.625rem;
+    gap: 1.25rem;
     padding-block: 0.5rem;
   }
   .map-slot,
@@ -108,12 +84,6 @@ export const mapStyles: CSSResult = css`
     margin: 0;
     padding: 0;
   }
-  .map-slot > .tree {
-    margin-block-start: 0.1875rem;
-  }
-  .map-slot > .tree:not([data-columns='1']) {
-    row-gap: 0.5rem;
-  }
   .map-slot .outline-slot-label {
     display: block;
     padding: 0.25rem 0.5rem;
@@ -128,9 +98,6 @@ export const mapStyles: CSSResult = css`
     padding: 0.625rem;
     font-size: 0.8125rem;
     font-weight: 550;
-  }
-  [data-columns='1'] {
-    --studio-columns: 1;
   }
   [data-columns='2'] {
     --studio-columns: 2;
@@ -169,17 +136,10 @@ export const mapStyles: CSSResult = css`
   .map-slot > .tree:not([data-columns='1']) {
     grid-template-columns: repeat(var(--studio-columns), minmax(3.75rem, 1fr));
     overflow-x: auto;
-    padding: 0.125rem;
-    align-items: stretch;
-  }
-  .map-slot > .tree:not([data-columns='1']) > .map-item {
-    min-inline-size: 0;
-  }
-  .tree:not([data-columns='1'])[data-columns] .map-caption {
-    display: none;
-  }
-  .tree:not([data-columns='1'])[data-columns] .map-item .map-label {
-    overflow-wrap: anywhere;
+    /* Allow the last row's insert button to straddle the edge without clipping. */
+    padding-block-end: 0.75rem;
+    margin-block-end: -0.75rem;
+    row-gap: 0.75rem;
   }
   .map-row {
     position: relative;
@@ -189,28 +149,28 @@ export const mapStyles: CSSResult = css`
   .map-item:has(> .map-slot) > .map-row {
     flex: none;
   }
-  .map-slot:has(> .outline-level-add) {
+  .map-slot:has(> .outline-level-add),
+  .map-slot .outline-level-add {
     display: flex;
     flex-direction: column;
     flex: 1;
+    margin: 0;
   }
-  .map-slot .outline-level-add {
-    display: flex;
+  .map-slot .outline-level-add button {
     flex: 1;
   }
-  .outline .map-row > .outline-entry {
-    background: white;
-    border: 1px solid var(--studio-border);
-    border-radius: 0.3rem;
-  }
-  .map-row .outline-entry {
+  .map-row > .outline-entry {
+    background: #f1f2f4;
+    border: 1px solid white;
+    border-radius: 0;
+    color: #49505a;
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 0.375rem;
-    padding: 0.375rem 1.5rem;
-    min-block-size: 2.875rem;
+    padding: 0.375rem 1.75rem;
+    min-block-size: 3rem;
     min-inline-size: 0;
     line-height: 1.35;
     font-size: 0.8125rem;
@@ -294,19 +254,36 @@ export const mapStyles: CSSResult = css`
   .map-caption {
     color: var(--studio-muted);
     font-size: 0.75rem;
-    flex: 0 1 auto;
   }
   .map-row:has(.map-caption) .map-label {
     flex-shrink: 0;
     max-inline-size: 50%;
   }
-  .map-item[data-section='true'] > .map-row > .outline-entry {
-    justify-content: flex-start;
-    text-align: start;
+  /* Layout controls read as labels, not another stack of content tiles. */
+  :is([data-section='true'], [data-columns-block]) > .map-row > .outline-entry,
+  .map-row > .outline-entry[aria-label] {
+    min-block-size: 2.25rem;
     font-size: 0.75rem;
-    font-weight: 575;
-    letter-spacing: 0.04em;
+    background: none;
+    border-color: transparent;
+    padding-block: 0.125rem;
+  }
+  [data-section='true'] > .map-row > .outline-entry {
+    justify-content: start;
+    padding-inline: 0.375rem min(5rem, 40%);
+    font-weight: 550;
+    letter-spacing: 0.025em;
     text-transform: uppercase;
+  }
+  [data-section='true'] > .map-row .map-handle {
+    inset-inline: auto 3.125rem;
+  }
+  [data-section='true'] > .map-row .map-caption {
+    color: inherit;
+  }
+  [data-section='true'] > .map-row .outline-entry > .builder-icon,
+  .map-row > .outline-entry[aria-label] > .builder-icon {
+    display: none;
   }
   .map-row .unresolved {
     overflow-wrap: anywhere;
@@ -315,20 +292,19 @@ export const mapStyles: CSSResult = css`
   .map-shortcuts,
   .map-row .map-after {
     position: absolute;
-    display: flex;
     background: white;
     border: 1px solid var(--studio-border);
-    border-radius: 0.25rem;
     z-index: 1;
   }
   .map-shortcuts {
+    display: flex;
     inset-block-start: 0;
     inset-inline-end: 0;
   }
   .map-row .map-after {
     border-radius: 100%;
-    inset-block-end: -0.6875rem;
-    inset-inline-start: calc(50% - 0.8125rem);
+    inset-block-end: -0.75rem;
+    inset-inline-start: calc(50% - 0.75rem);
     color: var(--studio-primary);
   }
   .map-shortcuts button,
@@ -338,16 +314,17 @@ export const mapStyles: CSSResult = css`
     align-items: center;
     justify-content: center;
     gap: 0.25rem;
-    min-block-size: 1.625rem;
-    min-inline-size: 1.625rem;
+    min-block-size: 1.5rem;
+    min-inline-size: 1.5rem;
     padding: 0.1875rem;
-    border-color: transparent;
     font-size: 0.75rem;
   }
-  .map-row .map-after {
-    border-color: var(--studio-border);
+  .map-shortcuts button,
+  .outline-controls button {
+    border-color: transparent;
   }
-  .map-row .map-after .add-glyph {
+  .map-row .map-after .add-glyph,
+  .outline-controls .add-glyph {
     margin: 0;
     line-height: 1;
     font-size: 1rem;
@@ -394,22 +371,7 @@ export const mapStyles: CSSResult = css`
     overflow-wrap: anywhere;
     max-inline-size: 100%;
   }
-  .outline-controls .add-glyph {
-    font-size: 1rem;
-    line-height: 1;
-    margin: 0;
-  }
-  .outline-move-destination-label {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-    color: var(--studio-muted);
-  }
-  .outline-controls .outline-move-destination {
-    color: inherit;
-    background: white;
-    text-overflow: ellipsis;
-  }
+  [data-section='true'] > .map-row:has(.map-caption) .map-label,
   .outline-controls
     :is(.outline-move-up, .outline-move-down, .outline-duplicate, .outline-delete)
     .action-label,
@@ -428,15 +390,12 @@ export const mapStyles: CSSResult = css`
     min-block-size: 2.75rem;
     color: var(--studio-primary);
     text-align: center;
-    border: 1px dashed var(--studio-border);
+    border-radius: 0;
+    border-color: transparent;
     overflow-wrap: anywhere;
   }
   .outline .outline-level-add button:enabled:hover {
     border-color: var(--studio-primary);
-  }
-  .map-slot .outline-level-add {
-    margin: 0;
-    padding: 0.125rem;
   }
   .outline-level-add .map-add-empty .add-glyph {
     margin: 0;
@@ -444,7 +403,7 @@ export const mapStyles: CSSResult = css`
     line-height: 1;
   }
   @container (max-width: 15rem) {
-    .map-row .map-caption {
+    [data-section='false'] > .map-row .map-caption {
       display: none;
     }
     .map-row:has(.map-caption) .map-label {
@@ -470,35 +429,28 @@ export const mapStyles: CSSResult = css`
       content: '↓';
     }
   }
-  @container (max-width: 12rem) {
+  /* Keep each section's title at the top. Scoped views keep the item captions. */
+  [data-section='true'] [data-section='false'] > .map-row .map-caption {
+    display: none;
+  }
+  @container (max-width: 11rem) {
     .map-row .map-label {
       white-space: normal;
       text-wrap: balance;
       overflow-wrap: anywhere;
     }
-  }
-  @container (max-width: 10rem) {
-    .outline-controls {
-      padding-inline: 0.125rem;
-      gap: 0.0625rem;
-    }
-    .outline-controls button {
-      min-inline-size: 1.5rem;
-    }
-  }
-  @container (max-width: 11rem) {
     .map-item > .outline-controls {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      border: 1px solid var(--studio-border);
-      border-radius: 0.3rem;
-      margin-block-start: 0.1875rem;
+      grid-template-columns: repeat(auto-fit, minmax(max(1.5rem, 30%), 1fr));
+      padding-inline: 0;
     }
     .outline-controls > .map-inserts,
     .outline-controls > .outline-move-destination-label {
       grid-column: 1 / -1;
       justify-content: center;
     }
+  }
+  @container (max-width: 8.5rem) {
     .map-row .outline-entry {
       flex-direction: column;
       gap: 0.1875rem;
@@ -512,11 +464,15 @@ export const mapStyles: CSSResult = css`
       inset-block-end: auto;
       block-size: 1.5rem;
     }
-  }
-  @container (max-width: 9rem) {
     .map-slot .outline-slot-label {
       text-align: center;
       padding-inline: 0.0625rem;
+    }
+  }
+  @container (max-width: 7rem) {
+    .map-row > .outline-entry[aria-label] {
+      min-block-size: 3.25rem;
+      padding-block-start: 1.375rem;
     }
   }
   .map-item[data-drop='before']::before,

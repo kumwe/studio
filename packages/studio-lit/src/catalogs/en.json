@@ -2,7 +2,7 @@
   "$schema": "https://schemas.kumwe.org/studio/v1/authoring-message-catalog.schema.json",
   "kind": "authoring-message-catalog",
   "contractVersion": "0.1-draft",
-  "catalogVersion": "1.19.0",
+  "catalogVersion": "1.20.0",
   "locale": "en",
   "messages": {
     "studio.contextual/add-field": {
@@ -1397,16 +1397,20 @@
       "defaultMessage": "Show whole tree",
       "parameters": []
     },
+    "studio.shell/page-only": {
+      "defaultMessage": "This page only",
+      "parameters": []
+    },
     "studio.shell/page-style-help": {
       "defaultMessage": "Applies to this page, including new blocks. Styles set on individual blocks take priority.",
       "parameters": []
     },
     "studio.shell/page-styles": {
-      "defaultMessage": "Page styles",
+      "defaultMessage": "Typography",
       "parameters": []
     },
     "studio.shell/page-styles-updated": {
-      "defaultMessage": "Page styles updated.",
+      "defaultMessage": "Page typography updated.",
       "parameters": []
     },
     "studio.shell/palette-heading": {
@@ -1482,15 +1486,39 @@
       "parameters": []
     },
     "studio.shell/region-done": {
-      "defaultMessage": "Done",
+      "defaultMessage": "Back to page",
+      "parameters": []
+    },
+    "studio.shell/region-empty": {
+      "defaultMessage": "Choose a layout on the canvas or add your first block here.",
+      "parameters": []
+    },
+    "studio.shell/region-footer-starter": {
+      "defaultMessage": "Copyright and link",
       "parameters": []
     },
     "studio.shell/region-guide": {
       "defaultMessage": "Shared across all pages",
       "parameters": []
     },
+    "studio.shell/region-header-starter": {
+      "defaultMessage": "Site title and link",
+      "parameters": []
+    },
+    "studio.shell/region-home": {
+      "defaultMessage": "Home",
+      "parameters": []
+    },
     "studio.shell/region-invalid": {
       "defaultMessage": "This edit could not be added to the website. Undo it or correct the block before leaving.",
+      "parameters": []
+    },
+    "studio.shell/region-one": {
+      "defaultMessage": "1 column",
+      "parameters": []
+    },
+    "studio.shell/region-site-name": {
+      "defaultMessage": "Site name",
       "parameters": []
     },
     "studio.shell/region-unsupported": {
@@ -1546,7 +1574,7 @@
       "parameters": []
     },
     "studio.shell/site-all": {
-      "defaultMessage": "Changes apply across the website. Page and block overrides take priority.",
+      "defaultMessage": "Defaults for every page. Local choices take priority.",
       "parameters": []
     },
     "studio.shell/site-build-footer": {
@@ -1555,6 +1583,10 @@
     },
     "studio.shell/site-build-header": {
       "defaultMessage": "Build header",
+      "parameters": []
+    },
+    "studio.shell/site-builder": {
+      "defaultMessage": "Builder",
       "parameters": []
     },
     "studio.shell/site-buttons": {
@@ -1670,7 +1702,7 @@
       "parameters": []
     },
     "studio.shell/site-control-footer": {
-      "defaultMessage": "Footer caption (optional)",
+      "defaultMessage": "Text above footer blocks",
       "parameters": []
     },
     "studio.shell/site-control-gap-help": {
@@ -1678,7 +1710,7 @@
       "parameters": []
     },
     "studio.shell/site-control-header": {
-      "defaultMessage": "Header caption (optional)",
+      "defaultMessage": "Text above header blocks",
       "parameters": []
     },
     "studio.shell/site-control-heading": {
@@ -1730,7 +1762,7 @@
       "parameters": []
     },
     "studio.shell/site-control-no-menu": {
-      "defaultMessage": "Add links in Menus to choose where they appear.",
+      "defaultMessage": "Add a link to choose where the menu appears.",
       "parameters": []
     },
     "studio.shell/site-control-padding": {
@@ -1825,6 +1857,10 @@
       "defaultMessage": "Forms",
       "parameters": []
     },
+    "studio.shell/site-general": {
+      "defaultMessage": "General",
+      "parameters": []
+    },
     "studio.shell/site-global": {
       "defaultMessage": "Global colors and spacing",
       "parameters": []
@@ -1847,10 +1883,6 @@
     },
     "studio.shell/site-loaded": {
       "defaultMessage": "Website design imported.",
-      "parameters": []
-    },
-    "studio.shell/site-local": {
-      "defaultMessage": "All pages in this editor",
       "parameters": []
     },
     "studio.shell/site-menus": {
@@ -1877,12 +1909,16 @@
       "defaultMessage": "Navigation",
       "parameters": []
     },
+    "studio.shell/site-no-pages": {
+      "defaultMessage": "No pages found. Try another name.",
+      "parameters": []
+    },
     "studio.shell/site-pages": {
       "defaultMessage": "Pages",
       "parameters": []
     },
     "studio.shell/site-pages-hint": {
-      "defaultMessage": "Page editing and overrides",
+      "defaultMessage": "Find a page or adjust its typography",
       "parameters": []
     },
     "studio.shell/site-redo": {
@@ -1911,6 +1947,10 @@
     },
     "studio.shell/site-saving": {
       "defaultMessage": "Saving website design…",
+      "parameters": []
+    },
+    "studio.shell/site-search": {
+      "defaultMessage": "Search pages",
       "parameters": []
     },
     "studio.shell/site-settings": {

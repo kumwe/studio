@@ -8,6 +8,7 @@ import type {
 } from '@kumwe/studio-protocol';
 import { html, type TemplateResult } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
+import { siteNumber } from './site-controls.js';
 import { fontName, optionLabels, renderColor, roleNames, roles } from './text-style.js';
 
 const levels: readonly StudioSiteTextPart[] = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'body'];
@@ -62,29 +63,15 @@ export function renderSiteTypography({
     max: number,
     fallback?: number,
   ): TemplateResult {
-    const current = String(type[key] ?? '');
-    return html`<label>
-      <span>${message(label)}</span>
-      <input
-        type="number"
-        name=${key}
-        min=${min}
-        max=${max}
-        step=${key === 'lineHeight' || key === 'letterSpacing' ? 'any' : '1'}
-        placeholder=${String(fallback ?? base)}
-        .value=${current}
-        @change=${(event: Event): void => {
-          const input = event.currentTarget;
-          if (!(input instanceof HTMLInputElement)) return;
-          if (!input.reportValidity()) {
-            input.value = current;
-            return;
-          }
-          if (current !== input.value)
-            set(revise(type, key, input.value === '' ? '' : input.valueAsNumber));
-        }}
-      />
-    </label>`;
+    return siteNumber(
+      key,
+      message(label),
+      type[key],
+      min,
+      max,
+      (value) => set(revise(type, key, value ?? '')),
+      fallback ?? base,
+    );
   }
 
   function select(
@@ -108,7 +95,7 @@ export function renderSiteTypography({
       <span>${message(label)}</span>
       <select
         name=${key}
-        data-face=${key === 'font' ? (current ?? '') : ''}
+        data-face=${key === 'font' ? (current ?? type.default?.font ?? inheritedFont ?? '') : ''}
         @change=${(event: Event): void => {
           const input = event.currentTarget;
           if (!(input instanceof HTMLSelectElement)) return;
@@ -228,11 +215,11 @@ export function renderSiteTypography({
         ${message('studio.shell/text-style-reset')}
       </button>
     </div>
-    <p class="hint">${message('studio.shell/type-roles')}</p>
     ${keyed(
       level,
       html`
         <div class="type-roles">${roleNames.map(roleSettings)}</div>
+        <p class="hint">${message('studio.shell/type-roles')}</p>
         <div class="type-fields">
           <h3>${message('studio.shell/type-appearance')}</h3>
           ${number('size', 'studio.shell/type-size', 8, 256)}

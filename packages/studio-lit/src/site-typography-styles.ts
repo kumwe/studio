@@ -31,18 +31,8 @@ export const siteTypographyStyles: CSSResult = css`
   .site-typography.text-style {
     border: 0;
   }
-  .site-typography details {
-    padding: 0;
-    margin: 0;
-    min-inline-size: 0;
-    border: 0;
-    border-block-end: 1px solid var(--studio-border);
-  }
-  .site-typography summary {
-    cursor: pointer;
-    padding-block: 0.75rem;
-    font-weight: 500;
-    overflow-wrap: anywhere;
+  .site-typography [open] > summary span {
+    display: none;
   }
   .site-typography summary span {
     float: inline-end;
@@ -51,47 +41,26 @@ export const siteTypographyStyles: CSSResult = css`
     color: var(--studio-muted);
     text-align: end;
   }
-  .site-typography details[open] > summary,
-  .site-typography summary:hover,
   .text-style .edit-global-type,
   .site-typography .type-library summary {
     color: var(--studio-primary);
   }
   .site-typography .type-fields {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.625rem;
-    padding-block: 0.5rem 1rem;
-  }
-  .type-fields > label {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.85fr);
-    align-items: center;
-    gap: 0.5rem;
+    padding-block-end: 0.75rem;
   }
   .type-fields .type-library,
-  .type-fields .reset-role,
   .text-style .edit-global-type {
     border: none;
     background: transparent;
-  }
-  .type-fields .reset-role {
-    justify-self: end;
-    color: var(--studio-primary);
-    font-size: 0.75rem;
   }
   .text-style .edit-global-type {
     text-align: start;
     padding-inline: 0;
   }
-  .site-typography .type-fields h3 {
-    margin: 0.25rem 0;
-    font-size: 0.8125rem;
-    font-weight: 560;
-  }
   .type-fields .type-library summary {
     font-size: 0.75rem;
-    padding-block: 0.25rem;
+    text-align: end;
+    padding: 0;
   }
   .type-library div {
     display: grid;

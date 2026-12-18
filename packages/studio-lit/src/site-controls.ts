@@ -6,6 +6,7 @@ import type { StudioMessageKey } from './messages.js';
 import { renderMotionControls } from './motion-controls.js';
 
 interface Controls {
+  region?: 'header' | 'footer' | undefined;
   section:
     | 'layout'
     | 'headerStyle'
@@ -51,41 +52,44 @@ function valid(input: HTMLInputElement, candidate: StudioSiteStyle, error: strin
   }
 }
 
+/** Empty values restore the cascade. Keep input bounds identical across every site panel. */
+export function siteNumber(
+  name: string,
+  label: string,
+  current: number | undefined,
+  min: number,
+  max: number,
+  write: (value: number | undefined) => void,
+  placeholder: number | string,
+): TemplateResult {
+  return html` <label class="site-field">
+    ${label}
+    <input
+      type="number"
+      name=${name}
+      min=${min}
+      max=${max}
+      step=${name === 'letterSpacing' || name === 'lineHeight' ? 'any' : '1'}
+      placeholder=${placeholder}
+      .value=${String(current ?? '')}
+      @change=${(event: Event) => {
+        const field = event.currentTarget;
+        if (!(field instanceof HTMLInputElement)) return;
+        if (!field.reportValidity()) {
+          field.value = String(current ?? '');
+          return;
+        }
+        const value = field.value === '' ? undefined : field.valueAsNumber;
+        if (value !== current) write(value);
+      }}
+    />
+  </label>`;
+}
+
 export function renderSiteControls(options: Controls): TemplateResult {
   const { section, site, message: t, onChange } = options;
   const auto = t('studio.shell/site-control-auto');
   const reset = t('studio.shell/text-style-reset');
-
-  const pixels = (
-    name: string,
-    title: StudioMessageKey,
-    current: number | undefined,
-    min: number,
-    max: number,
-    write: (value: number | undefined) => void,
-  ) =>
-    html` <label class="site-field">
-      ${t(title)}
-      <input
-        type="number"
-        name=${name}
-        min=${min}
-        max=${max}
-        step=${name === 'letterSpacing' ? 'any' : '1'}
-        placeholder=${auto}
-        .value=${String(current ?? '')}
-        @change=${(event: Event) => {
-          const field = event.currentTarget;
-          if (!(field instanceof HTMLInputElement)) return;
-          if (!field.reportValidity()) {
-            field.value = String(current ?? '');
-            return;
-          }
-          const value = field.value === '' ? undefined : field.valueAsNumber;
-          if (value !== current) write(value);
-        }}
-      />
-    </label>`;
 
   function select<V extends string>(
     name: string,
@@ -131,10 +135,11 @@ export function renderSiteControls(options: Controls): TemplateResult {
 
   function controls(): TemplateResult {
     const label = (field: 'header' | 'footer', title: StudioMessageKey) =>
-      html` <label class="site-caption"
-        >${t(title)}
+      html`<details ?open=${!!site[field] || !site[`${field}Blocks`]?.length}>
+        <summary>${t(title)}</summary>
         <input
-          maxlength="120"
+          aria-label=${t(title)}
+          maxlength="500"
           name=${field}
           .value=${site[field] ?? ''}
           @change=${(event: Event) => {
@@ -151,18 +156,20 @@ export function renderSiteControls(options: Controls): TemplateResult {
           }}
         />
         <small role="alert"></small>
-      </label>`;
-    if (section === 'menus' || section === 'modules') return listControls(options);
-    if (section === 'layout') {
-      return html` ${pixels(
+      </details>`;
+    if (section === 'modules') return listControls(options);
+    if (section === 'layout')
+      return siteNumber(
         'contentWidth',
-        'studio.shell/site-control-width',
+        t('studio.shell/site-control-width'),
         site.contentWidth,
         320,
         2560,
         (value) => onChange(patch(site, 'contentWidth', value)),
-      )}
-      ${
+        auto,
+      );
+    if (section === 'menus') {
+      return html`${
         site.menu?.length
           ? html`
               ${select(
@@ -184,7 +191,7 @@ export function renderSiteControls(options: Controls): TemplateResult {
               )}
             `
           : html`<p class="hint">${t('studio.shell/site-control-no-menu')}</p>`
-      }`;
+      }${listControls(options)}`;
     }
     if (section === 'motion')
       return html` <p class="hint">${t('studio.shell/site-control-motion')}</p>
@@ -214,8 +221,14 @@ export function renderSiteControls(options: Controls): TemplateResult {
           onChange(patch(site, 'link', value)),
         )}
         <h3>${t('studio.shell/site-control-spacing-title')}</h3>
-        ${pixels('spacing', 'studio.shell/site-control-spacing', site.spacing, 0, 128, (value) =>
-          onChange(patch(site, 'spacing', value)),
+        ${siteNumber(
+          'spacing',
+          t('studio.shell/site-control-spacing'),
+          site.spacing,
+          0,
+          128,
+          (value) => onChange(patch(site, 'spacing', value)),
+          auto,
         )}
         <p class="hint">${t('studio.shell/site-control-gap-help')}</p>`;
 
@@ -226,7 +239,7 @@ export function renderSiteControls(options: Controls): TemplateResult {
         const next = patch(surface, key, value);
         onChange(patch(site, section, Object.keys(next).length ? next : undefined));
       };
-    return html` <div class="text-style-header">
+    return html`<div class="text-style-header">
         <h3>${t('studio.shell/site-control-chrome')}</h3>
         <button
           type="button"
@@ -238,11 +251,11 @@ export function renderSiteControls(options: Controls): TemplateResult {
       </div>
       ${color('color', 'studio.shell/text-style-color', surface.color, edit('color'))}
       ${color('background', 'studio.shell/site-control-background', surface.background, edit('background'))}
-      ${pixels('padding', 'studio.shell/site-control-padding', surface.padding, 0, 128, edit('padding'))}
-      ${pixels('radius', 'studio.shell/site-control-corners', surface.radius, 0, 100, edit('radius'))}
+      ${siteNumber('padding', t('studio.shell/site-control-padding'), surface.padding, 0, 128, edit('padding'), auto)}
+      ${siteNumber('radius', t('studio.shell/site-control-corners'), surface.radius, 0, 100, edit('radius'), auto)}
       <details>
         <summary>${t('studio.shell/site-control-edges')}</summary>
-        ${pixels('borderWidth', 'studio.shell/site-control-thickness', surface.borderWidth, 0, 12, edit('borderWidth'))}
+        ${siteNumber('borderWidth', t('studio.shell/site-control-thickness'), surface.borderWidth, 0, 12, edit('borderWidth'), auto)}
         ${surface.borderWidth === 0 ? nothing : color('borderColor', 'studio.shell/site-control-border', surface.borderColor, edit('borderColor'))}
         ${
           surface.borderWidth === 0
@@ -296,7 +309,7 @@ export function renderSiteControls(options: Controls): TemplateResult {
           ],
           edit('transform'),
         )}
-        ${pixels('letterSpacing', 'studio.shell/site-control-tracking', surface.letterSpacing, -5, 30, edit('letterSpacing'))}
+        ${siteNumber('letterSpacing', t('studio.shell/site-control-tracking'), surface.letterSpacing, -5, 30, edit('letterSpacing'), auto)}
       </details>
       ${
         section === 'headerStyle'
@@ -318,15 +331,20 @@ const kinds = {
 } as const satisfies Record<StudioSiteModule['kind'], StudioMessageKey>;
 
 /** Menu links and shared modules have identical structural editing and focus behavior. */
-function listControls({ section, site, message: t, onChange }: Controls): TemplateResult {
+function listControls({ section, site, region, message: t, onChange }: Controls): TemplateResult {
   type Item = StudioSiteModule | NonNullable<StudioSiteStyle['menu']>[number];
   const modules = section === 'modules';
   const collection = modules ? 'modules' : 'menu';
   const items: Item[] = site[collection] ?? [];
   const plain = t('studio.shell/site-control-invalid');
   const addresses = t('studio.shell/site-control-addresses');
-  const apply = (next: Item[]) =>
-    onChange(next.length ? { ...site, [collection]: next } : patch(site, collection, undefined));
+  const apply = (next: Item[]) => {
+    const profile =
+      !modules && !items.length && !site.menuPosition && region === 'footer'
+        ? { ...site, menuPosition: region }
+        : site;
+    onChange(next.length ? { ...profile, [collection]: next } : patch(site, collection, undefined));
+  };
   const fields = (index: number) => {
     const current = items[index];
     const mod = current && 'kind' in current ? current : undefined;
@@ -379,7 +397,7 @@ function listControls({ section, site, message: t, onChange }: Controls): Templa
                     apply(items.with(index, { ...mod, position }));
                 }}
               >
-                ${positions.map(([id, title]) => html`<option value=${id} .selected=${(mod?.position ?? 'header') === id}>${t(title)}</option>`)}
+                ${positions.map(([id, title]) => html`<option value=${id} .selected=${(mod?.position ?? region ?? 'header') === id}>${t(title)}</option>`)}
               </select>
             </label>`
           : nothing
@@ -435,130 +453,157 @@ function listControls({ section, site, message: t, onChange }: Controls): Templa
     if (linked) address.value = '';
     (chosen ?? text).focus();
   }
-  return html` <p class="hint">
-      ${modules ? t('studio.shell/site-control-module-help') : addresses}
-    </p>
-    ${items.map(
-      (item, index) =>
-        html`<details>
-          <summary>
-            ${
-              'kind' in item
-                ? html`${item.label ?? t(kinds[item.kind])}
-                    <span
-                      >${item.label ? t(kinds[item.kind]) + ' · ' : ''}
-                      ${t(positions.find(([id]) => id === item.position)?.[1] ?? positions[0][1])}</span
-                    >`
-                : item.label
-            }
-          </summary>
-          ${fields(index)}
-          <div class="site-menu-actions">
-            <button
-              type="button"
-              ?disabled=${!index}
-              @click=${(e: Event) => move(e, index, index - 1)}
-            >
-              ${t('studio.shell/move-up')}
-            </button>
-            <button
-              type="button"
-              ?disabled=${index === items.length - 1}
-              @click=${(e: Event) => move(e, index, index + 1)}
-            >
-              ${t('studio.shell/move-down')}
-            </button>
-            <button type="button" @click=${(e: Event) => move(e, index)}>
-              ${t('studio.shell/delete')}
-            </button>
-          </div>
-        </details>`,
-    )}
-    ${
-      items.length === 32
-        ? html`<p class="hint">${t('studio.shell/site-control-limit')}</p>`
-        : html` <form @submit=${add}>
-            ${fields(items.length)}
-            <button type="submit">
-              +
-              ${t(modules ? 'studio.shell/site-control-add-module' : 'studio.shell/site-control-add')}
-            </button>
-          </form>`
-    }`;
+  return html`${modules ? html`<p class="hint">${t('studio.shell/site-control-module-help')}</p>` : nothing}
+  ${items.map(
+    (item, index) =>
+      html`<details name="site-item">
+        <summary>
+          ${
+            'kind' in item
+              ? html`${item.label ?? t(kinds[item.kind])}
+                  <span
+                    >${item.label ? t(kinds[item.kind]) + ' · ' : ''}
+                    ${t(positions.find(([id]) => id === item.position)?.[1] ?? positions[0][1])}</span
+                  >`
+              : item.label
+          }
+        </summary>
+        ${fields(index)}
+        <div class="site-menu-actions">
+          <button
+            type="button"
+            ?disabled=${!index}
+            @click=${(e: Event) => move(e, index, index - 1)}
+          >
+            ${t('studio.shell/move-up')}
+          </button>
+          <button
+            type="button"
+            ?disabled=${index === items.length - 1}
+            @click=${(e: Event) => move(e, index, index + 1)}
+          >
+            ${t('studio.shell/move-down')}
+          </button>
+          <button type="button" @click=${(e: Event) => move(e, index)}>
+            ${t('studio.shell/delete')}
+          </button>
+        </div>
+      </details>`,
+  )}
+  ${
+    items.length === 32
+      ? html`<p class="hint">${t('studio.shell/site-control-limit')}</p>`
+      : html` <form @submit=${add}>
+          ${fields(items.length)}
+          <p class="hint">${addresses}</p>
+          <button type="submit">
+            +
+            ${t(modules ? 'studio.shell/site-control-add-module' : 'studio.shell/site-control-add')}
+          </button>
+        </form>`
+  }`;
 }
 
 export const siteControlStyles: CSSResult = css`
-  .site-fields {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.625rem;
-    font-size: 0.8125rem;
-    overflow-wrap: anywhere;
-  }
+  .site-fields,
+  .type-fields,
   .site-fields :is(label, form) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 0.375rem;
+    font-size: 0.8125rem;
   }
-  .site-fields :is(.site-field, .scalar-control) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.85fr);
-    gap: 0.5rem;
+  .site-fields :is(.site-field, .scalar-control),
+  .type-fields > label {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.48fr);
     align-items: center;
+    gap: 0.5rem;
   }
   .site-fields h3,
+  .type-fields h3,
   .motion-controls h3 {
-    font-size: 0.8125rem;
-    font-weight: 560;
-    margin: 0;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    font-weight: 550;
+    margin: 0.375rem 0;
   }
   .site-fields > h3:not(:first-child),
   .motion-controls h3:not(:first-child) {
-    padding-block-start: 0.875rem;
-    margin-block-start: 0.375rem;
-    border-block-start: 1px solid var(--studio-border);
+    margin-block-start: 1.5rem;
   }
-  .site-motion-reset {
+  .site-motion-reset,
+  .type-fields .reset-role {
     justify-self: end;
   }
-  .site-fields :is(.site-motion-reset, .text-style-header button) {
+  .site-panel :is(.site-motion-reset, .text-style-header button, .reset-role) {
     padding: 0.25rem;
     border-color: transparent;
     background: transparent;
     color: var(--studio-primary);
   }
-  .site-fields .text-color-value input[data-theme] {
-    background: linear-gradient(-45deg, white 48%, var(--studio-border) 48% 52%, white 52%);
-  }
   .site-fields :is(input, select) {
     width: 100%;
-    min-inline-size: 0;
-    min-block-size: 2.25rem;
     box-sizing: border-box;
+    min-block-size: 2.25rem;
   }
-  .site-fields select {
-    background: white;
+  /* Let the value and the swatch stand out. Reveal the editable area on hover or focus. */
+  .site-panel :is(input, select) {
+    border-radius: 0;
+    min-inline-size: 0;
   }
-  .site-fields label small[role='alert'] {
+  .site-panel :is(input[type='number'], select, .text-hex) {
+    padding: 0.25rem;
+    text-align: end;
+    min-block-size: 1.875rem;
+  }
+  .site-panel :is(input[type='number'], select, .text-hex):not(:hover, :focus, :invalid) {
+    background: transparent;
+    border-color: transparent;
+    color: var(--studio-muted);
+  }
+  .site-panel input::placeholder {
+    color: var(--studio-muted);
+  }
+  .site-panel .text-color-value {
+    justify-self: end;
+    width: min(100%, 9rem);
+  }
+  .site-panel input[type='color'] {
+    border-radius: 50%;
+    inline-size: 1.625rem;
+    block-size: 1.625rem;
+    min-block-size: 0;
+    place-self: center end;
+    padding: 0;
+    overflow: hidden;
+  }
+  .site-panel input[type='color']::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+  .site-panel input[type='color']::-webkit-color-swatch {
+    border: 0;
+  }
+  .site-panel input[data-theme] {
+    background: linear-gradient(-45deg, white 47%, var(--studio-border) 47% 53%, white 53%);
+  }
+  .site-fields small[role='alert'] {
     color: #922535;
-    font-size: 0.8125rem;
-  }
-  .site-fields label small:empty {
-    display: none;
   }
   .site-fields :is(.hint, .motion-controls, .scalar-control) {
     margin: 0;
   }
-  .site-fields details {
+  .site-panel details {
     border-block-start: 1px solid var(--studio-border);
     min-inline-size: 0;
   }
-  .site-fields summary {
-    padding-block: 0.6875rem 0.125rem;
-    cursor: pointer;
+  .site-panel summary {
+    padding-block: 0.5rem;
     font-weight: 500;
+    display: flow-root list-item;
   }
-  .site-fields details[open] > summary,
-  .site-fields summary:hover {
+  .site-panel details[open] > summary,
+  .site-panel summary:hover {
     color: var(--studio-primary);
   }
   .site-fields summary span {
@@ -570,21 +615,20 @@ export const siteControlStyles: CSSResult = css`
   .site-fields form:has([value='divider']:checked) label:has([name='label']),
   .site-fields
     form:has([name='kind']):not(:has(:is([value='link'], [value='button']):checked))
-    label:has([name='url']) {
+    :is(label:has([name='url']), .hint),
+  .site-fields small:empty {
     display: none;
   }
   .site-fields details > :is(label, .text-color),
-  .site-menu-actions,
-  .site-fields form button {
-    margin-block-start: 0.625rem;
+  .site-menu-actions {
+    margin-block-end: 0.375rem;
   }
   .site-menu-actions {
     display: flex;
     gap: 0.375rem;
     flex-wrap: wrap;
   }
-  .site-fields form,
-  .site-fields .site-caption {
+  .site-fields form {
     gap: 0.625rem;
     border-block-start: 1px solid var(--studio-border);
     padding-block-start: 0.875rem;
