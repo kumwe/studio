@@ -1,4 +1,6 @@
 import {
+  STUDIO_SITE_STYLE_MAX_BYTES,
+  STUDIO_SITE_STYLE_MAX_DEPTH,
   canonicalStringify,
   parseStudioSiteStyle,
   parseJsonRejectingDuplicateMembers,
@@ -29,7 +31,9 @@ export interface StudioSiteOptions {
 }
 
 function encode(style: StudioSiteStyle): string {
-  return canonicalStringify(style as unknown as JsonValue);
+  return canonicalStringify(style as unknown as JsonValue, {
+    maximumDepth: STUDIO_SITE_STYLE_MAX_DEPTH,
+  });
 }
 
 /** One website draft. Share explicitly between editors for the same site only.
@@ -123,8 +127,11 @@ export class StudioSiteDesign extends EventTarget {
   }
 
   public importJson(json: string): void {
-    if (json.length > 524288) throw new RangeError('Site design is too large.');
-    this.edit(parseStudioSiteStyle(parseJsonRejectingDuplicateMembers(json, 12)));
+    if (json.length > STUDIO_SITE_STYLE_MAX_BYTES)
+      throw new RangeError('Site design is too large.');
+    this.edit(
+      parseStudioSiteStyle(parseJsonRejectingDuplicateMembers(json, STUDIO_SITE_STYLE_MAX_DEPTH)),
+    );
   }
 
   public download(): void {

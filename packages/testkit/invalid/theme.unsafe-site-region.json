@@ -1,0 +1,70 @@
+{
+  "schema": "theme.schema.json",
+  "description": "A shared site region must reject executable node members.",
+  "value": {
+    "contractVersion": "0.1-draft",
+    "kind": "theme",
+    "id": "org.example.themes/commerce",
+    "version": "1.0.0",
+    "revision": "commerce-theme-r3",
+    "owner": {
+      "id": "org.example/theme-package",
+      "version": "1.0.0"
+    },
+    "label": {
+      "key": "org.example.theme/commerce",
+      "defaultMessage": "Commerce"
+    },
+    "viewports": [
+      {
+        "id": "compact",
+        "label": {
+          "key": "studio.viewport/compact",
+          "defaultMessage": "Compact"
+        },
+        "order": 0,
+        "base": true,
+        "previewWidth": 360
+      }
+    ],
+    "designControls": [],
+    "recipes": [],
+    "renderers": [
+      {
+        "id": "org.example.renderer/twig",
+        "version": "1.0.0",
+        "surfaces": ["web", "preview"],
+        "exactPreview": true
+      }
+    ],
+    "blockSupport": [],
+    "siteStyle": {
+      "headerBlocks": [
+        {
+          "id": "site-title",
+          "type": "studio.core/heading",
+          "version": "1.0.0",
+          "authoring": {
+            "mode": "content"
+          },
+          "bindings": {
+            "text": {
+              "source": {
+                "kind": "entry-field",
+                "fieldPath": ["title"]
+              },
+              "transforms": [],
+              "onNull": "empty",
+              "onError": "error"
+            }
+          },
+          "properties": {
+            "level": 2
+          },
+          "slots": {},
+          "script": "window.alert(1)"
+        }
+      ]
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import type {
+  JsonValue,
   StudioChartDataset,
   StudioChartSpec,
   StudioDrawingDocument,
@@ -19,6 +20,11 @@ import type {
   StudioTypography,
   StudioTableDocument,
 } from '@kumwe/studio-protocol';
+import { canonicalStringify, utf8ByteLength } from './canonical.js';
+import { parseSiteBlocks } from './validation.js';
+
+export const STUDIO_SITE_STYLE_MAX_BYTES = 524288;
+export const STUDIO_SITE_STYLE_MAX_DEPTH = 64;
 
 const CHART_TYPES = new Set(['bar', 'doughnut', 'line', 'pie']);
 const MONEY_AMOUNT = /^-?(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,6})?$/u;
@@ -557,6 +563,8 @@ const siteStyle = siteFields<StudioSiteStyle>({
   motion: parseStudioMotion,
   header: siteLabel,
   footer: siteLabel,
+  headerBlocks: parseSiteBlocks,
+  footerBlocks: parseSiteBlocks,
   menu: siteMenu,
   menuPosition: sitePosition,
   headerStyle: surface,
@@ -568,5 +576,18 @@ const siteStyle = siteFields<StudioSiteStyle>({
 
 /** Parse a closed site profile without storing executable CSS, markup or font sources. */
 export function parseStudioSiteStyle(value: unknown): StudioSiteStyle {
-  return siteStyle(value);
+  const style = siteStyle(value);
+  // Labels and controls are already individually bounded. Embedded block trees
+  // also share a single site-wide import/export limit across both regions.
+  if (
+    (style.headerBlocks || style.footerBlocks) &&
+    utf8ByteLength(
+      canonicalStringify(style as unknown as JsonValue, {
+        maximumDepth: STUDIO_SITE_STYLE_MAX_DEPTH,
+      }),
+    ) > STUDIO_SITE_STYLE_MAX_BYTES
+  ) {
+    throw new RangeError('Website design exceeds 512 KiB.');
+  }
+  return style;
 }

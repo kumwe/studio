@@ -43,7 +43,7 @@ Theme tokens intended for user choice include localized labels, categories and c
 
 The optional `siteStyle` object conforms to [the siteStyle definition](../../schemas/theme.schema.json).
 A host may supply this same profile separately for multiple pages. A profile contains no page
-identity, content bindings, credentials or author-supplied code. The host MUST determine its
+identity, Entry snapshot, credentials or author-supplied code. The host MUST determine its
 scope, permission, revision, persistence, publication and compatibility with the locked theme.
 Receiving a profile or advertising a renderer capability never grants edit access.
 
@@ -74,7 +74,32 @@ require the same label and a URL following menu rules. A divider has no label or
 Unused properties are forbidden. A button is a styled link with ordinary navigation.
 Modules belong to the shared profile and never enter a page's editable block tree.
 
-See [ADR 0041](../decisions/0041-site-style.md) and
+### Shared header and footer
+
+A website can supply ordered `headerBlocks` and `footerBlocks` in the shared profile. Each
+array contains canonical [Blueprint nodes](blueprint.md), including nested slots, typed
+properties, responsive settings and bindings. They can coexist with labels, menus and
+modules. Omission or an empty array leaves that region's previous content intact. Changing
+a region updates all pages using that profile revision without rewriting the pages.
+
+Each region has its own node IDs. Repeated IDs within one tree are invalid. Region IDs
+may match IDs in the other region or the page. The editor and renderer MUST isolate those
+identities. Bindings resolve in the current authorized host context on each render.
+Never serialize resolved field values into a binding when saving the region.
+
+Version 1 accepts the built-in block catalog at its declared versions. The only permitted
+node extension is the exact provenance of a built-in pattern. The host MUST verify block
+availability, media and binding access for the target site before persistence or delivery.
+Require both `studio.renderer/site-style` and `studio.renderer/site-regions` at `1.0.0`
+for hosted region editing. An unsupported consumer MUST preserve the source and refuse
+unsupported changes.
+
+A profile occupies at most 524,288 canonical UTF-8 bytes and 64 JSON nesting levels.
+Each region allows up to 5,000 nodes, 32 structural levels, 20 slots per block and 1,000
+children per slot. Declared block limits and host restrictions may be stricter.
+
+See [ADR 0042](../decisions/0042-shared-site-regions.md),
+[ADR 0041](../decisions/0041-site-style.md) and
 [command permissions](commands.md#local-style-commands).
 
 ## Viewport roles

@@ -14,7 +14,12 @@ import {
   type CompiledSchemaValidator,
   type SchemaValidationError,
 } from './profile-validator.js';
-import type { BlockRegistry } from './registry.js';
+import { BlockRegistry } from './registry.js';
+import { cloneContractValue } from './clone.js';
+import {
+  createCoreProductionBlockDefinitions,
+  createCoreProductionPatterns,
+} from './production.js';
 
 export interface BlueprintValidationOptions {
   fieldPaths?: ReadonlySet<string>;
@@ -170,6 +175,71 @@ export function validateBlueprint(
       (entry) => entry.severity !== 'blocking' && entry.severity !== 'error',
     ),
   };
+}
+
+// Site regions carry the same nodes and properties as a page, with an implicit
+// release-pinned catalog and no page identity, model lock or Entry snapshot.
+let regionRegistry: BlockRegistry | undefined;
+let regionSchema: CompiledSchemaValidator | undefined;
+let regionPatterns: ReturnType<typeof createCoreProductionPatterns> | undefined;
+
+export function parseSiteBlocks(value: unknown): BlueprintNode[] {
+  const tree = { roots: value };
+  if (
+    !Array.isArray(value) ||
+    preflightBlueprintNodes(tree, 32, 5000).length ||
+    preflightBlueprintJson(tree)
+  )
+    throw new TypeError('Invalid shared block tree.');
+  regionSchema ??= compileProfileSchema(
+    {
+      type: 'array',
+      items: { $ref: 'https://schemas.kumwe.org/studio/v1/blueprint.schema.json#/$defs/node' },
+    },
+    { schemas: [blueprintSchema, commonSchema] },
+  );
+  if (!regionSchema.validate(value)) throw new TypeError('Invalid shared block.');
+  regionRegistry ??= new BlockRegistry(createCoreProductionBlockDefinitions());
+
+  const nodes = value as BlueprintNode[];
+  const ids = new Set<string>();
+  const pending = [...nodes];
+  const diagnostics: StudioDiagnostic[] = [];
+  for (const node of pending) {
+    if (ids.has(node.id)) throw new TypeError('Repeated shared block ID.');
+    ids.add(node.id);
+    const definition = regionRegistry.resolve(node.type, node.version);
+    if (!definition) throw new TypeError('Unsupported shared block.');
+    validateNodeProperties(node, definition, regionRegistry, diagnostics);
+    validateSlots(node, definition, diagnostics);
+    if (diagnostics.length) throw new TypeError(diagnostics[0]?.message.defaultMessage);
+    if (Object.keys(node.bindings).some((id) => !definition.ports.some((port) => port.id === id))) {
+      throw new TypeError('Unknown shared block binding.');
+    }
+    if (node.extensions && Object.keys(node.extensions).length) {
+      const source = node.extensions['studio.pattern/source'];
+      regionPatterns ??= createCoreProductionPatterns();
+      if (
+        Object.keys(node.extensions).length !== 1 ||
+        !isRecord(source) ||
+        Object.keys(source).length !== 3 ||
+        !regionPatterns.some(
+          (pattern) =>
+            pattern.id === source.id &&
+            pattern.version === source.version &&
+            pattern.revision === source.revision &&
+            pattern.roots.some((root) => root.type === node.type && root.version === node.version),
+        )
+      ) {
+        throw new TypeError('Invalid shared block pattern source.');
+      }
+    }
+    const slots = Object.values(node.slots);
+    if (slots.length > 20 || slots.some((items) => items.length > 1000))
+      throw new RangeError('Shared slot limit exceeded.');
+    for (const children of slots) pending.push(...children);
+  }
+  return cloneContractValue(nodes);
 }
 
 function preflightBlueprintNodes(

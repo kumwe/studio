@@ -1,7 +1,15 @@
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { describe, expect, it } from 'vitest';
-import { protocolSchemas, type StudioSiteStyle } from '@kumwe/studio-protocol';
-import { parseStudioSiteStyle, parseStudioTypography, STUDIO_FONTS } from '../src/index.js';
+import { protocolSchemas, type BlueprintNode, type StudioSiteStyle } from '@kumwe/studio-protocol';
+import {
+  createCoreProductionPatterns,
+  STUDIO_SITE_STYLE_CAPABILITY,
+  STUDIO_SITE_REGIONS_CAPABILITY,
+  supportsStudioSiteRegions,
+  parseStudioSiteStyle,
+  parseStudioTypography,
+  STUDIO_FONTS,
+} from '../src/index.js';
 
 const ajv = new Ajv2020({ allErrors: true, strict: true });
 for (const schema of protocolSchemas) ajv.addSchema(schema);
@@ -143,5 +151,118 @@ describe('site design contract', () => {
       expect(validate?.(invalid)).toBe(false);
       expect(() => parseStudioSiteStyle(invalid)).toThrow();
     }
+  });
+});
+
+describe('shared site regions', () => {
+  const heading: BlueprintNode = {
+    authoring: { mode: 'content' },
+    id: 'title',
+    type: 'studio.core/heading',
+    version: '1.0.0',
+    properties: { level: 2 },
+    bindings: {
+      text: {
+        source: { kind: 'entry-field', fieldPath: ['title'] },
+        transforms: [],
+        onNull: 'empty',
+        onError: 'error',
+      },
+    },
+    slots: {},
+  };
+
+  it('requires both site design and region capabilities at their supported versions', () => {
+    const region = STUDIO_SITE_REGIONS_CAPABILITY;
+    const style = STUDIO_SITE_STYLE_CAPABILITY;
+    expect(supportsStudioSiteRegions({ capabilities: [region, style] })).toBe(true);
+    expect(supportsStudioSiteRegions({ capabilities: [region] })).toBe(false);
+    expect(supportsStudioSiteRegions({ capabilities: [style] })).toBe(false);
+    expect(
+      supportsStudioSiteRegions({ capabilities: [style, { ...region, version: '2.0.0' }] }),
+    ).toBe(false);
+  });
+
+  it('retains independent trees, binding references, labels and matching IDs in different regions', () => {
+    const source = {
+      headerBlocks: [heading],
+      footerBlocks: [heading],
+      footer: 'Copyright',
+      menu: [{ label: 'Help', url: '/help' }],
+    };
+    expect(validate?.(source), ajv.errorsText(validate?.errors)).toBe(true);
+    const result = parseStudioSiteStyle(source);
+    expect(result).toEqual(source);
+    expect(result.footerBlocks?.[0]).not.toBe(result.headerBlocks?.[0]);
+    expect(result.footerBlocks?.[0]?.bindings).not.toBe(heading.bindings);
+  });
+
+  it('accepts the full built-in pattern catalog with locked provenance and nested slots', () => {
+    for (const pattern of createCoreProductionPatterns()) {
+      const { id, version, revision } = pattern;
+      const footerBlocks = pattern.roots.map((root) => ({
+        ...root,
+        extensions: { 'studio.pattern/source': { id, revision, version } },
+      }));
+      expect(validate?.({ footerBlocks }), id).toBe(true);
+      expect(parseStudioSiteStyle({ footerBlocks }), id).toEqual({ footerBlocks });
+    }
+  });
+
+  it('refuses duplicate or cyclic nodes, forged metadata, unknown blocks and illegal slot contents', () => {
+    const section: BlueprintNode = {
+      ...heading,
+      id: 'section',
+      type: 'studio.core/section',
+      properties: {},
+      bindings: {},
+      slots: { content: [heading] },
+    };
+    for (const headerBlocks of [
+      [heading, structuredClone(section)],
+      [{ ...heading, script: 'run()' }],
+      [{ ...heading, properties: { level: 7 } }],
+      [{ ...heading, bindings: { script: heading.bindings.text } }],
+      [{ ...heading, bindings: { text: { source: { kind: 'entry-field' } } } }],
+      [{ ...heading, slots: { content: [structuredClone(heading)] } }],
+      [{ ...heading, extensions: { 'private/source': {} } }],
+      [
+        {
+          ...heading,
+          extensions: {
+            'studio.pattern/source': {
+              id: 'studio.pattern/article',
+              version: '1.0.0',
+              revision: 'fake',
+            },
+          },
+        },
+      ],
+      [{ ...heading, type: 'other/missing' }],
+      [{ ...heading, version: '2.0.0' }],
+      Array(5001).fill(heading),
+    ])
+      expect(() => parseStudioSiteStyle({ headerBlocks })).toThrow();
+    const cycle = { ...section, slots: { content: [section] } };
+    section.slots.content = [cycle];
+    expect(() => parseStudioSiteStyle({ footerBlocks: [cycle] })).toThrow();
+  });
+
+  it('enforces the 512 KiB canonical UTF-8 budget for both regions together', () => {
+    const nodes = [
+      {
+        ...heading,
+        bindings: {
+          text: {
+            ...heading.bindings.text,
+            source: { kind: 'static-value', value: 'ü'.repeat(135000) },
+          },
+        },
+      },
+    ];
+    expect(parseStudioSiteStyle({ footerBlocks: nodes })).toEqual({ footerBlocks: nodes });
+    expect(() => parseStudioSiteStyle({ headerBlocks: nodes, footerBlocks: nodes })).toThrow(
+      /512 KiB/u,
+    );
   });
 });

@@ -121,6 +121,24 @@
     }
   ],
   "siteStyle": {
+    "footerBlocks": [
+      {
+        "id": "site-title",
+        "type": "studio.core/heading",
+        "version": "1.0.0",
+        "authoring": { "mode": "content" },
+        "bindings": {
+          "text": {
+            "source": { "kind": "entry-field", "fieldPath": ["title"] },
+            "transforms": [],
+            "onNull": "empty",
+            "onError": "error"
+          }
+        },
+        "properties": { "level": 2 },
+        "slots": {}
+      }
+    ],
     "headerStyle": { "align": "center", "letterSpacing": 0.75, "transform": "uppercase" },
     "footerStyle": { "borderStyle": "dashed" },
     "modules": [

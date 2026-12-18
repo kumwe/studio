@@ -677,6 +677,14 @@ accepted profile. Reject on conflict or refusal to preserve the unsaved draft.
 Check the design's `dirty` flag separately before closing or switching websites.
 Optional `pages` and `openPage` let the host provide its permitted navigation destinations.
 
+To enable the shared header and footer builders, also declare
+`studio.renderer/site-regions` version `1.0.0`. Persist `headerBlocks` and
+`footerBlocks` with the approved website style. Each region owns its block IDs.
+Use `resolveRegionBinding(region, node, port)` to resolve authorized data for the
+current page and `resolveMedia(reference, region)` for approved assets. Apply the
+same policy in the local canvas and delivery renderer. A host lacking region
+support must reject profiles containing these trees to avoid dropping data.
+
 The host retains control of authoritative remote previews. Their deployment must
 provide its own design workflow. This local editor does not send a new save outcome,
 override a host refusal or install support in an existing PHP renderer.

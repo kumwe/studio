@@ -434,6 +434,9 @@ export interface StudioSiteStyle {
   motion?: StudioMotion;
   header?: string;
   footer?: string;
+  /** Shared block trees have independent ID namespaces and resolve bindings per page. */
+  headerBlocks?: BlueprintNode[];
+  footerBlocks?: BlueprintNode[];
   headerStyle?: StudioSiteSurface;
   footerStyle?: StudioSiteSurface;
   modules?: StudioSiteModule[];

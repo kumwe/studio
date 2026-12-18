@@ -8,6 +8,7 @@ import {
   type PropertyValues,
   type TemplateResult,
 } from 'lit';
+import { guard } from 'lit/directives/guard.js';
 import {
   BlockRegistry,
   CORE_LAYOUT_BLOCK_TYPES,
@@ -24,6 +25,7 @@ import {
   recipeSelectionOperations,
   resolveSessionMode,
   supportsStudioSiteStyle,
+  supportsStudioSiteRegions,
   supportsStudioMotion,
   supportsStudioTypography,
   supportsStudioPageTypography,
@@ -679,6 +681,14 @@ export class KumweStudioElement extends LitElement {
       pointer-events: auto;
     }
 
+    /* Let pointer events reach shared areas between page hit targets. */
+    .local-canvas-region[data-shared] .preview-canvas-overlay {
+      pointer-events: none;
+    }
+    .preview-canvas-add-zone circle {
+      pointer-events: all;
+    }
+
     .canvas-edit-toggle {
       margin: 0;
     }
@@ -1010,6 +1020,54 @@ export class KumweStudioElement extends LitElement {
     ${mediaStyles}
     ${sectionColumnStyles}
     ${builderStyles}
+    .workspace[hidden] {
+      display: none;
+    }
+    .region-workspace {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      block-size: var(--studio-workspace-height, clamp(32rem, 74vh, 62rem));
+    }
+    .region-workspace:has([role='alert']) {
+      grid-template-rows: auto auto minmax(0, 1fr);
+    }
+    .region-workspace > kumwe-studio {
+      --studio-workspace-height: 100%;
+      min-block-size: 0;
+      min-inline-size: 0;
+    }
+    .region-toolbar,
+    .region-heading {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+    .region-heading {
+      font: inherit;
+      font-size: 0.92rem;
+      font-weight: 550;
+      margin: 0;
+      color: var(--studio-primary);
+    }
+    .region-toolbar {
+      padding: 0.5rem 0.875rem;
+      border-block-end: 1px solid var(--studio-border);
+      background: var(--studio-panel);
+      font-size: 0.82rem;
+      color: var(--studio-muted);
+    }
+    .region-toolbar button {
+      margin-inline-start: auto;
+      padding: 0.45rem 1rem;
+      background: var(--studio-primary);
+      color: white;
+      border: 0;
+    }
+    .region-workspace > [role='alert'] {
+      margin: 0.25rem 1rem;
+      color: #942317;
+    }
     ${sitePanelStyles}
     ${siteControlStyles}
     ${siteTypographyStyles}
@@ -1482,6 +1540,7 @@ export class KumweStudioElement extends LitElement {
       this.#clearInsertDestination();
     }
     if (this.siteView && !this.#canEditSite()) this.siteView = undefined;
+    if (this.#region && (!this.siteView || !this.#canBuildRegion())) this.#region = undefined;
     if (!this.libraryOpen || this.panelView !== 'structure') this.#chooserExpanded = false;
   }
 
@@ -1651,6 +1710,7 @@ export class KumweStudioElement extends LitElement {
     return html`
       <div
         class="workspace"
+        ?hidden=${!!this.#region}
         data-pane=${this.activePane}
         data-chooser=${expanded ? 'expanded' : 'docked'}
         data-carrying=${String(this.#paletteDrag?.active === true && !this.#paletteDrag.cancelled)}
@@ -2025,6 +2085,7 @@ export class KumweStudioElement extends LitElement {
           <p class="assistive" aria-live="polite">${this.announcement ?? ''}</p>
         </footer>
       </div>
+      ${this.#renderRegion()}
     `;
   }
 
@@ -4561,8 +4622,126 @@ export class KumweStudioElement extends LitElement {
   #siteFrom: 'structure' | 'details' = 'structure';
   #siteReturn?: Element | null;
   #siteScroll = 0;
-  #lastProfile?: string;
-  readonly #siteUpdated = (): void => this.requestUpdate();
+  #lastProfile: string | undefined;
+  #region: { name: 'header' | 'footer'; editor: TemplateResult; invalid: boolean } | undefined;
+  #applyingRegion = false;
+  readonly #siteUpdated = (): void => {
+    // A replacement from the host or a demo reset must retire the old workspace.
+    if (!this.#applyingRegion) this.#region = undefined;
+    this.requestUpdate();
+  };
+
+  #canBuildRegion(): boolean {
+    return (
+      this.#canEditSite() &&
+      this.siteDesign?.status !== 'saving' &&
+      this.sessionMode === 'blueprint' &&
+      (!this.configuration ||
+        supportsStudioSiteRegions(this.configuration.session.hostCapabilities))
+    );
+  }
+
+  #buildRegion(name: 'header' | 'footer'): void {
+    if (!this.#canBuildRegion() || !this.siteDesign || !this.document || this.#region) return;
+    const siteStyle = this.siteDesign.style;
+    const roots = siteStyle[name === 'header' ? 'headerBlocks' : 'footerBlocks'] ?? [];
+    delete siteStyle.headerBlocks;
+    delete siteStyle.footerBlocks;
+    const draft = { ...this.document, roots };
+    delete draft.typography;
+    const configuration = this.configuration && {
+      ...this.configuration,
+      blockDefinitions: this.#activeDefinitions().filter((block) =>
+        isCoreProductionBlockType(block.type),
+      ),
+    };
+    const context: StudioLocalCanvasContext = {
+      ...this.localCanvasContext,
+      renderContext: { ...this.localCanvasContext?.renderContext, editingRegion: name, siteStyle },
+    };
+    // Mount the standard editor with its own StudioSession. Keep this template
+    // stable so subsequent host renders cannot replay the initial document.
+    const stop = (event: Event) => event.stopPropagation();
+    const editor = html`<kumwe-studio
+      data-site-region=${name}
+      .configuration=${configuration}
+      .document=${draft}
+      .localCanvasContext=${context}
+      .entryValues=${this.entryValues}
+      .authoringControlRegistry=${this.authoringControlRegistry}
+      .contentModel=${this.contentModel}
+      .messages=${this.messages}
+      .patterns=${this.#activePatterns().filter((pattern) => this.#defaultPatterns.some((core) => core.id === pattern.id))}
+      .resourceSearchService=${this.resourceSearchService}
+      .designControls=${this.#activeDesignControls()}
+      .viewports=${this.#orderedViewports()}
+      .inspectorMode=${'blueprint'}
+      @studio-document-change=${this.#changeRegion}
+      @studio-insert-request=${stop}
+      @studio-selection-change=${stop}
+      @studio-dirty-changed=${stop}
+      @studio-viewport-change=${stop}
+      @studio-scoped-style-change=${stop}
+    ></kumwe-studio>`;
+    this.#region = { name, editor, invalid: false };
+    this.requestUpdate();
+    void this.updateComplete.then(() =>
+      this.shadowRoot?.querySelector<HTMLElement>('.region-heading')?.focus(),
+    );
+  }
+
+  readonly #changeRegion = (event: CustomEvent<StudioDocumentChangeDetail>): void => {
+    event.stopPropagation();
+    const region = this.#region;
+    const design = this.siteDesign;
+    if (!region || !design || !this.#canBuildRegion()) return;
+    const next = design.style;
+    const key = region.name === 'header' ? 'headerBlocks' : 'footerBlocks';
+    const roots = event.detail.document.roots;
+    if (roots.length) next[key] = roots;
+    else Reflect.deleteProperty(next, key);
+    this.#applyingRegion = true;
+    try {
+      design.edit(next);
+      region.invalid = false;
+    } catch {
+      region.invalid = true;
+    } finally {
+      this.#applyingRegion = false;
+      this.requestUpdate();
+    }
+  };
+
+  #finishRegion(): void {
+    const name = this.#region?.name;
+    this.#region = undefined;
+    this.requestUpdate();
+    void this.updateComplete.then(() => {
+      this.refreshPreviewGeometry();
+      this.shadowRoot?.querySelector<HTMLElement>(`[data-build-region="${name}"]`)?.focus();
+    });
+  }
+
+  #renderRegion(): TemplateResult | typeof nothing {
+    const region = this.#region;
+    if (!region) return nothing;
+    const title = this.#text(
+      region.name === 'footer'
+        ? 'studio.shell/site-control-bottom'
+        : 'studio.shell/site-control-top',
+    );
+    return html`<section class="region-workspace" aria-label=${title}>
+      <div class="region-toolbar">
+        <h2 tabindex="-1" class="region-heading">${builderIcon('layout')}${title}</h2>
+        <span>${this.#text('studio.shell/region-guide')}</span>
+        <button type="button" data-region-done @click=${this.#finishRegion}>
+          ${this.#text(region.invalid ? 'studio.shell/region-discard' : 'studio.shell/region-done')}
+        </button>
+      </div>
+      ${region.invalid ? html`<p role="alert">${this.#text('studio.shell/region-invalid')}</p>` : nothing}
+      ${guard([region], () => region.editor)}
+    </section>`;
+  }
 
   #siteSupported(): boolean {
     return (
@@ -4637,9 +4816,10 @@ export class KumweStudioElement extends LitElement {
     this.panelView = 'details';
     if (this.activePane === 'outline' || this.#sheetsActive()) this.activePane = 'inspector';
     this.siteView = view;
-    void this.updateComplete.then(() =>
-      this.shadowRoot?.querySelector<HTMLElement>('.site-head h2')?.focus({ preventScroll: true }),
-    );
+    void this.updateComplete.then(() => {
+      this.shadowRoot?.querySelector<HTMLElement>('.site-head h2')?.focus({ preventScroll: true });
+      this.#revealSiteRegion();
+    });
   }
 
   #leaveSite(exit = false): void {
@@ -4672,8 +4852,10 @@ export class KumweStudioElement extends LitElement {
     return renderSitePanel({
       design,
       view: this.siteView,
+      parent: this.#siteTrail.at(-1),
+      buildRegion: this.#canBuildRegion() ? (region) => this.#buildRegion(region) : undefined,
       level: this.#siteLevel,
-      message: (key) => this.#text(key),
+      message: (key, params) => this.#text(key, params),
       back: () => this.#leaveSite(),
       exit: () => this.#leaveSite(true),
       open: (view) => this.#openSite(view),
@@ -4705,6 +4887,7 @@ export class KumweStudioElement extends LitElement {
   #pageStyleButton(view: 'structure' | 'details' | 'pages'): TemplateResult | typeof nothing {
     if (
       (this.inspectorMode && this.inspectorMode !== 'blueprint') ||
+      this.localCanvasContext?.renderContext?.editingRegion ||
       !this.#permits('studio.command/set-page-typography') ||
       (this.configuration &&
         !supportsStudioPageTypography(this.configuration.session.hostCapabilities))
@@ -5158,7 +5341,12 @@ export class KumweStudioElement extends LitElement {
   }
 
   #canEditEntryField(path: readonly LocalName[]): boolean {
-    if (this.entryValues === undefined || this.#isReadOnly()) return false;
+    if (
+      this.localCanvasContext?.renderContext?.editingRegion ||
+      this.entryValues === undefined ||
+      this.#isReadOnly()
+    )
+      return false;
     let fields = this.contentModel?.fields;
     let field: FieldDefinition | undefined;
     for (const id of path) {
@@ -5222,6 +5410,11 @@ export class KumweStudioElement extends LitElement {
     const targets: InspectorAuthoringTarget[] = [];
     for (const propertyControl of definition.propertyControls ?? []) {
       if (!registry.supports(propertyControl.control)) continue;
+      if (
+        this.localCanvasContext?.renderContext?.editingRegion &&
+        propertyControl.control === STUDIO_AUTHORING_CONTROL_IDS.scopedCss
+      )
+        continue;
       const value =
         propertyControl.control === STUDIO_AUTHORING_CONTROL_IDS.scopedCss
           ? defaultAuthoringControlValue(propertyControl.control)
@@ -6984,7 +7177,7 @@ export class KumweStudioElement extends LitElement {
       const addToPage = html`<div class="outline-level-add">
         ${this.#renderAddButton(
           'outline-add-page',
-          this.#text('studio.shell/add-to-page'),
+          this.#addDestinationLabel(),
           this.#pageDestination(),
         )}
       </div>`;
@@ -7892,7 +8085,18 @@ export class KumweStudioElement extends LitElement {
         </div>`;
   }
 
-  /** The empty page: a dashed zone with the canvas-empty text and a real `Add to page` button. */
+  #addDestinationLabel(): string {
+    const region = this.localCanvasContext?.renderContext?.editingRegion;
+    return this.#text(
+      region === 'header'
+        ? 'studio.shell/region-add-header'
+        : region === 'footer'
+          ? 'studio.shell/region-add-footer'
+          : 'studio.shell/add-to-page',
+    );
+  }
+
+  /** The initial choices match the destination. All patterns remain in the library. */
   #renderEmptyPageZone(): TemplateResult {
     const catalog = this.#columnsCatalog();
     const destination = this.#pageDestination();
@@ -7900,8 +8104,9 @@ export class KumweStudioElement extends LitElement {
       destination !== undefined &&
       catalog !== undefined &&
       this.#canInsertDefinition(catalog.columns);
+    const region = this.localCanvasContext?.renderContext?.editingRegion;
     const starters =
-      destination === undefined
+      region || destination === undefined
         ? []
         : this.#activePatterns().filter(
             (pattern) =>
@@ -7927,22 +8132,23 @@ export class KumweStudioElement extends LitElement {
                 ${
                   !canStartColumns
                     ? nothing
-                    : html` <button
-                        type="button"
-                        aria-label=${this.#text('studio.shell/canvas-start-with', { label: this.#text('studio.shell/add-columns', { count: '2' }) })}
-                        @click=${(): void => this.#requestColumnsInsert(2)}
-                      >
-                        ${renderColumnsPreview(2)}${this.#text('studio.shell/add-columns', { count: '2' })}
-                      </button>`
+                    : (region ? COLUMN_COUNTS : [2]).map((count) => {
+                        const label = this.#text('studio.shell/add-columns', {
+                          count: String(count),
+                        });
+                        return html`<button
+                          type="button"
+                          aria-label=${this.#text('studio.shell/canvas-start-with', { label })}
+                          @click=${(): void => this.#requestColumnsInsert(count)}
+                        >
+                          ${renderColumnsPreview(count)}${label}
+                        </button>`;
+                      })
                 }
               </div>`
       }
       <p>${this.#text('studio.shell/canvas-empty')}</p>
-      ${this.#renderAddButton(
-        'canvas-add-page',
-        this.#text('studio.shell/add-to-page'),
-        destination,
-      )}
+      ${this.#renderAddButton('canvas-add-page', this.#addDestinationLabel(), destination)}
     </div>`;
   }
 
@@ -9103,6 +9309,7 @@ export class KumweStudioElement extends LitElement {
     if (changes.has('configuration') || changes.has('commandSession')) return;
     const details = this.panelView === 'details';
     const sheet = changes.has('activePane') && this.#sheetsActive();
+    if (sheet && this.activePane === 'canvas') this.#revealSiteRegion();
     if (
       !changes.has('panelView') &&
       !changes.has('siteView') &&
@@ -9594,15 +9801,40 @@ export class KumweStudioElement extends LitElement {
               ${this.#text('studio.shell/canvas-edit-block', { label: this.#nodeLabel(selected) })}
             </button>`
       }
-      ${this.#renderAddButton('canvas-add-end', this.#text('studio.shell/add-to-page'), this.#pageDestination())}
+      ${this.#renderAddButton('canvas-add-end', this.#addDestinationLabel(), this.#pageDestination())}
     </div>`;
   }
 
+  #revealSiteRegion(): void {
+    if (this.#region) return;
+    const area =
+      this.siteView === 'footerStyle'
+        ? 'footer'
+        : this.siteView === 'headerStyle'
+          ? 'header'
+          : undefined;
+    if (area) this.#localCanvas?.revealRegion(area);
+  }
+
   #renderLocalCanvas(): TemplateResult {
+    const empty = this.document?.roots.length === 0;
+    const site = empty ? this.#profile() : undefined;
+    const betweenBars =
+      !!site &&
+      !this.localCanvasContext?.renderContext?.editingRegion &&
+      [
+        site.header,
+        site.footer,
+        site.headerBlocks?.length,
+        site.footerBlocks?.length,
+        site.menu?.length,
+        site.modules?.length,
+      ].some(Boolean);
     const state = this.localCanvasState ?? 'rendering';
     return html`
       <section
         class="preview-region local-canvas-region"
+        ?data-shared=${this.#canBuildRegion()}
         data-local-canvas-state=${state}
         aria-label=${this.#text('studio.shell/local-canvas-label')}
       >
@@ -9620,8 +9852,10 @@ export class KumweStudioElement extends LitElement {
             this.#onPreviewStageKeydown(event);
           }}
         >
-          <div class="local-canvas-host"></div>
-          ${this.document?.roots.length === 0 ? this.#renderEmptyPageZone() : nothing}
+          <div class="local-canvas-host" ?data-edit-bars=${this.#canBuildRegion()}>
+            ${betweenBars ? this.#renderEmptyPageZone() : nothing}
+          </div>
+          ${empty && !betweenBars ? this.#renderEmptyPageZone() : nothing}
           ${this.#renderPreviewCanvasOverlay()}
         </div>
         ${this.#renderPreviewCanvasStatus()}
@@ -9630,6 +9864,10 @@ export class KumweStudioElement extends LitElement {
   }
 
   #synchronizeLocalCanvas(changed: PropertyValues<this>): void {
+    if (this.#region) {
+      this.#lastProfile = undefined;
+      return;
+    }
     const holder = this.#usesLocalCanvas()
       ? this.shadowRoot?.querySelector<HTMLElement>('.local-canvas-host')
       : undefined;
@@ -9646,6 +9884,11 @@ export class KumweStudioElement extends LitElement {
       this.#localCanvas = new StudioLocalCanvas(holder, {
         onActivated: (nodeId): void => {
           this.#selectFromPage(nodeId, { notifyPreview: false });
+        },
+        onRegion: (region) => {
+          if (!this.#canBuildRegion()) return;
+          this.#openSite(region === 'header' ? 'headerStyle' : 'footerStyle');
+          this.#buildRegion(region);
         },
         onGeometry: (geometry): void => {
           this.canvasGeometry = geometry;
@@ -9673,13 +9916,25 @@ export class KumweStudioElement extends LitElement {
     ) {
       this.#localCanvasViewport = viewport?.id;
       this.#lastProfile = key;
-      void this.#localCanvas.update(
-        draft,
-        profile
-          ? { ...context, renderContext: { ...context.renderContext, siteStyle: profile } }
-          : context,
-        viewport?.previewWidth ?? 1440,
-      );
+      const inserted = this.#pendingFocusNodeId;
+      void this.#localCanvas
+        .update(
+          draft,
+          profile
+            ? { ...context, renderContext: { ...context.renderContext, siteStyle: profile } }
+            : context,
+          viewport?.previewWidth ?? 1440,
+        )
+        .then(() => {
+          if (
+            inserted &&
+            inserted === this.selectedNodeId &&
+            this.activePane === 'canvas' &&
+            this.#sheetsActive()
+          )
+            this.#localCanvas?.reveal(inserted);
+          else this.#revealSiteRegion();
+        });
     }
   }
 

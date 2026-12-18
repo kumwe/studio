@@ -4,7 +4,7 @@
     {
       "files": [
         {
-          "digest": "sha256-/SG8y1kbwpZm0A/9i5gr8vrg390A92JcCTpJiKGsLmo=",
+          "digest": "sha256-QXsvlOXSO5J6hbJc1dpMPzMrOqUVWZs1PtpEuQ/Vo1o=",
           "file": "authoring-message-catalog.en.json"
         },
         {
@@ -132,7 +132,7 @@
           "file": "studio-deployment.standalone.example.json"
         },
         {
-          "digest": "sha256-U82XBJI4gjR/yx0onHmD+QUQYSb8xIoIg6QXUXrA3oo=",
+          "digest": "sha256-Sfjbri+Kiq133S10EV1SqD5iV9dhKDECEjyoBnlK7UM=",
           "file": "theme.example.json"
         },
         {
@@ -1262,6 +1262,10 @@
         {
           "digest": "sha256-LqQPrnlaed6h1OkeJq2JvoUVjfH5OO39KuZvK9d3VnQ=",
           "file": "theme.unsafe-site-module.json"
+        },
+        {
+          "digest": "sha256-TVvWzMyx34wAqgqtWdPg9MOS+zgBblNcQ6VGJN+LrLo=",
+          "file": "theme.unsafe-site-region.json"
         },
         {
           "digest": "sha256-Squ4GZsoVZbkf2qBBT8iw6BpVPTuIPBvgaNX6y1QCrI=",

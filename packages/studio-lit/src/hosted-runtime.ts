@@ -7,6 +7,7 @@ import {
   isCoreLayoutBlockType,
   preflightContextualStudioSession,
   supportsStudioSiteStyle,
+  supportsStudioSiteRegions,
   type ExtensionContributions,
   type StudioCompositionContribution,
   type StudioContextualHostSessionHandle,
@@ -152,6 +153,13 @@ export async function mountStudioHosted(
   try {
     assertHostedDeployment(configuration);
     assertHostedCapabilityRoutes(configuration);
+    const style = options.siteDesign?.style;
+    if (
+      (style?.headerBlocks || style?.footerBlocks) &&
+      !supportsStudioSiteRegions(configuration.session.hostCapabilities)
+    ) {
+      throw new TypeError(messageText('studio.shell/region-unsupported', messages));
+    }
     const identifiers = coordinateHostedIdentifiers(
       options.identifiers ?? createBrowserSessionIdentifierFactories(),
     );

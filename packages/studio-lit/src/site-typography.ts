@@ -130,11 +130,12 @@ export function renderSiteTypography({
     const current = type[role] ?? {};
     const from = role === 'default' ? undefined : type.default;
     const face = current.font ?? from?.font ?? inheritedFont;
+    const name = message(roles[role]);
     const update = (key: keyof StudioSiteRole, value: string): void =>
       set(revise(type, role, revise(current, key, value)));
     return html`<details name="type-role" data-role=${role} ?open=${role === 'default'}>
       <summary>
-        ${message(roles[role])}
+        ${name}
         <span data-face=${face ?? ''}>${face ? fontName(face, message) : base}</span>
       </summary>
       <div class="type-fields">
@@ -188,6 +189,21 @@ export function renderSiteTypography({
           change: (value) => update('color', value),
         })}
         ${select('decoration', 'studio.shell/text-style-decoration', role)}
+        ${
+          Object.keys(current).length
+            ? html`<button
+                type="button"
+                class="reset-role"
+                @click=${(event: Event) => {
+                  if (event.currentTarget instanceof HTMLElement)
+                    event.currentTarget.closest('details')?.querySelector('summary')?.focus();
+                  set(revise(type, role, ''));
+                }}
+              >
+                ${message('studio.shell/text-style-reset')} · ${name}
+              </button>`
+            : ''
+        }
       </div>
     </details>`;
   }

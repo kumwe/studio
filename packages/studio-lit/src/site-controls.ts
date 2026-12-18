@@ -131,9 +131,10 @@ export function renderSiteControls(options: Controls): TemplateResult {
 
   function controls(): TemplateResult {
     const label = (field: 'header' | 'footer', title: StudioMessageKey) =>
-      html` <label
+      html` <label class="site-caption"
         >${t(title)}
         <input
+          maxlength="120"
           name=${field}
           .value=${site[field] ?? ''}
           @change=${(event: Event) => {
@@ -196,6 +197,7 @@ export function renderSiteControls(options: Controls): TemplateResult {
           change: (motion) => onChange({ ...site, motion }),
         })}
         <button
+          class="site-motion-reset"
           type="button"
           ?disabled=${!site.motion}
           @click=${() => onChange(patch(site, 'motion', undefined))}
@@ -204,15 +206,14 @@ export function renderSiteControls(options: Controls): TemplateResult {
         </button>`;
 
     if (section === 'global')
-      return html` ${color(
-          'background',
-          'studio.shell/site-control-background',
-          site.background,
-          (value) => onChange(patch(site, 'background', value)),
+      return html`<h3>${t('studio.shell/site-control-colors')}</h3>
+        ${color('background', 'studio.shell/site-control-background', site.background, (value) =>
+          onChange(patch(site, 'background', value)),
         )}
         ${color('link', 'studio.shell/site-control-links', site.link, (value) =>
           onChange(patch(site, 'link', value)),
         )}
+        <h3>${t('studio.shell/site-control-spacing-title')}</h3>
         ${pixels('spacing', 'studio.shell/site-control-spacing', site.spacing, 0, 128, (value) =>
           onChange(patch(site, 'spacing', value)),
         )}
@@ -225,32 +226,24 @@ export function renderSiteControls(options: Controls): TemplateResult {
         const next = patch(surface, key, value);
         onChange(patch(site, section, Object.keys(next).length ? next : undefined));
       };
-    return html` ${
-        section === 'headerStyle'
-          ? label('header', 'studio.shell/site-control-header')
-          : section === 'footerStyle'
-            ? label('footer', 'studio.shell/site-control-footer')
-            : nothing
-      }
+    return html` <div class="text-style-header">
+        <h3>${t('studio.shell/site-control-chrome')}</h3>
+        <button
+          type="button"
+          ?disabled=${!site[section]}
+          @click=${() => onChange(patch(site, section, undefined))}
+        >
+          ${reset}
+        </button>
+      </div>
       ${color('color', 'studio.shell/text-style-color', surface.color, edit('color'))}
       ${color('background', 'studio.shell/site-control-background', surface.background, edit('background'))}
       ${pixels('padding', 'studio.shell/site-control-padding', surface.padding, 0, 128, edit('padding'))}
       ${pixels('radius', 'studio.shell/site-control-corners', surface.radius, 0, 100, edit('radius'))}
-      ${pixels('borderWidth', 'studio.shell/site-control-thickness', surface.borderWidth, 0, 12, edit('borderWidth'))}
-      ${surface.borderWidth === 0 ? nothing : color('borderColor', 'studio.shell/site-control-border', surface.borderColor, edit('borderColor'))}
-      ${select(
-        'shadow',
-        'studio.shell/site-control-shadow',
-        surface.shadow,
-        [
-          ['none', 'studio.shell/text-style-none'],
-          ['soft', 'studio.shell/site-control-soft'],
-          ['strong', 'studio.shell/site-control-strong'],
-        ],
-        edit('shadow'),
-      )}
       <details>
-        <summary>${t('studio.shell/site-control-advanced')}</summary>
+        <summary>${t('studio.shell/site-control-edges')}</summary>
+        ${pixels('borderWidth', 'studio.shell/site-control-thickness', surface.borderWidth, 0, 12, edit('borderWidth'))}
+        ${surface.borderWidth === 0 ? nothing : color('borderColor', 'studio.shell/site-control-border', surface.borderColor, edit('borderColor'))}
         ${
           surface.borderWidth === 0
             ? nothing
@@ -266,6 +259,20 @@ export function renderSiteControls(options: Controls): TemplateResult {
                 edit('borderStyle'),
               )
         }
+        ${select(
+          'shadow',
+          'studio.shell/site-control-shadow',
+          surface.shadow,
+          [
+            ['none', 'studio.shell/text-style-none'],
+            ['soft', 'studio.shell/site-control-soft'],
+            ['strong', 'studio.shell/site-control-strong'],
+          ],
+          edit('shadow'),
+        )}
+      </details>
+      <details>
+        <summary>${t('studio.shell/site-control-advanced')}</summary>
         ${select(
           'align',
           'studio.shell/site-control-align',
@@ -290,7 +297,14 @@ export function renderSiteControls(options: Controls): TemplateResult {
           edit('transform'),
         )}
         ${pixels('letterSpacing', 'studio.shell/site-control-tracking', surface.letterSpacing, -5, 30, edit('letterSpacing'))}
-      </details>`;
+      </details>
+      ${
+        section === 'headerStyle'
+          ? label('header', 'studio.shell/site-control-header')
+          : section === 'footerStyle'
+            ? label('footer', 'studio.shell/site-control-footer')
+            : nothing
+      }`;
   }
   return html`<div class="site-fields">${controls()}</div>`;
 }
@@ -477,7 +491,7 @@ export const siteControlStyles: CSSResult = css`
   .site-fields {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.875rem;
+    gap: 0.625rem;
     font-size: 0.8125rem;
     overflow-wrap: anywhere;
   }
@@ -487,8 +501,33 @@ export const siteControlStyles: CSSResult = css`
     gap: 0.375rem;
   }
   .site-fields :is(.site-field, .scalar-control) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.85fr);
+    gap: 0.5rem;
     align-items: center;
+  }
+  .site-fields h3,
+  .motion-controls h3 {
+    font-size: 0.8125rem;
+    font-weight: 560;
+    margin: 0;
+  }
+  .site-fields > h3:not(:first-child),
+  .motion-controls h3:not(:first-child) {
+    padding-block-start: 0.875rem;
+    margin-block-start: 0.375rem;
+    border-block-start: 1px solid var(--studio-border);
+  }
+  .site-motion-reset {
+    justify-self: end;
+  }
+  .site-fields :is(.site-motion-reset, .text-style-header button) {
+    padding: 0.25rem;
+    border-color: transparent;
+    background: transparent;
+    color: var(--studio-primary);
+  }
+  .site-fields .text-color-value input[data-theme] {
+    background: linear-gradient(-45deg, white 48%, var(--studio-border) 48% 52%, white 52%);
   }
   .site-fields :is(input, select) {
     width: 100%;
@@ -510,12 +549,17 @@ export const siteControlStyles: CSSResult = css`
     margin: 0;
   }
   .site-fields details {
-    border-block-end: 1px solid var(--studio-border);
-    padding-block-end: 0.625rem;
+    border-block-start: 1px solid var(--studio-border);
+    min-inline-size: 0;
   }
   .site-fields summary {
+    padding-block: 0.6875rem 0.125rem;
     cursor: pointer;
     font-weight: 500;
+  }
+  .site-fields details[open] > summary,
+  .site-fields summary:hover {
+    color: var(--studio-primary);
   }
   .site-fields summary span {
     display: block;
@@ -529,7 +573,7 @@ export const siteControlStyles: CSSResult = css`
     label:has([name='url']) {
     display: none;
   }
-  .site-fields details > label,
+  .site-fields details > :is(label, .text-color),
   .site-menu-actions,
   .site-fields form button {
     margin-block-start: 0.625rem;
@@ -538,6 +582,12 @@ export const siteControlStyles: CSSResult = css`
     display: flex;
     gap: 0.375rem;
     flex-wrap: wrap;
+  }
+  .site-fields form,
+  .site-fields .site-caption {
+    gap: 0.625rem;
+    border-block-start: 1px solid var(--studio-border);
+    padding-block-start: 0.875rem;
   }
   .site-fields form button {
     background: var(--studio-primary);

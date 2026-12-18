@@ -203,7 +203,7 @@ function isWithinRoot(root: ParentNode, scope: HTMLElement): boolean {
 }
 
 function scopeIdentity(scope: HTMLElement): { nodeId: string; scope: string } | undefined {
-  const nodeId = scope.dataset.studioNode;
+  const nodeId = scope.dataset.studioNode ?? scope.dataset.studioRegionNode;
   const scopeId = scope.dataset.studioScope;
   if (
     nodeId === undefined ||

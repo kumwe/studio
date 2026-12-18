@@ -66,6 +66,8 @@ export type StudioWebEnhancement =
   | { autoplay: boolean; kind: 'slideshow'; nodeId: string; scope: string }
   | { activation: 'automatic' | 'manual'; kind: 'tabs'; nodeId: string; scope: string };
 
+export type StudioWebRegion = 'header' | 'footer';
+
 export interface StudioWebRenderContext {
   /** Explicit trusted authority for local host-generated media previews; default is false. */
   allowBlobMedia?: boolean;
@@ -78,9 +80,18 @@ export interface StudioWebRenderContext {
   }[];
   locale?: string;
   resolveBinding?: (node: Readonly<BlueprintNode>, port: string) => unknown;
+  /** Region IDs are independent of page IDs. Resolve against the approved site context. */
+  resolveRegionBinding?: (
+    region: StudioWebRegion,
+    node: Readonly<BlueprintNode>,
+    port: string,
+  ) => unknown;
   resolveMedia?: (
     reference: Readonly<MediaReference>,
+    region?: StudioWebRegion,
   ) => Promise<ResolvedWebMedia> | ResolvedWebMedia;
+  /** Local authoring only. Project the supplied roots into just this site region. */
+  editingRegion?: StudioWebRegion;
   /** Active site design, resolved independently of the page by the authorizing host. */
   siteStyle?: StudioSiteStyle;
   scopedStyles?: Readonly<Record<string, StudioScopedStyleSheet>>;

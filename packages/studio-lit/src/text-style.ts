@@ -339,7 +339,7 @@ export function renderTextStyle({
       JSON.stringify([node?.id, active]),
       renderColor({
         id: 'color-picker',
-        label: message(site ? 'studio.shell/type-custom' : 'studio.shell/text-style-color'),
+        label: message(site ? 'studio.shell/type-custom-color' : 'studio.shell/text-style-color'),
         message,
         value: isRole(current.color) ? undefined : current.color,
         inherited: resolved,

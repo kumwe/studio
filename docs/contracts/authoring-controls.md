@@ -212,3 +212,20 @@ follow a named role explicitly. Moving between design and block editing MUST pre
 page selection. Keyboard users can return using Back, and reduced motion applies throughout.
 Standalone sites use separate validated JSON and local history. The embedding application
 owns page navigation and any storage across reloads. See [ADR 0041](../decisions/0041-site-style.md).
+
+### Shared layout editing
+
+In a writable local Blueprint session with a website design, a host advertising
+both `studio.renderer/site-style` and `studio.renderer/site-regions` at `1.0.0` can
+offer a separate block workspace for the header or footer. A host advertising only
+the original site style capability retains the original design controls. An
+unsupported editor must not load a shared block layout as editable page content.
+
+The editor MUST isolate selection, command history and node identity from the page,
+including when the same node ID appears in both places. It MUST reuse the active
+session's permissions, limits and admitted built-in catalog. A successful edit
+updates only the chosen region in the website draft. A rejected edit leaves the
+last valid design intact. Completing a region edit returns to its settings.
+Site save remains an explicit, separately authorized operation. Page JSON, page
+undo and page save never absorb shared blocks. Bound values resolve in the
+current page context and never become literal site content through editing.
