@@ -5,7 +5,11 @@ import { STUDIO_RELEASE_PACKAGES, STUDIO_RELEASE_PACKAGE_NAMES } from '../releas
 import { artifactFromBytes } from '../release-artifacts.mjs';
 import { RELEASE_PACKAGE_BUDGETS } from '../release-asset-policy.mjs';
 import { browserArtifactFromBytes } from '../studio-browser-artifacts.mjs';
-import { collectRegistryEvidence, collectRegistryFailures } from '../verify-published-release.mjs';
+import {
+  collectRegistryEvidence,
+  collectRegistryFailures,
+  publicationWindowMs,
+} from '../verify-published-release.mjs';
 
 const version = '0.1.0-rc.1';
 const provenanceCommit = 'a'.repeat(40);
@@ -184,6 +188,59 @@ describe('post-publication registry verification', () => {
     assert.deepEqual(failures, []);
     assert.equal(laggingReads, 4);
     assert.ok(clock.slept > 0);
+  });
+
+  it('verifies a late Studio tarball after the observed nine-minute npm processing delay', async () => {
+    const clock = fakeClock();
+    const notices = [];
+    const evidence = await collectRegistryEvidence(record, {
+      approvedArtifacts,
+      fetchAttestations: async (url) => {
+        const name = new URL(url).searchParams.get('name');
+        return provenance(name, approvedArtifacts.packages[name], provenanceCommit);
+      },
+      now: clock.now,
+      npmJson: async (args) => {
+        if (args[1] === `@kumwe/studio@${version}` && clock.now() < 551_000) {
+          throw new Error('E404');
+        }
+        return registryManifest(args);
+      },
+      onRegistryWait: (message) => notices.push(message),
+      propagationWindowMs: publicationWindowMs(),
+      provenanceCommit,
+      requireProvenance: true,
+      sleep: clock.sleep,
+    });
+    assert.deepEqual(evidence.failures, []);
+    assert.equal(evidence.packages.length, STUDIO_RELEASE_PACKAGES.length);
+    assert.deepEqual(evidence.provenanceCommits, [provenanceCommit]);
+    assert.equal(clock.slept, 560_000);
+    assert.equal(notices.length, 10);
+    assert.match(notices[0], /@kumwe\/studio@.*not yet visible on npm/u);
+    assert.equal(publicationWindowMs('beta'), 300_000);
+  });
+
+  it('shares one publication deadline and distinguishes read errors from missing versions', async () => {
+    const clock = fakeClock();
+    const notices = [];
+    const failures = await collectRegistryFailures(record, {
+      now: clock.now,
+      npmJson: async (args) => {
+        if (args[1] === `${STUDIO_RELEASE_PACKAGE_NAMES[0]}@${version}`) {
+          throw Object.assign(new Error('npm view failed'), { stderr: 'npm error code E404' });
+        }
+        throw new Error('ECONNRESET private diagnostic');
+      },
+      onRegistryWait: (message) => notices.push(message),
+      propagationWindowMs: publicationWindowMs(),
+      sleep: clock.sleep,
+    });
+    assert.equal(clock.slept, 900_000);
+    assert.equal(failures.length, STUDIO_RELEASE_PACKAGES.length);
+    assert.match(failures[0], /is absent from npm/u);
+    assert.match(failures[1], /could not be read from npm/u);
+    assert.doesNotMatch([...notices, ...failures].join('\n'), /private diagnostic/u);
   });
 
   it('waits for a moved dist-tag to propagate before reporting drift', async () => {

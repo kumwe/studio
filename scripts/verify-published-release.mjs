@@ -18,6 +18,12 @@ const shaPattern = /^[a-f0-9]{40}$/u;
 export const REGISTRY_PROPAGATION_WINDOW_MS = 300_000;
 const REGISTRY_POLL_INTERVAL_MS = 10_000;
 
+// npm can accept a tarball and spend more than nine minutes processing it
+// before the version is readable. A later tag check only needs replication.
+export function publicationWindowMs(distTag) {
+  return distTag ? REGISTRY_PROPAGATION_WINDOW_MS : 15 * 60_000;
+}
+
 export async function collectRegistryEvidence(
   record,
   {
@@ -27,6 +33,7 @@ export async function collectRegistryEvidence(
     fetchAttestations = readAttestations,
     now = Date.now,
     npmJson = readNpmJson,
+    onRegistryWait,
     propagationWindowMs = 0,
     provenanceCommit,
     provenanceWorkflow = '.github/workflows/release.yml',
@@ -48,18 +55,36 @@ export async function collectRegistryEvidence(
   for (const { name } of STUDIO_RELEASE_PACKAGES) {
     const version = record.packages[name];
     let manifest;
+    let nextNotice = 0;
+    let missing = false;
     for (;;) {
       try {
         manifest = await npmJson(['view', `${name}@${version}`, '--json']);
         break;
-      } catch {
+      } catch (error) {
         // Preflight callers expect absence and must not wait for it.
-        if (skipMissing || now() >= propagationDeadline) break;
-        await sleep(REGISTRY_POLL_INTERVAL_MS);
+        if (skipMissing) break;
+        // Do not echo arbitrary npm command output into the workflow log.
+        missing = /\bE404\b/u.test(
+          `${error?.stderr ?? ''}\n${error?.stdout ?? ''}\n${error?.message ?? ''}`,
+        );
+        const current = now();
+        const remaining = propagationDeadline - current;
+        if (remaining <= 0) break;
+        if (current >= nextNotice) {
+          onRegistryWait?.(
+            `${name}@${version} ${missing ? 'is not yet visible on npm' : 'could not be read from npm'}. Retrying for up to ${Math.ceil(remaining / 1000)}s.`,
+          );
+          nextNotice = current + 60_000;
+        }
+        await sleep(Math.min(REGISTRY_POLL_INTERVAL_MS, remaining));
       }
     }
     if (manifest === undefined) {
-      if (!skipMissing) failures.push(`${name}@${version} is absent from npm`);
+      if (!skipMissing)
+        failures.push(
+          `${name}@${version} ${missing ? 'is absent from npm' : 'could not be read from npm'}`,
+        );
       continue;
     }
     if (manifest.version !== version) {
@@ -334,7 +359,8 @@ async function main() {
     acceptProvenanceCommit,
     approvedArtifacts,
     distTag: process.env.RELEASE_DIST_TAG,
-    propagationWindowMs: REGISTRY_PROPAGATION_WINDOW_MS,
+    onRegistryWait: (message) => console.log(message),
+    propagationWindowMs: publicationWindowMs(process.env.RELEASE_DIST_TAG),
     provenanceCommit: process.env.RELEASE_PROVENANCE_COMMIT,
     provenanceWorkflow: process.env.RELEASE_PROVENANCE_WORKFLOW,
     requireProvenance: process.env.RELEASE_REQUIRE_PROVENANCE === 'true',
