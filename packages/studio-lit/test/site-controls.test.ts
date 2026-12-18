@@ -85,6 +85,24 @@ describe('Site-wide settings', () => {
     });
   });
 
+  it('groups surface controls and resets presentation without clearing a shared caption or menu', () => {
+    const original = { footer: 'Contact', menu: [{ label: 'Home', url: '/' }] };
+    const { find, change, style } = mount('footerStyle', original);
+    const reset = find('.text-style-header button');
+    expect(reset).toHaveProperty('disabled', true);
+    expect(find('[name=borderWidth]').closest('details')).toBe(
+      find('[name=shadow]').closest('details'),
+    );
+    expect(find('[name=align]').closest('details')).not.toBe(
+      find('[name=borderStyle]').closest('details'),
+    );
+    change('[name=borderStyle]', 'dashed');
+    change('[name=align]', 'center');
+    expect(reset).toHaveProperty('disabled', false);
+    reset.click();
+    expect(style()).toEqual(original);
+  });
+
   it('creates shared modules, validates destinations, edits placement and reorders without changing the menu', async () => {
     const menu = [{ label: 'Docs', url: '/docs' }];
     const { change, style, find } = mount('modules', { menu });

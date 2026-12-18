@@ -81,6 +81,14 @@ describe('Site typography', () => {
       ruleWidth: 3,
       ruleLength: 90,
     });
+    const roleSummary = find('[data-role=secondary] summary');
+    roleSummary.click();
+    find('[data-role=secondary] .reset-role').click();
+    expect(document.activeElement).toBe(roleSummary);
+    expect(site.typography?.h1?.secondary).toBeUndefined();
+    expect(site.typography?.h1?.default?.font).toBe('serif');
+    expect(site.typography?.h1?.tertiary?.font).toBe('sans');
+    expect(site.typography?.h1?.size).toBe(54);
     change('[name=level]', 'h2');
     expect(field('[name=size]').value).toBe('');
     const search = field('[data-role=default] [type=search]');

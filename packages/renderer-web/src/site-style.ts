@@ -1,6 +1,7 @@
 import type { StudioSiteModule, StudioSiteStyle, StudioSiteSurface } from '@kumwe/studio-protocol';
 import { escapeAttribute, escapeHtml } from './safe-markup.js';
 import { siteTypographyCss } from './typography.js';
+import type { StudioWebRegion } from './types.js';
 
 const shadows = { none: 'none', soft: '0 4px 16px #0002', strong: '0 10px 32px #0005' };
 
@@ -36,13 +37,13 @@ export function surfaceCss(target: string, surface?: StudioSiteSurface): string 
   return props.length ? `${target}{${props.join(';')}}` : '';
 }
 
-function barCss(area: 'header' | 'footer', style?: StudioSiteSurface): string {
+function barCss(area: StudioWebRegion, style?: StudioSiteSurface): string {
   const target = `${area}[data-studio-bar]`;
   const align = style?.align;
   return surfaceCss(target, style) + (align ? `${target}{justify-content:${align}}` : '');
 }
 
-export function siteCss(site: StudioSiteStyle): string {
+export function siteCss(site: StudioSiteStyle, editing = false): string {
   const root = '[data-studio-site]';
   let css = siteTypographyCss(site);
   if (site.contentWidth !== undefined)
@@ -50,9 +51,19 @@ export function siteCss(site: StudioSiteStyle): string {
   if (site.background)
     css += `${root}[data-studio-block]:where(:not([data-studio-inverse=true]):not([data-studio-card])),[data-studio-bar]{background:${site.background}}`;
   if (site.link) css += `${root} a[href]{color:${site.link}}`;
-  if (site.header || site.footer || site.menu?.length || site.modules?.length) {
+  if (
+    editing ||
+    site.header ||
+    site.footer ||
+    site.menu?.length ||
+    site.modules?.length ||
+    site.headerBlocks?.length ||
+    site.footerBlocks?.length
+  ) {
     const area = '[data-studio-bar]';
-    css += `${area}{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:1rem;gap:1rem;overflow-wrap:anywhere}${area} ul{display:flex;flex-wrap:wrap;gap:1rem;list-style:none;padding:0;margin:0}${area} summary{cursor:pointer}${area}>hr{flex:0 0 100%;border:0;border-block-start:1px solid;margin:0}${area}>h2{margin:0;min-inline-size:0;flex:1 1 auto}`;
+    // Compact menu rules must leave navigation blocks, lists and nested disclosures alone.
+    const menu = area + '>nav';
+    css += `${area}{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:1rem;gap:1rem;overflow-wrap:anywhere}${area}>[data-studio-block]{flex:0 1 100%}${menu} ul{display:flex;flex-wrap:wrap;gap:1rem;list-style:none;padding:0;margin:0}${menu} summary{cursor:pointer}${area}>hr{flex:0 0 100%;border:0;border-block-start:1px solid;margin:0}${area}>h2{margin:0;min-inline-size:0;flex:1 1 auto}`;
     css += barCss('header', site.headerStyle) + barCss('footer', site.footerStyle);
     if (site.modules?.some((module) => module.kind === 'button')) {
       const button = `${area}>a[data-studio-site-button]`;
@@ -60,7 +71,7 @@ export function siteCss(site: StudioSiteStyle): string {
       css += surfaceCss(button, site.button);
     }
     if (site.mobileMenu !== 'wrap' && site.menu?.length)
-      css += `${area} nav>ul{display:none}${area} details ul{display:grid;margin-block-start:1rem}@media (width>=48rem){${area} details{display:none}${area} nav>ul{display:flex}}`;
+      css += `${menu}>ul{display:none}${menu} details ul{display:grid;margin-block-start:1rem}@media (width>=48rem){${menu} details{display:none}${menu}>ul{display:flex}}`;
   }
   const nav = `${root} nav[aria-label]`;
   css += surfaceCss(nav, site.navigation);
@@ -87,8 +98,13 @@ function renderModule({ kind, label, url }: StudioSiteModule): string {
   }
 }
 
-/** Plain labels and ordinary links, with native compact navigation. No activation required. */
-export function siteBar(site: StudioSiteStyle, area: 'header' | 'footer'): string {
+/** Only the trusted renderer supplies block output. Plain labels and links remain escaped. */
+export function siteBar(
+  site: StudioSiteStyle,
+  area: StudioWebRegion,
+  blocks: string,
+  editing: boolean,
+): string {
   const position = site.menuPosition ?? 'header';
   const label = site[area];
   const modules =
@@ -103,7 +119,7 @@ export function siteBar(site: StudioSiteStyle, area: 'header' | 'footer'): strin
       site.mobileMenu === 'wrap' ? '' : `<details><summary>Menu</summary>${list}</details>`;
     menu = `<nav aria-label="${area === 'header' ? 'Header' : 'Footer'}">${list}${compact}</nav>`;
   }
-  if (!label && !menu && !modules) return '';
+  if (!editing && !label && !menu && !modules && !blocks) return '';
   const title = label ? `<span>${escapeHtml(label)}</span>` : '';
-  return `<${area} data-studio-site data-studio-bar>${title}${modules}${menu}</${area}>`;
+  return `<${area} data-studio-site data-studio-bar>${title}${modules}${menu}${blocks}</${area}>`;
 }

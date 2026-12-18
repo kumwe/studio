@@ -135,7 +135,7 @@ function decorationValue(value: StudioDecoration): string {
 
 export function typographyCss(
   node: Readonly<BlueprintNode>,
-  scope: string,
+  root: string,
   defaults: StudioTypography | undefined,
   site?: StudioSiteStyle,
 ): string {
@@ -155,7 +155,7 @@ export function typographyCss(
     );
     if (decoration !== undefined) props.push(decorationValue(decoration));
     if (!props.length) continue;
-    const target = `[data-studio-scope=${scope}][data-studio-block][data-studio-node]>${selector}`;
+    const target = `${root}>${selector}`;
     css += target;
     const rich = selector.endsWith(content);
     if (rich) css += `,${target} *:is(p,li,h1,h2,h3,h4,h5,h6,blockquote,td,th)`;

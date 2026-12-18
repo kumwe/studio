@@ -77,15 +77,41 @@ A host that changes a site style must invalidate rendered output for all depende
   supplies a default layout gap. Motion defaults apply only to an animated block and
   leave its explicit parameters in place. A site cannot introduce script authority.
 - Render header and footer around the root blocks, each with its optional label, matching
-  modules in source order, then the assigned menu. Escape every label, URL and link text.
+  modules in source order, the assigned menu and then its shared blocks. Escape every
+  label, URL and link text.
   Modules use spans, H2 headings, ordinary links, links styled as buttons and horizontal
   rules. A divider occupies a separate line. Site H2 choices apply to heading modules.
   Surface alignment controls both text alignment and the placement of items in the bars.
   The menu defaults to the header. Compact disclosure uses native details unless wrap
-  was requested. Site chrome MUST NOT occupy a Blueprint node identity, change the
-  enhancement need signal or pass URLs through a permissive markup parser. Site rules
+  was requested. The label, modules and menu require no enhancement runtime. Site rules
   target only the rendered content. Hosts isolate separate sites in separate documents
   or shadow roots.
+
+### Shared header and footer
+
+The `studio.renderer/site-regions` capability enables `headerBlocks` and `footerBlocks`.
+Use the same semantic block renderer and enhancement rules for each region. Resolve
+in header, page, footer order, preserving order within each tree. A shared section
+can contain its own columns, stacks, media, text, links and interactive blocks.
+The site appearance applies throughout. The current page's typography defaults
+and node-scoped styles apply only to its own tree.
+
+Page node IDs and IDs in each region are independent. Keep page markers as
+`data-studio-node`. Emit `data-studio-region-node` for shared blocks and prefix their
+encoded scopes with `header-` or `footer-`. Scope CSS, enhanced controls and ARIA
+references by that complete identity. The public runtime need signal includes
+enhancements from all three trees, even on an empty page.
+
+Use the host's `resolveRegionBinding(region, node, port)` for shared content. In its
+absence only static values resolve. Never consult an ID-indexed page binding map for
+a shared node. Pass the region as the second argument to `resolveMedia` for shared
+blocks. The host enforces access to references on every render.
+
+For local authoring only, `editingRegion` accepts `header` or `footer`. Render the
+submitted working roots in that region alone, with the matching label, modules,
+menu and appearance. Do not include saved copies of the site trees. Only the
+working roots and their descendants receive `data-studio-node` for direct editing.
+Region identity and resolver behavior stay the same as in delivery.
 
 ## Local appearance
 

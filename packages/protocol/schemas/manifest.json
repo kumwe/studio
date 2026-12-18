@@ -273,7 +273,7 @@
       "id": "https://schemas.kumwe.org/studio/v1/studio-table.schema.json"
     },
     {
-      "digest": "sha256-AsGUn7e1wUznl/ZpW1UhwPHEuAB21xgozwCuOhM/q7c=",
+      "digest": "sha256-2AxQRVouHgrfjH02himTZbwlt0jq3mRzOZbV3z90J98=",
       "file": "theme.schema.json",
       "id": "https://schemas.kumwe.org/studio/v1/theme.schema.json"
     },

@@ -5,6 +5,7 @@ import {
   StudioCommandError,
   STUDIO_PAGE_TYPOGRAPHY_CAPABILITY,
   STUDIO_SITE_STYLE_CAPABILITY,
+  STUDIO_SITE_REGIONS_CAPABILITY,
   assertBlueprintWithinSessionPolicy,
   assertEntryWithinSessionPolicy,
   assertModelWithinSessionPolicy,
@@ -867,6 +868,7 @@ function standaloneConfiguration(
         capabilities: [
           STUDIO_PAGE_TYPOGRAPHY_CAPABILITY,
           STUDIO_SITE_STYLE_CAPABILITY,
+          STUDIO_SITE_REGIONS_CAPABILITY,
           { id: 'studio.renderer/motion', version: '1.0.0' },
           { id: 'studio.renderer/typography', version: '1.0.0' },
         ],

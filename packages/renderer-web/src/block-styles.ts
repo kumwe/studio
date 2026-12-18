@@ -17,10 +17,9 @@ type ReadProperty = (key: string) => JsonValue | undefined;
 // Responsive edits inherit their base value outside the edited viewport.
 export function blockStyles(
   node: Readonly<BlueprintNode>,
-  scope: string,
+  root: string,
   site?: StudioSiteStyle,
 ): string {
-  const root = `[data-studio-scope=${scope}][data-studio-block][data-studio-node]`;
   return responsiveStyles(node, (read) => styles(node, root, read, site));
 }
 

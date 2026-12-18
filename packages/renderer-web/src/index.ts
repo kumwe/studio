@@ -38,6 +38,7 @@ export type {
   StudioWebEnhancement,
   StudioWebEnhancementHandle,
   StudioWebEnhancementOptions,
+  StudioWebRegion,
   StudioWebRenderContext,
   StudioWebRenderResult,
 } from './types.js';

@@ -30,7 +30,7 @@ export const GENERATED_TYPESCRIPT_MODEL_METADATA: GeneratedTypeScriptModelMetada
   }),
   schemaCount: 55,
   schemaEpoch: 'https://schemas.kumwe.org/studio/v1/',
-  schemaManifestDigest: 'sha256-s8yBdGIQNjYGN6faJPrqxlsJzQ/kUuKefZCLq3vnisA=',
+  schemaManifestDigest: 'sha256-QDRtsYOZTzL9aNbQB5efEqUPAvRgQRfLHKTcL0K8Eds=',
   supportedWireProtocolRange: '0.1.0-draft.2',
 });
 
@@ -3438,6 +3438,8 @@ export type GeneratedThemeSiteModule =
 
 export type GeneratedThemeSitePosition = 'header' | 'footer' | 'both';
 
+export type GeneratedThemeSiteRegion = GeneratedBlueprintNode[];
+
 export type GeneratedThemeSiteRole = {
   color?: GeneratedThemeSiteColor;
   decoration?: 'none' | 'underline' | 'line-through' | 'overline' | 'line' | 'bullet';
@@ -3469,9 +3471,11 @@ export type GeneratedThemeSiteStyle = {
   card?: GeneratedThemeSiteSurface;
   contentWidth?: number;
   footer?: string;
+  footerBlocks?: GeneratedThemeSiteRegion;
   footerStyle?: GeneratedThemeSiteSurface;
   form?: GeneratedThemeSiteSurface;
   header?: string;
+  headerBlocks?: GeneratedThemeSiteRegion;
   headerStyle?: GeneratedThemeSiteSurface;
   link?: GeneratedThemeSiteColor;
   menu?: GeneratedThemeMenuItem[];

@@ -79,6 +79,13 @@ From a heading, **Edit global typography** opens the matching level. Back return
 opens the available patterns. **Pages** lists the destinations supplied by the embedding
 application and contains the current page's style overrides.
 
+Open **Website → Layout → Footer → Build footer** to arrange blocks, start with
+columns or use a pattern. The same controls are available under **Header**.
+**Done** returns to the settings and page preview. Click a shared area on the
+canvas to reopen it. The shared layout belongs to the website style. Reuse the
+same profile on each page to keep all pages in sync. To change text from an
+Entry field, edit that page's Content.
+
 A site has its own undo history. **Website → Settings** imports, resets or downloads
 `kumwe-site-style.json`. Keep it alongside each page's project file. Importing a
 project into the same mount preserves the current website style.

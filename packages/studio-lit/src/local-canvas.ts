@@ -70,6 +70,7 @@ export function initialLocalCanvasViewport(): ThemeViewport['id'] {
 
 export interface StudioLocalCanvasCallbacks {
   onActivated(nodeId: NodeId): void;
+  onRegion?: (region: 'header' | 'footer') => void;
   onGeometry(geometry: StudioPreviewGeometry | undefined): void;
   onState(state: 'current' | 'rendering' | 'unavailable'): void;
 }
@@ -83,6 +84,7 @@ const EDITOR_CSS = `
 .canvas-page [data-studio-layout]:empty{min-block-size:4rem;outline:1px dashed #c5cad2;outline-offset:-1px}
 .canvas-page :is(h1,h2,h3,h4,h5,h6,[data-studio-part=value]):empty{min-block-size:1.2em;outline:1px dashed #c5cad2}
 .canvas-page [data-studio-block]:not([data-studio-position]){position:relative}
+:host([data-edit-bars]) [data-studio-bar]:hover{cursor:pointer;outline:2px solid var(--studio-primary);outline-offset:2px}
 .canvas-page img{max-inline-size:100%;block-size:auto}
 .canvas-page [data-studio-animation]:not([data-studio-play]){animation:none!important}
 .canvas-page [data-studio-play][data-studio-measure]{transform:none!important}
@@ -209,6 +211,16 @@ export class StudioLocalCanvas {
     });
   }
 
+  public revealRegion(area: 'header' | 'footer'): void {
+    // On phones, the canvas was hidden while the settings sheet was open.
+    // Restore its scaled height before scrolling to the bottom of a long page.
+    if (!this.#host.clientWidth) return;
+    this.#measure();
+    this.#root
+      .querySelector(`${area}[data-studio-bar]`)
+      ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }
+
   public reveal(nodeId: NodeId, smooth = false): void {
     // A queued preview must not pull the viewport back to a previous selection.
     if (this.#playback && this.#playback.nodeId !== nodeId) this.#playback.controller.abort();
@@ -263,6 +275,9 @@ export class StudioLocalCanvas {
       const entry = context.entry === undefined ? undefined : structuredClone(context.entry);
       const renderContext: StudioWebRenderContext = {
         ...context.renderContext,
+        resolveRegionBinding:
+          context.renderContext?.resolveRegionBinding ??
+          ((_region, node, port) => resolveLocalBinding(node, port, entry)),
         resolveBinding:
           context.renderContext?.resolveBinding ??
           ((node, port) => resolveLocalBinding(node, port, entry)),
@@ -297,6 +312,13 @@ export class StudioLocalCanvas {
       );
       const page = this.#root.querySelector<HTMLElement>('.canvas-page');
       if (page === null) throw new Error('The local canvas has no rendered page.');
+      // Project the editor's empty-page controls between shared regions.
+      if (!snapshot.roots.length && !renderContext.editingRegion && !page.querySelector('slot')) {
+        page.insertBefore(
+          page.ownerDocument.createElement('slot'),
+          page.querySelector('footer[data-studio-bar]'),
+        );
+      }
       this.#nodes = nodeIds(snapshot.roots);
       const markers = [...page.querySelectorAll<HTMLElement>('[data-studio-node]')];
       const renderedIds = markers.map((element) => element.dataset.studioNode ?? '');
@@ -360,6 +382,21 @@ export class StudioLocalCanvas {
       this.#nodes.has(marked.dataset.studioNode)
     )
       this.#callbacks.onActivated(marked.dataset.studioNode);
+    else if (
+      !path.some(
+        (target) =>
+          target instanceof Element && target.matches('summary, input, select, textarea, button'),
+      )
+    ) {
+      const region = path.find(
+        (target) => target instanceof HTMLElement && target.hasAttribute('data-studio-bar'),
+      );
+      if (
+        region instanceof HTMLElement &&
+        (region.localName === 'header' || region.localName === 'footer')
+      )
+        this.#callbacks.onRegion?.(region.localName);
+    }
   };
 
   readonly #requestMeasurement = (): void => {

@@ -63,6 +63,24 @@ export function canonicalUtf8Bytes(
   return Uint8Array.from(bytes);
 }
 
+/** Measure a serialized value without allocating a second copy of its bytes. */
+export function utf8ByteLength(value: string): number {
+  let bytes = 0;
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code <= 0x7f) bytes += 1;
+    else if (code <= 0x7ff) bytes += 2;
+    else if (code >= 0xd800 && code <= 0xdbff) {
+      const next = value.charCodeAt(index + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        bytes += 4;
+        index += 1;
+      } else bytes += 3;
+    } else bytes += 3;
+  }
+  return bytes;
+}
+
 function serialize(value: JsonValue, maximumDepth: number, depth: number): string {
   if (value === null) {
     return 'null';

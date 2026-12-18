@@ -84,6 +84,7 @@ export function renderMotionControls(options: {
     ${
       kind === 'slide' || kind === 'parallax'
         ? html`
+            <h3>${message('studio.shell/motion-movement')}</h3>
             ${select('direction', 'studio.shell/motion-direction', directions, 'up')}
             ${numberField('distance', 'studio.shell/motion-distance', 24, 1, 150)}
           `
@@ -93,6 +94,7 @@ export function renderMotionControls(options: {
       kind === 'parallax'
         ? html`<p class="hint">${message('studio.shell/motion-scroll')}</p>`
         : html`
+            <h3>${message('studio.shell/motion-timing')}</h3>
             ${numberField('duration', 'studio.shell/motion-duration', 450, 100, 5000)}
             ${numberField('delay', 'studio.shell/motion-delay', 0, 0, 5000)}
             ${select('easing', 'studio.shell/motion-easing', easing, 'ease-out')}

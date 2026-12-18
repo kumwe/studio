@@ -294,6 +294,11 @@
         }
       ]
     },
+    "siteRegion": {
+      "type": "array",
+      "maxItems": 5000,
+      "items": { "$ref": "blueprint.schema.json#/$defs/node" }
+    },
     "siteStyle": {
       "type": "object",
       "additionalProperties": false,
@@ -334,6 +339,8 @@
         "menu": { "type": "array", "maxItems": 32, "items": { "$ref": "#/$defs/menuItem" } },
         "menuPosition": { "$ref": "#/$defs/sitePosition" },
         "modules": { "type": "array", "maxItems": 32, "items": { "$ref": "#/$defs/siteModule" } },
+        "headerBlocks": { "$ref": "#/$defs/siteRegion" },
+        "footerBlocks": { "$ref": "#/$defs/siteRegion" },
         "headerStyle": { "$ref": "#/$defs/siteSurface" },
         "footerStyle": { "$ref": "#/$defs/siteSurface" },
         "mobileMenu": { "enum": ["collapse", "wrap"] },

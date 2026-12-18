@@ -12,6 +12,7 @@ import type {
   StudioLimits,
   StudioTypography,
 } from '@kumwe/studio-protocol';
+import { utf8ByteLength } from './canonical.js';
 import { cloneContractValue } from './clone.js';
 import { applyOperation, StudioCommandError } from './commands.js';
 import { parseStudioMotion, parseStudioTypography } from './production-values.js';
@@ -63,6 +64,18 @@ export const STUDIO_SITE_STYLE_CAPABILITY: Readonly<{
   id: 'studio.renderer/site-style',
   version: '1.0.0',
 });
+
+export const STUDIO_SITE_REGIONS_CAPABILITY: Readonly<{
+  id: 'studio.renderer/site-regions';
+  version: '1.0.0';
+}> = Object.freeze({
+  id: 'studio.renderer/site-regions',
+  version: '1.0.0',
+});
+
+export function supportsStudioSiteRegions(host: Pick<HostCapabilities, 'capabilities'>): boolean {
+  return supportsStudioSiteStyle(host) && supportsRenderer(host, STUDIO_SITE_REGIONS_CAPABILITY.id);
+}
 
 export function supportsStudioSiteStyle(host: Pick<HostCapabilities, 'capabilities'>): boolean {
   return supportsRenderer(host, STUDIO_SITE_STYLE_CAPABILITY.id);
@@ -543,23 +556,6 @@ function jsonBytes(value: JsonValue): number {
     );
   }
   return utf8ByteLength(serialized);
-}
-
-function utf8ByteLength(value: string): number {
-  let bytes = 0;
-  for (let index = 0; index < value.length; index += 1) {
-    const code = value.charCodeAt(index);
-    if (code <= 0x7f) bytes += 1;
-    else if (code <= 0x7ff) bytes += 2;
-    else if (code >= 0xd800 && code <= 0xdbff) {
-      const next = value.charCodeAt(index + 1);
-      if (next >= 0xdc00 && next <= 0xdfff) {
-        bytes += 4;
-        index += 1;
-      } else bytes += 3;
-    } else bytes += 3;
-  }
-  return bytes;
 }
 
 function isJsonObject(value: JsonValue): value is JsonObject {

@@ -112,6 +112,8 @@ export {
   parseStudioTableDocument,
   parseStudioTypography,
   parseStudioSiteStyle,
+  STUDIO_SITE_STYLE_MAX_BYTES,
+  STUDIO_SITE_STYLE_MAX_DEPTH,
   STUDIO_FONTS,
 } from './production-values.js';
 export {
@@ -190,6 +192,8 @@ export {
   assertEntryWithinSessionPolicy,
   assertModelWithinSessionPolicy,
   STUDIO_PAGE_TYPOGRAPHY_CAPABILITY,
+  STUDIO_SITE_REGIONS_CAPABILITY,
+  supportsStudioSiteRegions,
   STUDIO_SITE_STYLE_CAPABILITY,
   supportsStudioSiteStyle,
   supportsStudioMotion,

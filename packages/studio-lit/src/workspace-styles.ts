@@ -62,6 +62,7 @@ export const canvasWorkspaceStyles: CSSResult = css`
     flex-direction: column;
     grid-column: 2;
     grid-row: 1 / 4;
+    scroll-padding-block-start: 3.5rem;
     overflow: auto;
     padding: 0;
     scrollbar-gutter: stable;
@@ -362,12 +363,12 @@ export const canvasWorkspaceStyles: CSSResult = css`
     color: white;
     font-weight: 550;
   }
-  .local-canvas-region .preview-stage:has(.canvas-add-zone) {
+  .local-canvas-region .preview-stage:has(> .canvas-add-zone) {
     background: var(--studio-panel);
     display: grid;
     align-content: start;
   }
-  .local-canvas-region .preview-stage:has(.canvas-add-zone) .local-canvas-host {
+  .local-canvas-region .preview-stage:has(> .canvas-add-zone) .local-canvas-host {
     grid-area: 1 / 1;
     visibility: hidden;
   }
@@ -643,6 +644,11 @@ export const canvasWorkspaceStyles: CSSResult = css`
   }
 
   @container studio-workspace (width < 56rem) {
+    .canvas {
+      /* Account for the second row of the sticky toolbar when controls wrap. */
+      scroll-padding-block-start: 5.5rem;
+    }
+
     .library-drag,
     .page-guide {
       display: none;
