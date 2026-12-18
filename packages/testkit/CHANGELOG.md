@@ -1,5 +1,14 @@
 # @kumwe/studio-testkit
 
+## 0.1.0-beta.21
+
+### Patch Changes
+
+- [#110](https://github.com/kumwe/studio/pull/110) [`9195f02`](https://github.com/kumwe/studio/commit/9195f0231be9cb5917a28ceedfe851cbec51738b) Thanks [@Rolinevdm](https://github.com/Rolinevdm)! - Open shared headers and footers directly from Layout, build from editable starters, and find site controls in one Website menu. Search pages, keep optional page typography under Pages, and use the quieter block outline and settings panels. Existing site profiles, binding resolution and permission checks continue to apply.
+- Updated dependencies [[`9195f02`](https://github.com/kumwe/studio/commit/9195f0231be9cb5917a28ceedfe851cbec51738b)]:
+  - @kumwe/studio-protocol@0.1.0-beta.21
+  - @kumwe/studio-core@0.1.0-beta.21
+
 ## 0.1.0-beta.20
 
 ### Patch Changes
