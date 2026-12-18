@@ -9,7 +9,7 @@ export const canvasWorkspaceStyles: CSSResult = css`
     --studio-panel: #ffffff;
     --studio-primary: #3157d5;
     --studio-muted: #596579;
-    --studio-panel-width: clamp(18rem, 24vw, 22rem);
+    --studio-panel-width: clamp(22rem, 31cqi, 31.25rem);
   }
 
   /* The library shares the first column with the outline. The inspector
@@ -363,6 +363,9 @@ export const canvasWorkspaceStyles: CSSResult = css`
     color: white;
     font-weight: 550;
   }
+  .local-canvas-region .preview-stage[hidden] {
+    display: none;
+  }
   .local-canvas-region .preview-stage:has(> .canvas-add-zone) {
     background: var(--studio-panel);
     display: grid;
@@ -395,6 +398,9 @@ export const canvasWorkspaceStyles: CSSResult = css`
     gap: 0.75rem;
     max-inline-size: 36rem;
     margin-inline: auto;
+  }
+  .local-canvas-region > .canvas-add-zone .canvas-starters {
+    max-inline-size: 46rem;
   }
   .canvas-starters button {
     display: grid;
@@ -609,6 +615,15 @@ export const canvasWorkspaceStyles: CSSResult = css`
   /* The closed disclosure hides the palette only at wide widths; the narrow
      Blocks sheet always shows it, so the landmark survives every sheet path. */
   @container studio-workspace (width >= 56rem) {
+    .workspace:is(
+      [data-site-panel='website'],
+      [data-site-panel='style'],
+      [data-site-panel='pages'],
+      [data-site-panel='layout'],
+      [data-site-panel='settings']
+    ) {
+      grid-template-columns: 19rem minmax(0, 1fr);
+    }
     .library-tap[data-measured='true'] {
       display: none;
     }

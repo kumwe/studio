@@ -1,4 +1,4 @@
-import { parseStudioSiteStyle } from '@kumwe/studio-core';
+import { createCoreProductionPatterns, parseStudioSiteStyle } from '@kumwe/studio-core';
 import type { StudioSiteStyle } from '@kumwe/studio-protocol';
 import { render } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -9,6 +9,7 @@ afterEach(() => document.body.replaceChildren());
 function mount(
   section: Parameters<typeof renderSiteControls>[0]['section'],
   initial: StudioSiteStyle = {},
+  region?: 'header' | 'footer',
 ) {
   const container = document.body.appendChild(document.createElement('div'));
   let style = initial;
@@ -17,6 +18,7 @@ function mount(
       renderSiteControls({
         section,
         site: style,
+        region,
         message: (key) => key,
         onChange(next) {
           style = parseStudioSiteStyle(next);
@@ -43,20 +45,81 @@ function mount(
 }
 
 describe('Site-wide settings', () => {
-  it('applies layout changes independently of menu destinations and rejects unsafe labels', () => {
+  it('keeps page width in Layout and puts navigation settings with the links', () => {
     const menu = [{ label: 'News', url: '/news' }];
-    const { style, change } = mount('layout', { menu });
+    const { style, change, container } = mount('layout', { menu });
     change('[name=contentWidth]', '2600');
     expect(style()).toEqual({ menu });
     change('[name=contentWidth]', '1080');
+    expect(style()).toEqual({ menu, contentWidth: 1080 });
+    expect(container.querySelector('[name=menuPosition], [name=mobileMenu]')).toBeNull();
+  });
+
+  it('shows placement and mobile behavior as soon as the first menu link is added', () => {
+    const { style, change, container, find } = mount('menus', { contentWidth: 1080 });
+    const placement = () => container.querySelector('[name=menuPosition], [name=mobileMenu]');
+    expect(placement()).toBeNull();
+    change('form [name=label]', 'News');
+    change('form [name=url]', '/news');
+    find('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(find('[name=menuPosition]')).toHaveProperty('value', 'header');
+    expect(find('[name=mobileMenu]')).toHaveProperty('value', 'collapse');
     change('[name=mobileMenu]', 'wrap');
     change('[name=menuPosition]', 'both');
     expect(style()).toEqual({
-      menu,
+      menu: [{ label: 'News', url: '/news' }],
       contentWidth: 1080,
       mobileMenu: 'wrap',
       menuPosition: 'both',
     });
+    find('details button:last-child').click();
+    expect(placement()).toBeNull();
+  });
+
+  it('starts new links and modules in the current region without moving an existing menu', () => {
+    const modules = mount('modules', {}, 'footer');
+    expect(modules.find('form [name=position]')).toHaveProperty('value', 'footer');
+    for (const existing of [undefined, 'header'] as const) {
+      const { style, change, find } = mount(
+        'menus',
+        existing ? { menuPosition: existing, menu: [{ label: 'Home', url: '/' }] } : {},
+        'footer',
+      );
+      change('form [name=label]', 'News');
+      change('form [name=url]', '/news');
+      find('form').dispatchEvent(new Event('submit', { cancelable: true }));
+      expect(style().menuPosition).toBe(existing ?? 'footer');
+    }
+  });
+
+  it('keeps an optional caption separate from dynamic footer content', () => {
+    const footerBlocks = createCoreProductionPatterns().find(
+      (item) => item.id === 'studio.pattern/article',
+    )?.roots;
+    const title = footerBlocks?.[0]?.slots.items?.[0];
+    if (!footerBlocks || !title) throw new Error('Missing article title');
+    title.bindings.text = {
+      source: { kind: 'entry-field', fieldPath: ['title'] },
+      onError: 'error',
+      onNull: 'empty',
+      transforms: [],
+    };
+    const before = structuredClone(footerBlocks);
+    const { find, change, style } = mount('footerStyle', { footerBlocks });
+    const caption = find('[name=footer]').closest('details');
+    expect(caption?.open).toBe(false);
+    caption?.querySelector('summary')?.click();
+    change('[name=footer]', 'Contact');
+    change('[name=align]', 'center');
+    expect(style()).toEqual({
+      footerBlocks: before,
+      footer: 'Contact',
+      footerStyle: { align: 'center' },
+    });
+    const reopened = mount('footerStyle', style());
+    expect(reopened.find('[name=footer]').closest('details')?.open).toBe(true);
+    reopened.change('[name=footer]', '');
+    expect(reopened.style()).toEqual({ footerBlocks: before, footerStyle: { align: 'center' } });
   });
 
   it('edits shared header and footer text with independent advanced controls', () => {

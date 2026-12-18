@@ -291,9 +291,12 @@ export function renderTextStyle({
         ? undefined
         : (global?.[colorRole]?.color ?? defaults.color);
 
-  return html`<section class="text-style" aria-labelledby="text-style-heading">
+  return html`<section
+    class="text-style"
+    aria-labelledby=${node ? 'text-style-heading' : 'page-type-heading'}
+  >
     <div class="text-style-header">
-      <h3 id="text-style-heading" tabindex="-1">
+      <h3 id=${node ? 'text-style-heading' : 'page-type-heading'} tabindex="-1">
         ${message(node ? 'studio.shell/text-style-heading' : 'studio.shell/page-styles')}
       </h3>
       <button
@@ -338,7 +341,7 @@ export function renderTextStyle({
     ${keyed(
       JSON.stringify([node?.id, active]),
       renderColor({
-        id: 'color-picker',
+        id: node ? 'color-picker' : 'page-color-picker',
         label: message(site ? 'studio.shell/type-custom-color' : 'studio.shell/text-style-color'),
         message,
         value: isRole(current.color) ? undefined : current.color,

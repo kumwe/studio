@@ -19,7 +19,6 @@ test('a shared footer has its own canvas, selection and undo history', async ({ 
   const before = await project();
   await studio.locator('.site-launch [data-site-open=website]').click();
   await studio.locator('.site-panel [data-site-open=layout]').click();
-  await studio.locator('.site-panel [data-site-open=footerStyle]').click();
   const build = studio.locator('[data-build-region=footer]');
   await build.click();
   const region = studio.locator('kumwe-studio[data-site-region=footer]');
@@ -33,6 +32,7 @@ test('a shared footer has its own canvas, selection and undo history', async ({ 
   await toolbar.getByRole('button', { name: 'Redo', exact: true }).click();
   await expect(columns).toBeVisible();
   await toolbar.getByRole('button', { name: 'Undo', exact: true }).click();
+  await region.locator('.add-blocks-toggle').click();
   await addHeading(region);
   await region.getByRole('button', { name: 'Edit Heading', exact: true }).click();
   const title = region.locator('aside.inspector [data-scalar-key="port:text"] input');
@@ -58,4 +58,67 @@ test('a shared footer has its own canvas, selection and undo history', async ({ 
     .click();
   await expect(studio.getByRole('button', { name: 'Start with Hero' })).toBeVisible();
   await expect(shared).toBeVisible();
+});
+
+test('layout opens an editable shared starter directly and keeps block history through appearance changes', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  const studio = await openPublicStudio(page);
+  const shell = page.locator('kumwe-studio-standalone');
+  const snapshot = () =>
+    shell.evaluate((el) =>
+      (el as HTMLElement & { exportProjectJson(): string }).exportProjectJson(),
+    );
+  const before = await snapshot();
+  await studio.locator('.site-launch [data-site-open=website]').click();
+  await expect(studio.locator('.site-home button')).toHaveText([
+    'Layout',
+    'Style',
+    'Pages',
+    'Templates',
+    'Menus',
+    'Modules',
+    'Settings',
+  ]);
+  await studio.locator('.site-home [data-site-open=layout]').click();
+  for (const area of ['footer', 'header']) {
+    const launch = studio.locator('[data-build-region=' + area + ']');
+    await launch.click();
+    const region = studio.locator('kumwe-studio[data-site-region=' + area + ']');
+    const starter = region.locator('[data-region-starter]');
+    await expect(region.locator('.preview-stage')).toBeHidden();
+    await expect(starter).toBeInViewport();
+    if (area === 'footer') {
+      await region.locator('[data-site-open=menus]').click();
+      const form = region.locator('.site-panel form');
+      await form.locator('input[name=label]').fill('Support');
+      await form.locator('input[name=url]').fill('/help');
+      await form.locator('button[type=submit]').click();
+      await expect(region.locator('footer nav a[href="/help"]').first()).toBeVisible();
+      await region.locator('.site-head .panel-back').click();
+    }
+    await starter.click();
+    const canvas = region.locator('.canvas-page ' + area);
+    await expect(canvas.locator('a[href="/"]')).toHaveText('Home');
+    await expect(canvas).toContainText('Site name');
+    await region.getByRole('button', { name: 'Appearance', exact: true }).click();
+    const padding = region.locator('.site-panel input[name=padding]');
+    await padding.fill('37');
+    await padding.press('Tab');
+    await expect(canvas).toHaveCSS('padding-top', '37px');
+    await region.locator('.site-head .panel-back').click();
+    await expect(region.locator('.site-launch button').first()).toBeFocused();
+    const toolbar = region.locator('.canvas-toolbar .toolbar');
+    await toolbar.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect(starter).toBeVisible();
+    await toolbar.getByRole('button', { name: 'Redo', exact: true }).click();
+    await expect(canvas).toHaveCSS('padding-top', '37px');
+    await studio.locator('[data-region-done]').click();
+    await expect(launch).toBeFocused();
+    await expect(
+      studio.locator('.canvas-page ' + area + ' [data-studio-region-node]').first(),
+    ).toContainText('Site name');
+    await expect(snapshot()).resolves.toBe(before);
+  }
 });

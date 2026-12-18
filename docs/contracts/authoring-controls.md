@@ -207,7 +207,8 @@ The site editor requires an editable Blueprint context, a local authoring canvas
 A failed host save MUST retain the unsaved draft and MUST NOT report local success.
 
 Style → Typography edits the defaults and two alternate choices for Body and each heading
-level. Page styles remain opt-in broad overrides. A block can reset to inherited choices or
+level. Pages → This page only exposes optional page overrides. Without a website editor,
+an authorized page can expose the same disclosure on its outline. A block can reset to inherited choices or
 follow a named role explicitly. Moving between design and block editing MUST preserve the
 page selection. Keyboard users can return using Back, and reduced motion applies throughout.
 Standalone sites use separate validated JSON and local history. The embedding application
@@ -225,7 +226,9 @@ The editor MUST isolate selection, command history and node identity from the pa
 including when the same node ID appears in both places. It MUST reuse the active
 session's permissions, limits and admitted built-in catalog. A successful edit
 updates only the chosen region in the website draft. A rejected edit leaves the
-last valid design intact. Completing a region edit returns to its settings.
+last valid design intact. Layout opens the selected region directly. Its appearance controls
+share the site draft. Leaving the editor restores the calling context.
+[ADR 0043](../decisions/0043-website-navigation.md) describes the navigation.
 Site save remains an explicit, separately authorized operation. Page JSON, page
 undo and page save never absorb shared blocks. Bound values resolve in the
 current page context and never become literal site content through editing.

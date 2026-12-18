@@ -81,7 +81,7 @@ const EDITOR_CSS = `
 .canvas-viewport{position:absolute;inset-block-start:0;inset-inline-start:0;transform-origin:top left;container-type:inline-size;container-name:studio-local-canvas;font:400 16px/1.5 system-ui,sans-serif}
 .canvas-page{display:flow-root;min-block-size:320px;padding:24px;box-sizing:border-box;overflow-wrap:anywhere}
 .canvas-page :is(h1,h2,h3,h4,h5,h6){line-height:1.2}
-.canvas-page [data-studio-layout]:empty{min-block-size:4rem;outline:1px dashed #c5cad2;outline-offset:-1px}
+.canvas-page [data-studio-layout]:empty{min-block-size:max(4rem,var(--studio-slot-height,0px));outline:1px dashed #c5cad2;outline-offset:-1px}
 .canvas-page :is(h1,h2,h3,h4,h5,h6,[data-studio-part=value]):empty{min-block-size:1.2em;outline:1px dashed #c5cad2}
 .canvas-page [data-studio-block]:not([data-studio-position]){position:relative}
 :host([data-edit-bars]) [data-studio-bar]:hover{cursor:pointer;outline:2px solid var(--studio-primary);outline-offset:2px}
@@ -429,7 +429,9 @@ export class StudioLocalCanvas {
     const available = this.#host.clientWidth;
     const scale = available > 0 ? Math.min(1, available / this.#width) : 1;
     const height = Math.max(320, page.scrollHeight, page.offsetHeight);
-    const layout = `.canvas-viewport{inline-size:${this.#width}px;transform:scale(${scale})}.canvas-frame{block-size:${Math.ceil(height * scale)}px}`;
+    // The empty-slot band has a four pixel inset on each edge. Preserve a
+    // 44px target when the sidebar leaves less room for the scaled preview.
+    const layout = `.canvas-viewport{inline-size:${this.#width}px;--studio-slot-height:${Math.ceil(52 / scale)}px;transform:scale(${scale})}.canvas-frame{block-size:${Math.ceil(height * scale)}px}`;
     if (layout !== this.#layout) {
       this.#layout = layout;
       this.#layoutSheet.replaceSync(layout);

@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 // Repeated JSON text in the immutable protocol catalog. The first substitution
@@ -70,11 +71,44 @@ const phrases = [
 const markers = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 const dictionaryModule = '\0studio:protocol-dictionary';
 
+function packSchema(source) {
+  let packed = JSON.stringify(JSON.parse(source));
+  for (const [index, phrase] of phrases.entries()) {
+    packed = packed.replaceAll(phrase, '~' + markers[index]);
+  }
+  return packed;
+}
+
+// Compress recurring field names, enum values and partial references after
+// the fixed substitutions. At this point every tilde is followed by a marker,
+// so ~! plus two base-36 digits is unambiguous. Decode in reverse order.
+const fragment = /[^{}[\],:]{5,}/gu;
+
+function schemaDictionary(directory) {
+  // Pre-scan in file order: concurrent Vite transforms must never assign IDs.
+  const counts = new Map();
+  for (const file of readdirSync(directory).sort()) {
+    if (!file.endsWith('.schema.json')) continue;
+    const packed = packSchema(readFileSync(join(directory, file), 'utf8'));
+    for (const word of packed.match(fragment) ?? []) {
+      counts.set(word, (counts.get(word) ?? 0) + 1);
+    }
+  }
+  // Each reference costs four bytes and the table stores one quoted copy.
+  return new Map(
+    [...counts]
+      .filter(([word, count]) => (word.length - 4) * count > word.length + 3)
+      .slice(0, 36 ** 2)
+      .map(([word], index) => [word, '~!' + index.toString(36).padStart(2, '0')]),
+  );
+}
+
 /** Compact the built-in data in the browser build only. */
 export function compactEditorCatalog(root) {
   if (phrases.length > markers.length) throw new Error('Too many protocol compression phrases.');
   const catalogPath = join(root, 'packages/studio-lit/src/catalogs/en.json');
   const schemasPath = join(root, 'packages/protocol/schemas');
+  const words = schemaDictionary(schemasPath);
   return {
     name: 'studio-static-editor-catalog',
     enforce: 'pre',
@@ -84,8 +118,11 @@ export function compactEditorCatalog(root) {
     load(id) {
       if (id !== dictionaryModule) return null;
       return `const phrases = ${JSON.stringify(phrases)};
+        const words = ${JSON.stringify([...words.keys()])};
         export default function decode(text) {
-          return JSON.parse(text.replace(/~([A-Za-z0-9])/g, (_, code) => phrases['${markers}'.indexOf(code)]));
+          return JSON.parse(text
+            .replace(/~!([a-z0-9]{2})/g, (_, code) => words[parseInt(code, 36)])
+            .replace(/~([A-Za-z0-9])/g, (_, code) => phrases['${markers}'.indexOf(code)]));
         }`;
     },
     transform(source, id) {
@@ -93,10 +130,7 @@ export function compactEditorCatalog(root) {
       if (path === catalogPath) return compactMessages(source);
       if (dirname(path) !== schemasPath || !path.endsWith('.schema.json')) return null;
 
-      let packed = JSON.stringify(JSON.parse(source));
-      for (const [index, phrase] of phrases.entries()) {
-        packed = packed.replaceAll(phrase, '~' + markers[index]);
-      }
+      const packed = packSchema(source).replace(fragment, (word) => words.get(word) ?? word);
       return {
         moduleType: 'js',
         code: `import decode from ${JSON.stringify(dictionaryModule)};

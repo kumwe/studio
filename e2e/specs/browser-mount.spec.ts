@@ -154,7 +154,8 @@ test('mounts the shipped standalone runtime with isolated state and zero runtime
   await expect(first.locator('.preview-canvas-overlay')).toBeVisible();
 
   // Exercise the public site controls and the shipped renderer under the same CSP.
-  await first.locator('.site-launch [data-site-open="style"]').click();
+  await first.locator('.site-launch [data-site-open="website"]').click();
+  await first.locator('.site-home [data-site-open="style"]').click();
   const typography = first.locator('.site-panel [data-site-open="typography"]');
   await typography.click();
   const title = canvas.getByRole('heading', { name: 'Build something meaningful' });

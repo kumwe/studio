@@ -2,78 +2,98 @@ import { css, type CSSResult } from 'lit';
 
 /** Native disclosures stay operable as an accordion without subgrid support. */
 export const inspectorStyles: CSSResult = css`
-  .inspector-sections {
-    font-size: 0.875rem;
+  .inspector-default {
+    container: inspector / inline-size;
+  }
+  .inspector-selection {
+    text-transform: uppercase;
+    font-weight: 550;
     overflow-wrap: anywhere;
   }
-
-  .inspector-sections > details {
-    margin: 0;
-    padding: 0;
-    border: none;
-    min-inline-size: 0;
-  }
-
-  .inspector-sections > details > summary {
-    border-block-end: 1px solid var(--studio-border);
-    color: var(--studio-muted);
-    cursor: pointer;
+  .inspector-sections {
     font-size: 0.8125rem;
-    font-weight: 450;
-    list-style: none;
-    margin: 0 0 1rem;
-    padding: 0.625rem 0.125rem calc(0.625rem + 1px);
-    text-align: center;
+    overflow-wrap: anywhere;
+    accent-color: var(--studio-primary);
+    summary {
+      cursor: pointer;
+    }
+
+    > details {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      min-inline-size: 0;
+      > summary {
+        border-block-end: 2px solid transparent;
+        color: var(--studio-muted);
+        font-weight: 400;
+        list-style: none;
+        margin: 0 0 1rem;
+        padding: 0.5rem 0;
+        text-align: center;
+        &:focus-visible {
+          outline: 2px solid var(--studio-primary);
+          outline-offset: -2px;
+        }
+      }
+      &[open] > summary,
+      > summary:hover {
+        color: var(--studio-primary);
+        border-color: currentColor;
+      }
+    }
   }
 
-  .inspector-sections > details[open] > summary,
-  .inspector-sections > details > summary:hover {
-    border-color: var(--studio-primary);
-    color: var(--studio-primary);
-  }
-
-  .inspector-sections > details > summary:focus-visible {
-    outline: 2px solid var(--studio-primary);
-    outline-offset: -2px;
-  }
-
-  /* Shared rows keep long translations clear of the controls beneath them. */
+  /* Share a row with the block name only when all the labels fit. Subgrid
+     lets long translations grow the entire row instead of obscuring fields. */
   @supports (grid-template-columns: subgrid) and selector(details::details-content) {
+    .inspector-default:not([hidden]):has(> .inspector-selection + .inspector-sections) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    @container inspector (width >= 20rem) {
+      .inspector-selection:has(+ .inspector-sections) {
+        grid-area: 1 / 1;
+        margin: 0 0 1rem;
+        margin-inline-end: 14rem;
+        align-self: center;
+      }
+      .inspector-selection + .inspector-sections {
+        grid-area: 1 / 1 / 3 / 2;
+        grid-template-rows: subgrid;
+        grid-template-columns: minmax(0, 1fr) repeat(3, 4.5rem);
+      }
+    }
     .inspector-sections {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .inspector-sections > details {
-      display: grid;
-      grid-area: 1 / 1 / 3 / -1;
-      grid-template-columns: subgrid;
-      grid-template-rows: subgrid;
-      pointer-events: none;
-    }
-
-    .inspector-sections > details > summary {
-      grid-row: 1;
-      grid-column: 1;
-      pointer-events: auto;
-    }
-
-    .inspector-sections > .inspector-settings > summary {
-      grid-column: 2;
-    }
-
-    .inspector-sections > .inspector-advanced > summary {
-      grid-column: 3;
-    }
-
-    .inspector-sections > details:not([open])::details-content {
-      display: none;
-    }
-
-    .inspector-sections > details[open]::details-content {
-      grid-area: 2 / 1 / 3 / -1;
-      min-inline-size: 0;
-      pointer-events: auto;
+      > details {
+        display: grid;
+        grid-area: 1 / 1 / 3 / -1;
+        grid-template-columns: subgrid;
+        grid-template-rows: subgrid;
+        pointer-events: none;
+        > summary {
+          display: grid;
+          place-items: center;
+          grid-area: 1 / -4;
+          pointer-events: auto;
+        }
+        &.inspector-settings > summary {
+          grid-column: -3;
+        }
+        &.inspector-advanced > summary {
+          grid-column: -2;
+        }
+        &:not([open])::details-content {
+          display: none;
+        }
+        &[open]::details-content {
+          grid-area: 2 / 1 / 3 / -1;
+          min-inline-size: 0;
+          pointer-events: auto;
+        }
+      }
     }
   }
 
@@ -89,20 +109,26 @@ export const inspectorStyles: CSSResult = css`
     }
   }
 
-  .inspector-sections .scalar-control > span,
-  .inspector-sections dt {
-    font-weight: 500;
+  .inspector
+    .inspector-default
+    :is(input, textarea, select, button, .inspector-authoring-control, [contenteditable]) {
+    border-radius: 2px;
   }
-
+  .inspector-default :is(select:enabled, [contenteditable='true']) {
+    background: white;
+  }
+  .inspector-sections :is(h3, dt, .inspector-name, .card-icon-title > span),
+  .inspector-content .scalar-control:not(.scalar-checkbox) > span {
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    font-weight: 550;
+    letter-spacing: 0.03em;
+  }
   .inspector-sections .scalar-control {
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.5rem;
     margin-block-end: 1.25rem;
   }
-
-  .inspector-sections .scalar-control:not(.scalar-checkbox) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .inspector-sections dd {
     color: var(--studio-muted);
     margin: 0.125rem 0 0.75rem;
@@ -117,23 +143,19 @@ export const inspectorStyles: CSSResult = css`
     border-block-start: 1px solid var(--studio-border);
   }
 
-  .inspector-items .inspector-item,
-  .inspector-content .inspector-dynamic {
+  .inspector-content :is(.inspector-items .inspector-item, .inspector-dynamic, .text-style-link) {
+    display: flex;
     align-items: center;
+    gap: 0.5rem;
     background: transparent;
     border: 0;
-    border-radius: 0.25rem;
-    display: flex;
-    gap: 0.5rem;
     inline-size: 100%;
     min-block-size: 2.75rem;
-    padding: 0.5rem 0.375rem;
+    padding: 0.5rem 0;
     text-align: start;
-  }
-
-  .inspector-items .inspector-item:hover,
-  .inspector-content .inspector-dynamic:hover {
-    background: color-mix(in srgb, var(--studio-primary) 6%, transparent);
+    &:hover {
+      background: color-mix(in srgb, var(--studio-primary) 6%, transparent);
+    }
   }
 
   .inspector-item > span[dir] {
@@ -155,22 +177,9 @@ export const inspectorStyles: CSSResult = css`
     margin-inline-start: auto;
   }
 
-  .inspector-next:dir(rtl) {
-    transform: scaleX(-1);
-  }
-
-  .inspector-content .inspector-dynamic {
+  .inspector-content :is(.inspector-dynamic, .text-style-link) {
+    margin-block: 0.5rem 1rem;
     color: var(--studio-primary);
-    font-weight: 450;
-    margin-block-start: 1rem;
-  }
-
-  .inspector-items .inspector-item-add {
-    min-block-size: 2.25rem;
-  }
-
-  .inspector-items .inspector-item-add:hover {
-    border-color: var(--studio-primary);
   }
 
   .inspector-item > svg {
@@ -178,27 +187,10 @@ export const inspectorStyles: CSSResult = css`
     color: var(--studio-primary);
   }
 
-  .inspector-content .text-style-link {
-    display: flex;
-    align-items: center;
-    gap: 0.625rem;
-    inline-size: 100%;
-    margin: -0.25rem 0 1rem;
-    padding: 0.5rem 0.625rem;
-    color: var(--studio-primary);
-    border: 1px solid color-mix(in srgb, var(--studio-primary) 18%, transparent);
-    background: color-mix(in srgb, var(--studio-primary) 4%, transparent);
-    text-align: start;
-  }
-
   .text-style-link > span:first-child {
     font:
       1.2rem/1 Georgia,
       serif;
-  }
-
-  .inspector-content .text-style-link:hover {
-    border-color: var(--studio-primary);
   }
 
   .text-style {
@@ -221,7 +213,6 @@ export const inspectorStyles: CSSResult = css`
 
   .text-style h3 {
     margin: 0;
-    font-size: 0.9375rem;
     scroll-margin-block-start: 1rem;
   }
 
@@ -231,26 +222,15 @@ export const inspectorStyles: CSSResult = css`
     color: var(--studio-primary);
   }
 
-  .text-style-parts {
-    padding: 0.1875rem;
-    background: color-mix(in srgb, var(--studio-primary) 6%, transparent);
-    border-radius: 0.5rem;
-    margin-block-end: 0.25rem;
-  }
-
   .text-style-parts button {
     min-inline-size: 0;
     flex: 1;
-    border-color: transparent;
-    background: transparent;
     text-align: center;
-  }
-
-  .text-style-parts button[aria-pressed='true'] {
-    border-color: var(--studio-border);
-    background: white;
-    color: var(--studio-primary);
-    box-shadow: 0 1px 2px rgb(20 41 77 / 8%);
+    &[aria-pressed='true'] {
+      color: var(--studio-primary);
+      border-color: currentColor;
+      box-shadow: none;
+    }
   }
 
   .text-style > label,
@@ -261,12 +241,11 @@ export const inspectorStyles: CSSResult = css`
     gap: 0.5rem;
   }
 
-  .text-style :is(input, select) {
+  :is(.text-style, .motion-controls) :is(input, select) {
     box-sizing: border-box;
     inline-size: 100%;
+    min-inline-size: 0;
     min-block-size: 2.25rem;
-    background: white;
-    color: inherit;
   }
 
   .text-color-value {
@@ -329,7 +308,6 @@ export const inspectorStyles: CSSResult = css`
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-weight: 500;
     gap: 0.5rem;
   }
   .card-icon-title small {
@@ -338,9 +316,9 @@ export const inspectorStyles: CSSResult = css`
   }
   .card-icon-choices {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(1.85rem, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 0.18rem;
-    margin-block-start: 0.45rem;
+    margin-block: 0.5rem 1.25rem;
   }
   .inspector .card-icon-choices button {
     display: grid;
@@ -356,6 +334,7 @@ export const inspectorStyles: CSSResult = css`
     background: color-mix(in srgb, var(--studio-primary) 7%, transparent);
     color: var(--studio-primary);
     border-color: currentColor;
+    box-shadow: none;
     opacity: 1;
   }
   .inspector-authoring .inspector-rows {
@@ -369,13 +348,13 @@ export const inspectorStyles: CSSResult = css`
   }
   .inspector-technical {
     border-block-start: 1px solid var(--studio-border);
-    margin-block-start: 1rem;
+    margin: 0;
+    padding: 0;
   }
   .inspector-technical > summary {
     padding-block: 0.8rem;
-    font-size: 0.875rem;
+    font-size: inherit;
     font-weight: 500;
-    cursor: pointer;
   }
   .inspector-bindings .inspector-binding-model {
     display: grid;
@@ -385,23 +364,17 @@ export const inspectorStyles: CSSResult = css`
     padding: 0.5rem 0;
     min-inline-size: 0;
   }
-  .inspector-binding-model :is(select, .inspector-binding-status) {
+  .inspector-binding-model :is(select, .inspector-binding-status, .inspector-binding-remove),
+  .inspector-field-details[open] {
     grid-column: 1 / -1;
   }
   .inspector-field-details > summary {
-    cursor: pointer;
     color: var(--studio-muted);
     font-size: 0.78rem;
     padding-block: 0.4rem;
   }
   .inspector-field-details:not([open]) {
     grid-area: 1 / 2;
-  }
-  .inspector-binding-model > .inspector-binding-remove {
-    grid-column: 1/-1;
-  }
-  .inspector-field-details[open] {
-    grid-column: 1/-1;
   }
   .inspector-field-details .inspector-binding-path {
     display: block;
@@ -412,13 +385,6 @@ export const inspectorStyles: CSSResult = css`
     background: transparent;
     color: var(--studio-primary);
     justify-self: end;
-  }
-
-  .scalar-control[data-scalar-key='property:appearance'] :is(span, select, option) {
-    text-transform: capitalize;
-  }
-  .inspector .inspector-authoring-row > .inspector-name {
-    font-weight: 500;
   }
 
   .inspector .breadcrumb button {
@@ -435,50 +401,18 @@ export const inspectorStyles: CSSResult = css`
     text-transform: capitalize;
   }
   .outline-tools {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 0.25rem;
     margin-block-end: 0.5rem;
-  }
-  .outline-tools details[open] {
-    flex-basis: 100%;
-  }
-  .panel .page-style-link {
-    color: var(--studio-primary);
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-size: 0.8125rem;
-    font-weight: 500;
-    background: transparent;
-    border: 0;
-    padding-inline: 0.25rem;
-  }
-  .page-style-link span {
-    font:
-      1.1rem Georgia,
-      serif;
-  }
-  .panel .page-style-link:hover {
-    background: color-mix(in srgb, var(--studio-primary) 7%, transparent);
   }
   .text-style > .hint {
     margin: 0 0 0.25rem;
     line-height: 1.5;
   }
-  .inspector-settings
-    .scalar-control:is(
-      [data-scalar-key='property:appearance'],
-      [data-scalar-key='property:tone'],
-      [data-scalar-key='property:design.animation']
-    ),
-  .inspector-settings .motion-controls .scalar-control {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.85fr);
-    align-items: center;
-    gap: 0.5rem;
-    margin-block-end: 0.625rem;
+  @container inspector (width >= 15rem) {
+    .inspector-settings .scalar-control:has(select, input[type='number']) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.85fr);
+      align-items: center;
+      margin-block-end: 0.625rem;
+    }
   }
   .inspector-settings .motion-controls .scalar-control {
     margin: 0;
@@ -487,11 +421,6 @@ export const inspectorStyles: CSSResult = css`
     margin-block: 0.375rem 1rem;
     display: grid;
     gap: 0.5rem;
-  }
-  .motion-controls :is(select, input) {
-    min-width: 0;
-    width: 100%;
-    box-sizing: border-box;
   }
   .motion-replay {
     justify-self: start;
@@ -508,17 +437,24 @@ export const inspectorStyles: CSSResult = css`
       display: block;
     }
   }
-  .inspector .card-icon-choices {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-  .inspector .inspector-items > .arrange-items {
-    margin-inline-start: 0.375rem;
-  }
-  .inspector .inspector-items > button {
+  .inspector .inspector-content .inspector-items > button {
+    border-radius: 2rem;
+    min-block-size: 2.25rem;
     margin-block-start: 0.375rem;
+    margin-inline-end: 0.25rem;
+    &:hover {
+      border-color: var(--studio-primary);
+    }
+  }
+  .inspector-content .selection-actions {
+    padding-block-start: 0.75rem;
+    border-block-start: 1px solid var(--studio-border);
+    button {
+      border-color: transparent;
+      background: transparent;
+    }
   }
   .inspector .inspector-authoring .visually-hidden,
-  .inspector .breadcrumb-current,
   .inspector .breadcrumb li:last-child,
   .inspector .panel-header:not(.site-head) > h2 {
     position: absolute;
@@ -527,14 +463,7 @@ export const inspectorStyles: CSSResult = css`
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .inspector .breadcrumb li:nth-last-child(2)::after {
-    display: none;
-  }
   .inspector .breadcrumb[data-single='true'] {
     display: none;
-  }
-  .inspector .inspector-selection {
-    margin: 0.5rem 0;
-    font-weight: 550;
   }
 `;

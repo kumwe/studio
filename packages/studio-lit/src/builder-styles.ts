@@ -3,7 +3,6 @@ import { css, type CSSResult } from 'lit';
 /** Editor chrome stays in the shell, outside the authored page and host preview. */
 export const builderStyles: CSSResult = css`
   :host {
-    --studio-panel-width: clamp(20rem, 28cqi, 29rem);
     --studio-primary: #0967bd;
     --studio-muted: #536174;
   }
@@ -13,9 +12,15 @@ export const builderStyles: CSSResult = css`
     vertical-align: middle;
   }
   .library,
+  .library-tools,
+  .panel-header,
   .outline,
   .inspector {
-    background: #f7f8fa;
+    background: #f6f6f6;
+  }
+  .library,
+  .outline,
+  .inspector {
     border-block: 0;
     border-inline-start: 0;
     scrollbar-width: thin;
@@ -29,9 +34,12 @@ export const builderStyles: CSSResult = css`
   .panel-header {
     position: sticky;
     inset-block-start: 0;
-    background: #f7f8fa;
     z-index: 2;
-    padding-block: 0.875rem;
+    align-items: center;
+    display: flex;
+    gap: 0.5rem;
+    justify-content: space-between;
+    padding-block: 0.75rem;
     margin: 0;
   }
   .panel-header button,
@@ -45,24 +53,24 @@ export const builderStyles: CSSResult = css`
     line-height: 1.4;
   }
   .panel-header .add-blocks-toggle {
-    background: var(--studio-primary);
-    color: white;
-    border: 1px solid var(--studio-primary);
-    border-radius: 0.375rem;
+    background: white;
+    color: var(--studio-primary);
+    border-color: transparent;
+    border-radius: 2rem;
     min-block-size: 2.125rem;
   }
-  .add-blocks-toggle[aria-expanded='true'],
   .panel-header .panel-back {
     background: transparent;
     border-color: transparent;
     color: var(--studio-primary);
-  }
-  .panel-header .panel-back {
     padding-inline-start: 0;
   }
-  .panel-header .panel-back:hover,
-  .add-blocks-toggle[aria-expanded='true']:hover {
+  .panel-header .panel-back:hover {
     text-decoration: underline;
+  }
+  .panel-header .add-blocks-toggle:is(:hover, [aria-expanded='true']) {
+    background: var(--studio-primary);
+    color: white;
   }
   .breadcrumb[data-single='true'] {
     clip-path: inset(50%);
@@ -79,10 +87,6 @@ export const builderStyles: CSSResult = css`
   .library-heading .builder-icon,
   .panel-header .builder-icon {
     font-size: 1rem;
-  }
-  .library-heading,
-  .library-tools {
-    background: #f7f8fa;
   }
   .library-heading {
     display: flex;
@@ -111,7 +115,6 @@ export const builderStyles: CSSResult = css`
     position: relative;
     display: flex;
     align-items: center;
-    margin-block-end: 0.375rem;
   }
   .library-search .builder-icon {
     position: absolute;
@@ -121,6 +124,7 @@ export const builderStyles: CSSResult = css`
   }
   .library-search input {
     padding-inline-start: 2.375rem;
+    border-radius: 0;
     font-size: 0.875rem;
     min-block-size: 2.5rem;
   }
@@ -140,6 +144,19 @@ export const builderStyles: CSSResult = css`
   .library-filters button[aria-pressed='true'] {
     background: transparent;
     border-block-end-color: currentColor;
+  }
+  .palette button {
+    background: transparent;
+    border-color: transparent;
+    color: #49505a;
+    border-radius: 0;
+    font-weight: 400;
+  }
+  .palette button:hover:enabled {
+    color: var(--studio-primary);
+    border-color: transparent;
+    background: #ebedf0;
+    box-shadow: none;
   }
   .canvas-toolbar {
     justify-content: flex-start;
@@ -258,7 +275,7 @@ export const builderStyles: CSSResult = css`
       inset: 4% max(5%, (100% - 82rem) / 2);
       padding-inline: 2rem;
       border: 0;
-      border-radius: 0.75rem;
+      border-radius: 0;
       box-shadow: 0 1.25rem 4rem #11264133;
       z-index: 5;
       scroll-padding-block-start: 11rem;
@@ -287,7 +304,7 @@ export const builderStyles: CSSResult = css`
       margin-inline-start: 0.625rem;
     }
     .workspace[data-chooser='expanded'] .palette {
-      grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(8.75rem, 1fr));
       gap: 0.5rem;
     }
     .workspace[data-chooser='expanded'] .pattern-palette {
@@ -300,22 +317,16 @@ export const builderStyles: CSSResult = css`
     }
     .chooser-group h3 {
       font-size: 0.8125rem;
+      font-weight: 550;
+      text-transform: uppercase;
       margin: 0 0 0.625rem;
     }
     .workspace[data-chooser='expanded'] .palette button {
-      background: transparent;
-      border-color: transparent;
-      min-block-size: 5.25rem;
+      min-block-size: 6.5rem;
       gap: 0.625rem;
-      font-weight: 500;
-      border-radius: 0.375rem;
       scroll-margin-block-start: 1rem;
     }
-    .workspace[data-chooser='expanded'] .palette button:enabled:hover {
-      color: var(--studio-primary);
-      background: white;
-      border-color: #bfd6f2;
-    }
+
     .palette .builder-icon.block-symbol {
       inline-size: 1.875rem;
       block-size: 1.875rem;
