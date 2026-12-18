@@ -97,11 +97,14 @@ Blueprint mode and does not modify any node, theme, field or Entry.
 Configured sessions require an exact feature in `hostCapabilities.capabilities` for each override.
 `studio.renderer/page-typography` at `1.0.0` enables page defaults independently of local styles.
 `studio.renderer/typography` at `1.0.0` enables typography. `studio.renderer/motion` at `1.0.0`
-enables motion parameters. Hosts MUST advertise a feature only when validation, storage, preview
+enables motion parameters. Font choices outside system, sans, serif, classic and mono, colors
+other than RGB literals, and decorations outside none, underline, overline and line-through
+additionally require `studio.renderer/site-style` at `1.0.0` for both typography commands.
+Hosts MUST advertise a feature only when validation, storage, preview
 and published rendering support it. Missing support rejects the command with `unsupported-command`
 before any history change. Insert, restore, duplicate and pattern application MUST check each
 new subtree, including descendants and operations inside a batch. Existing overrides survive
-moves and unrelated edits. An unconfigured local session may use all three features.
+moves and unrelated edits. An unconfigured local session may use all four features.
 
 ## Blueprint shell command coverage
 

@@ -340,14 +340,107 @@ export interface StudioMoneyValue {
   currency: string;
 }
 
-/** Overrides for a block's own text. Omitted choices follow the theme. */
+export type StudioFont =
+  | 'system'
+  | 'sans'
+  | 'serif'
+  | 'classic'
+  | 'mono'
+  | 'inter'
+  | 'urbanist'
+  | 'roboto'
+  | 'lato'
+  | 'montserrat'
+  | 'opensans'
+  | 'poppins'
+  | 'raleway'
+  | 'merriweather'
+  | 'nunito'
+  | 'verdana'
+  | 'trebuchet'
+  | 'tahoma'
+  | 'garamond';
+export type StudioStyleRole = 'default' | 'secondary' | 'tertiary';
+export type StudioDecoration =
+  'none' | 'underline' | 'line-through' | 'overline' | 'line' | 'bullet';
+export type StudioSiteTextPart = 'body' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+
+/** Overrides for one local text part. Explicit role references follow site changes. */
 export interface StudioTextStyle {
-  /** A hash and six hexadecimal RGB digits. */
+  /** A hash and six hexadecimal RGB digits or a named site role. */
   color?: string;
-  decoration?: 'line-through' | 'none' | 'overline' | 'underline';
-  font?: 'classic' | 'mono' | 'sans' | 'serif' | 'system';
+  decoration?: StudioDecoration | StudioStyleRole;
+  font?: StudioFont | StudioStyleRole;
   style?: 'italic' | 'normal';
   weight?: 'bold' | 'medium' | 'regular';
+}
+
+/** Concrete values only. Secondary and tertiary inherit missing choices from default. */
+export interface StudioSiteRole {
+  color?: string;
+  decoration?: StudioDecoration;
+  font?: StudioFont;
+}
+
+export interface StudioSiteTextStyle {
+  default?: StudioSiteRole;
+  secondary?: StudioSiteRole;
+  tertiary?: StudioSiteRole;
+  size?: number;
+  mobileSize?: number;
+  tabletSize?: number;
+  weight?: 'bold' | 'medium' | 'regular';
+  style?: 'italic' | 'normal';
+  lineHeight?: number;
+  letterSpacing?: number;
+  ruleColor?: string;
+  ruleWidth?: number;
+  ruleGap?: number;
+  ruleLength?: number;
+}
+
+export interface StudioSiteSurface {
+  color?: string;
+  background?: string;
+  radius?: number;
+  borderColor?: string;
+  borderWidth?: number;
+  borderStyle?: 'solid' | 'dashed' | 'dotted';
+  transform?: 'none' | 'uppercase' | 'lowercase' | 'capitalize';
+  align?: 'start' | 'center' | 'end';
+  letterSpacing?: number;
+  shadow?: 'none' | 'soft' | 'strong';
+  padding?: number;
+}
+
+/** Reusable site content. Only links and buttons carry an address. */
+export interface StudioSiteModule {
+  kind: 'text' | 'heading' | 'link' | 'button' | 'divider';
+  position: 'header' | 'footer' | 'both';
+  label?: string;
+  url?: string;
+}
+
+/** Shared design and site chrome supplied by the host independently of a page. */
+export interface StudioSiteStyle {
+  typography?: Partial<Record<StudioSiteTextPart, StudioSiteTextStyle>>;
+  background?: string;
+  link?: string;
+  button?: StudioSiteSurface;
+  card?: StudioSiteSurface;
+  form?: StudioSiteSurface;
+  navigation?: StudioSiteSurface;
+  spacing?: number;
+  motion?: StudioMotion;
+  header?: string;
+  footer?: string;
+  headerStyle?: StudioSiteSurface;
+  footerStyle?: StudioSiteSurface;
+  modules?: StudioSiteModule[];
+  menu?: { label: string; url: string }[];
+  menuPosition?: 'header' | 'footer' | 'both';
+  mobileMenu?: 'collapse' | 'wrap';
+  contentWidth?: number;
 }
 
 export interface StudioTypography {
@@ -641,6 +734,7 @@ export interface ThemeAlias {
 }
 
 export interface ThemeDocument {
+  siteStyle?: StudioSiteStyle;
   aliases?: ThemeAlias[];
   blockSupport: ThemeBlockSupport[];
   contractVersion: StudioContractVersion;

@@ -4,7 +4,7 @@
     {
       "files": [
         {
-          "digest": "sha256-sUBc/LaVqbFOZooN5Mi2xpwdpcrYzSgwQBgcF/neqhA=",
+          "digest": "sha256-/SG8y1kbwpZm0A/9i5gr8vrg390A92JcCTpJiKGsLmo=",
           "file": "authoring-message-catalog.en.json"
         },
         {
@@ -132,7 +132,7 @@
           "file": "studio-deployment.standalone.example.json"
         },
         {
-          "digest": "sha256-fuMTN0/YCVdx5cpXDzT72aoDKe7iKUeOTSGRm3Axq6k=",
+          "digest": "sha256-U82XBJI4gjR/yx0onHmD+QUQYSb8xIoIg6QXUXrA3oo=",
           "file": "theme.example.json"
         },
         {
@@ -1258,6 +1258,14 @@
         {
           "digest": "sha256-ip22Uidj7KWI9kqcBbB5YphmBjcUSFyJ0hvO28V6I9w=",
           "file": "theme.unknown-member.json"
+        },
+        {
+          "digest": "sha256-LqQPrnlaed6h1OkeJq2JvoUVjfH5OO39KuZvK9d3VnQ=",
+          "file": "theme.unsafe-site-module.json"
+        },
+        {
+          "digest": "sha256-Squ4GZsoVZbkf2qBBT8iw6BpVPTuIPBvgaNX6y1QCrI=",
+          "file": "theme.unsafe-site-style.json"
         }
       ],
       "group": "invalid-fixtures",

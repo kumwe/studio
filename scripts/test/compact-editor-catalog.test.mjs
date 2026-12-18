@@ -26,7 +26,7 @@ it('preserves all schema documents, message keys, defaults and host interpolatio
   }
   const sample = {
     $ref: '#/$defs/a~1b~0',
-    description: '~A~Z~~X “ü” "\\d+" https://schemas.kumwe.org/studio/v1/',
+    description: '~A~Z~~X~a~z~0~9 “ü” "\\d+" https://schemas.kumwe.org/studio/v1/',
   };
   await writeFile(join(fixture, schemas, 'escape.schema.json'), JSON.stringify(sample));
   const entry = join(fixture, 'entry.js');

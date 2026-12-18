@@ -5,6 +5,7 @@ import {
   parseStudioMoneyValue,
   parseStudioPresentationIntent,
   parseStudioTableDocument,
+  parseStudioSiteStyle,
 } from '@kumwe/studio-core';
 import type {
   BlueprintDocument,
@@ -15,6 +16,7 @@ import type {
   StudioDrawingDocument,
   StudioPresentationIntent,
   StudioTypography,
+  StudioSiteStyle,
 } from '@kumwe/studio-protocol';
 import {
   parseRichTextDocument,
@@ -24,6 +26,7 @@ import {
 } from '@kumwe/studio-rich-text';
 import { STUDIO_CARD_ICONS, isStudioCardIconName, studioCardIcon } from './card-icons.js';
 import { blockStyles, responsiveStyles } from './block-styles.js';
+import { siteBar, siteCss } from './site-style.js';
 import { motionCss } from './motion.js';
 import { PRESENTATION_CSS } from './presentation-css.js';
 import { validTypography, typographyCss } from './typography.js';
@@ -43,6 +46,7 @@ const BASE_CSS =
 
 interface RenderState {
   defaults: StudioTypography | undefined;
+  site: StudioSiteStyle | undefined;
   accordion?: string;
   context: Readonly<StudioWebRenderContext>;
   css: string[];
@@ -54,14 +58,19 @@ export async function renderStudioWeb(
   document: Pick<BlueprintDocument, 'roots' | 'typography'>,
   context: Readonly<StudioWebRenderContext> = {},
 ): Promise<StudioWebRenderResult> {
+  const profile =
+    context.siteStyle === undefined ? undefined : parseStudioSiteStyle(context.siteStyle);
+  const site = profile && Object.keys(profile).length ? profile : undefined;
   const state: RenderState = {
     context,
+    site,
     defaults: validTypography(document.typography),
     css: [],
     enhancements: [],
   };
-  const html = (await renderNodes(document.roots, state)).join('');
-  const css = [BASE_CSS, PRESENTATION_CSS, ...state.css]
+  const page = (await renderNodes(document.roots, state, undefined, true)).join('');
+  const html = site ? siteBar(site, 'header') + page + siteBar(site, 'footer') : page;
+  const css = [BASE_CSS, PRESENTATION_CSS, site ? siteCss(site) : '', ...state.css]
     .filter((value) => value.length > 0)
     .join('');
   let nonce = '';
@@ -77,7 +86,11 @@ export async function renderStudioWeb(
   };
 }
 
-async function renderNode(node: Readonly<BlueprintNode>, state: RenderState): Promise<string> {
+async function renderNode(
+  node: Readonly<BlueprintNode>,
+  state: RenderState,
+  root: boolean,
+): Promise<string> {
   const scope = scopeFor(node.id);
   const scopedStyles = state.context.scopedStyles;
   const scopedSheet =
@@ -85,10 +98,11 @@ async function renderNode(node: Readonly<BlueprintNode>, state: RenderState): Pr
       ? scopedStyles[node.id]
       : undefined;
   if (scopedSheet !== undefined) state.css.push(compileStudioScopedStyleSheet(scope, scopedSheet));
-  state.css.push(blockStyles(node, scope));
+  state.css.push(blockStyles(node, scope, state.site));
   if (state.defaults || node.typography !== undefined)
-    state.css.push(typographyCss(node, scope, state.defaults));
+    state.css.push(typographyCss(node, scope, state.defaults, state.site));
   let presentation = presentationAttributes(node, scope, state);
+  if (root && state.site) presentation += ' data-studio-site';
   const appearance = node.properties.appearance;
   if (
     node.type === CORE_PRODUCTION_BLOCK_TYPES.card &&
@@ -110,17 +124,19 @@ async function renderNodes(
   nodes: readonly Readonly<BlueprintNode>[],
   state: RenderState,
   accordion?: string,
+  root = false,
 ): Promise<string[]> {
   const rendered = await Promise.all(
     nodes.map(async (node) => {
       const local: RenderState = {
         defaults: state.defaults,
+        site: state.site,
         context: state.context,
         css: [],
         enhancements: [],
       };
       if (accordion !== undefined) local.accordion = accordion;
-      const html = await renderNode(node, local);
+      const html = await renderNode(node, local, root);
       return { css: local.css, enhancements: local.enhancements, html };
     }),
   );
@@ -636,7 +652,7 @@ async function card(
     body = escapeHtml(stringValue(summary));
   }
   const leading = studioCardIcon(node);
-  const glyph = leading === undefined ? '' : await renderNode(leading, state);
+  const glyph = leading === undefined ? '' : await renderNode(leading, state, false);
   const actions = await renderNodes(
     (node.slots.actions ?? []).slice(leading === undefined ? 0 : 1),
     state,
@@ -1290,7 +1306,7 @@ function presentationAttributes(
     return '';
   }
   if (intent.animation !== undefined && intent.animation !== 'none') {
-    state.css.push(motionCss(scope, intent.animation, node.motion));
+    state.css.push(motionCss(scope, intent.animation, node.motion, state.site?.motion));
     state.enhancements.push({
       animation: intent.animation,
       kind: 'motion',

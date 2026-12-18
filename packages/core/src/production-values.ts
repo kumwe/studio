@@ -7,6 +7,14 @@ import type {
   StudioMoneyValue,
   StudioMotion,
   StudioPresentationIntent,
+  StudioDecoration,
+  StudioFont,
+  StudioSiteModule,
+  StudioSiteRole,
+  StudioSiteStyle,
+  StudioSiteSurface,
+  StudioSiteTextStyle,
+  StudioStyleRole,
   StudioTextStyle,
   StudioTypography,
   StudioTableDocument,
@@ -122,6 +130,39 @@ export function parseStudioMoneyValue(value: unknown): StudioMoneyValue {
   return { amount: record.amount, currency: record.currency };
 }
 
+/** Trusted font families. Only the renderer maps tokens to platform font stacks. */
+export const STUDIO_FONTS: readonly StudioFont[] = Object.freeze([
+  'system',
+  'sans',
+  'serif',
+  'classic',
+  'mono',
+  'inter',
+  'urbanist',
+  'roboto',
+  'lato',
+  'montserrat',
+  'opensans',
+  'poppins',
+  'raleway',
+  'merriweather',
+  'nunito',
+  'verdana',
+  'trebuchet',
+  'tahoma',
+  'garamond',
+]);
+const decorations: readonly StudioDecoration[] = [
+  'none',
+  'underline',
+  'line-through',
+  'overline',
+  'line',
+  'bullet',
+];
+const roles: readonly StudioStyleRole[] = ['default', 'secondary', 'tertiary'];
+const rgb = /^#[0-9A-Fa-f]{6}$/u;
+
 /** Parse and detach local text overrides. Font sources and CSS declarations are excluded. */
 export function parseStudioTypography(value: unknown): StudioTypography {
   const record = exactRecord(value, ['body', 'heading'], 'Typography');
@@ -138,15 +179,14 @@ function parseTextStyle(value: unknown): StudioTextStyle {
     'Text style',
   );
   const { color } = record;
-  if (color !== undefined && (typeof color !== 'string' || !/^#[0-9A-Fa-f]{6}$/u.test(color))) {
-    throw new TypeError('Text color must be a six-digit hexadecimal RGB color.');
+  if (
+    color !== undefined &&
+    (typeof color !== 'string' || !(rgb.test(color) || roles.some((role) => role === color)))
+  ) {
+    throw new TypeError('Expected an RGB color or a named site role.');
   }
-  const decoration = optionalEnum(
-    record.decoration,
-    ['none', 'underline', 'line-through', 'overline'],
-    'decoration',
-  );
-  const font = optionalEnum(record.font, ['system', 'sans', 'serif', 'classic', 'mono'], 'font');
+  const decoration = optionalEnum(record.decoration, [...decorations, ...roles], 'decoration');
+  const font = optionalEnum(record.font, [...STUDIO_FONTS, ...roles], 'font');
   const style = optionalEnum(record.style, ['normal', 'italic'], 'style');
   const weight = optionalEnum(record.weight, ['regular', 'medium', 'bold'], 'weight');
   return {
@@ -363,4 +403,170 @@ function optionalEnum<TValue extends string>(
     throw new TypeError(`${name} is not an allowed presentation value.`);
   }
   return value as TValue;
+}
+
+type SiteField<T> = (value: unknown) => T;
+
+/** Validate only own, listed members. Construct a detached tree without spreading input. */
+function siteFields<T extends object>(fields: {
+  [K in keyof T]-?: SiteField<NonNullable<T[K]>>;
+}): SiteField<T> {
+  const names = Object.keys(fields);
+  return (value) => {
+    const record = exactRecord(value, names, 'Site style');
+    const result: Partial<T> = {};
+    for (const key of Object.keys(record) as (keyof T & string)[]) {
+      result[key] = fields[key](record[key]);
+    }
+    return result as T;
+  };
+}
+
+function siteNumber(min: number, max: number, fractional = false): SiteField<number> {
+  return (value) => {
+    if (!fractional) return integer(value, min, max, 'Site style');
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max)
+      throw new RangeError(`Site value must be between ${min} and ${max}.`);
+    return value;
+  };
+}
+
+function siteChoice<T extends string>(choices: readonly T[]): SiteField<T> {
+  return (value) => {
+    const option = optionalEnum(value, choices, 'Site style');
+    if (option === undefined) throw new TypeError('Missing site choice.');
+    return option;
+  };
+}
+
+function siteColor(value: unknown): string {
+  if (typeof value !== 'string' || !rgb.test(value)) throw new TypeError('Invalid RGB color.');
+  return value;
+}
+
+const siteRole = siteFields<StudioSiteRole>({
+  color: siteColor,
+  font: siteChoice(STUDIO_FONTS),
+  decoration: siteChoice(decorations),
+});
+const textSize = siteNumber(8, 256);
+const siteText = siteFields<StudioSiteTextStyle>({
+  default: siteRole,
+  secondary: siteRole,
+  tertiary: siteRole,
+  size: textSize,
+  mobileSize: textSize,
+  tabletSize: textSize,
+  weight: siteChoice(['regular', 'medium', 'bold']),
+  style: siteChoice(['italic', 'normal']),
+  lineHeight: siteNumber(0.8, 4, true),
+  letterSpacing: siteNumber(-5, 30, true),
+  ruleColor: siteColor,
+  ruleWidth: siteNumber(1, 16),
+  ruleGap: siteNumber(0, 100),
+  ruleLength: siteNumber(1, 100),
+});
+const surface = siteFields<StudioSiteSurface>({
+  color: siteColor,
+  background: siteColor,
+  radius: siteNumber(0, 100),
+  borderColor: siteColor,
+  borderWidth: siteNumber(0, 12),
+  borderStyle: siteChoice(['solid', 'dashed', 'dotted']),
+  transform: siteChoice(['none', 'uppercase', 'lowercase', 'capitalize']),
+  align: siteChoice(['start', 'center', 'end']),
+  letterSpacing: siteNumber(-5, 30, true),
+  shadow: siteChoice(['none', 'soft', 'strong']),
+  padding: siteNumber(0, 128),
+});
+
+function siteLabel(value: unknown, menu = false): string {
+  if (
+    typeof value !== 'string' ||
+    (menu && !value) ||
+    value.length > 1000 ||
+    Array.from(value).length > (menu ? 120 : 500) ||
+    /[^ -~\u0080-\u{10ffff}]|[<>]/u.test(value)
+  )
+    throw new TypeError('Expected a bounded plain text label.');
+  return value;
+}
+
+const menuUrl =
+  /^(?:https:\/\/[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?(?::[0-9]{1,5})?(?:[/?#]|$)|\/(?!\/)|#)[^\s\\<>"']*$/u;
+
+function siteUrl(url: unknown): string {
+  if (
+    typeof url !== 'string' ||
+    url.length > 4096 ||
+    Array.from(url).length > 2048 ||
+    /[^ -~\u0080-\u{10ffff}]/u.test(url) ||
+    !menuUrl.test(url)
+  )
+    throw new TypeError('Expected a secure address, site path or fragment.');
+  return url;
+}
+
+function siteMenu(value: unknown): NonNullable<StudioSiteStyle['menu']> {
+  if (!Array.isArray(value) || value.length > 32)
+    throw new RangeError('A menu can contain at most 32 links.');
+  return Array.from(value, (item) => {
+    const { label, url } = exactRecord(item, ['label', 'url'], 'Menu link');
+    return { label: siteLabel(label, true), url: siteUrl(url) };
+  });
+}
+
+const sitePosition = siteChoice(['header', 'footer', 'both']);
+const moduleKind = siteChoice(['heading', 'text', 'link', 'button', 'divider']);
+
+function siteModules(value: unknown): StudioSiteModule[] {
+  if (!Array.isArray(value) || value.length > 32)
+    throw new RangeError('A site can contain at most 32 modules.');
+  return Array.from(value, (item) => {
+    const module = exactRecord(item, ['kind', 'position', 'label', 'url'], 'Site module');
+    const kind = moduleKind(module.kind);
+    const position = sitePosition(module.position);
+    if (kind === 'link' || kind === 'button')
+      return { kind, position, label: siteLabel(module.label, true), url: siteUrl(module.url) };
+    if (Object.hasOwn(module, 'url')) throw new TypeError('Only links and buttons take a URL.');
+    if (kind === 'divider') {
+      if (Object.hasOwn(module, 'label')) throw new TypeError('A divider has no label.');
+      return { kind, position };
+    }
+    return { kind, position, label: siteLabel(module.label, true) };
+  });
+}
+
+const siteStyle = siteFields<StudioSiteStyle>({
+  typography: siteFields<NonNullable<StudioSiteStyle['typography']>>({
+    body: siteText,
+    h1: siteText,
+    h2: siteText,
+    h3: siteText,
+    h4: siteText,
+    h5: siteText,
+    h6: siteText,
+  }),
+  background: siteColor,
+  link: siteColor,
+  button: surface,
+  card: surface,
+  form: surface,
+  navigation: surface,
+  spacing: siteNumber(0, 128),
+  motion: parseStudioMotion,
+  header: siteLabel,
+  footer: siteLabel,
+  menu: siteMenu,
+  menuPosition: sitePosition,
+  headerStyle: surface,
+  footerStyle: surface,
+  modules: siteModules,
+  mobileMenu: siteChoice(['collapse', 'wrap']),
+  contentWidth: siteNumber(320, 2560),
+});
+
+/** Parse a closed site profile without storing executable CSS, markup or font sources. */
+export function parseStudioSiteStyle(value: unknown): StudioSiteStyle {
+  return siteStyle(value);
 }

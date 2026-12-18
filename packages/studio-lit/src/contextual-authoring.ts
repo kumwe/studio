@@ -56,6 +56,7 @@ import {
 import type { KumweStudioElement, StudioDocumentChangeDetail } from './kumwe-studio.js';
 import { dispatchStudioContextualReturnRequest } from './hosted-return.js';
 import { messageText, type StudioMessageKey, type StudioMessageOverrides } from './messages.js';
+import type { StudioSiteDesign } from './site-design.js';
 import type { StudioLocalCanvasContext } from './local-canvas.js';
 import type { StudioPreviewBinding } from './preview-surface.js';
 import type { StudioResourceSearchService } from './resource-authoring-control.js';
@@ -190,6 +191,7 @@ export class KumweStudioContextualElement extends LitElement {
     configuration: { attribute: false },
     contextualSession: { attribute: false },
     designControls: { attribute: false },
+    siteDesign: { attribute: false },
     localCanvasContext: { attribute: false },
     messages: { attribute: false },
     mode: { attribute: false, state: true },
@@ -520,6 +522,7 @@ export class KumweStudioContextualElement extends LitElement {
    */
   declare public contextualSession: StudioContextualSession | undefined;
   declare public designControls: ThemeDesignControl[] | undefined;
+  declare public siteDesign: StudioSiteDesign | undefined;
   declare public localCanvasContext: StudioLocalCanvasContext | undefined;
   declare public messages: StudioMessageOverrides | undefined;
   declare public patterns: PatternDocument[] | undefined;
@@ -808,12 +811,30 @@ export class KumweStudioContextualElement extends LitElement {
     return dispatchStudioContextualReturnRequest(this, returnContext);
   }
 
+  // The editor subscribes directly to the design. Only rebuild the surrounding
+  // contextual controls when the independent website status actually changes.
+  #siteDirty = false;
+  readonly #siteUpdated = (): void => {
+    if (this.#siteDirty !== !!this.siteDesign?.dirty) this.requestUpdate();
+  };
+
+  public override connectedCallback(): void {
+    super.connectedCallback();
+    this.siteDesign?.addEventListener('update', this.#siteUpdated);
+  }
+
   public override disconnectedCallback(): void {
+    this.siteDesign?.removeEventListener('update', this.#siteUpdated);
     this.#destroyEntryControls();
     super.disconnectedCallback();
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    this.#siteDirty = !!this.siteDesign?.dirty;
+    if (changed.has('siteDesign')) {
+      changed.get('siteDesign')?.removeEventListener('update', this.#siteUpdated);
+      if (this.isConnected) this.siteDesign?.addEventListener('update', this.#siteUpdated);
+    }
     if (
       changed.has('session') ||
       changed.has('configuration') ||
@@ -963,6 +984,7 @@ export class KumweStudioContextualElement extends LitElement {
               .patterns=${this.patterns}
               .previewBinding=${this.previewBinding}
               .resourceSearchService=${this.resourceSearchService}
+              .siteDesign=${this.siteDesign}
               .theme=${this.theme}
               .viewports=${this.viewports}
               @studio-document-change=${(event: CustomEvent<StudioDocumentChangeDetail>): void => {
@@ -980,11 +1002,20 @@ export class KumweStudioContextualElement extends LitElement {
 
         <footer class="contextual-status">
           <div>
-            <strong class="dirty-summary" data-dirty=${this.dirty ? 'true' : 'false'}>
+            <strong
+              class="dirty-summary"
+              data-dirty=${this.dirty || this.#siteDirty ? 'true' : 'false'}
+            >
               ${
                 this.dirty
                   ? this.#text('studio.contextual/unsaved')
-                  : this.#text('studio.contextual/all-saved')
+                  : this.siteDesign?.dirty
+                    ? this.#text(
+                        this.siteDesign.hosted
+                          ? 'studio.shell/site-draft'
+                          : 'studio.shell/site-changed',
+                      )
+                    : this.#text('studio.contextual/all-saved')
               }
             </strong>
             <p>
@@ -992,7 +1023,7 @@ export class KumweStudioContextualElement extends LitElement {
                 blueprint: this.#dirtyLabel(this.dirtyState.blueprint),
                 entry: this.#dirtyLabel(this.dirtyState.entry),
                 model: this.#dirtyLabel(this.dirtyState.model),
-              })}
+              })}${this.dirty && this.siteDesign?.dirty ? ' · ' + this.#text(this.siteDesign.hosted ? 'studio.shell/site-draft' : 'studio.shell/site-changed') : nothing}
             </p>
           </div>
           <p>

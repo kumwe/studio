@@ -195,3 +195,20 @@ or clear a binding, and the only emitted source is
 `{ kind: 'resource-reference', id, resourceType }`, wrapped by the shell in the
 canonical empty-transform binding policy. A query, context, entry-field, or
 other non-resource source remains inspect-only even on an opt-in port.
+
+## Website design
+
+The Website panel edits a [site style](theme.md#site-style) in a separate, mount-scoped draft.
+Its history, import and export are independent of page history, selection, field bindings and
+save intents. Studio MUST NOT change the locked theme reference or its revision. An integrating
+host supplies the active profile and authorizes the dedicated save independently of page edits.
+The site editor requires an editable Blueprint context, a local authoring canvas and explicit
+`studio.renderer/site-style` support. Host previews and public delivery remain host decisions.
+A failed host save MUST retain the unsaved draft and MUST NOT report local success.
+
+Style → Typography edits the defaults and two alternate choices for Body and each heading
+level. Page styles remain opt-in broad overrides. A block can reset to inherited choices or
+follow a named role explicitly. Moving between design and block editing MUST preserve the
+page selection. Keyboard users can return using Back, and reduced motion applies throughout.
+Standalone sites use separate validated JSON and local history. The embedding application
+owns page navigation and any storage across reloads. See [ADR 0041](../decisions/0041-site-style.md).

@@ -14,6 +14,7 @@ The `0.1-draft` theme schema declares:
 - supported output surfaces and renderer IDs;
 - viewport roles and their ordering;
 - token roles for color, typography, spacing, size, radius, shadow, motion and z-layer;
+- optional site-wide design defaults in `siteStyle`;
 - block recipes and bounded design values;
 - supported block contracts and version ranges;
 - preview widths for viewport roles; and
@@ -37,6 +38,44 @@ Extension-offered design vocabulary and declared migrations have canonical homes
 Blueprints reference semantic names such as `color.surface.accent`, `spacing.section.large`, or `text.price.prominent`. A theme MUST NOT require a Blueprint to store raw CSS property names, class names, selectors, declaration strings, script, or template source.
 
 Theme tokens intended for user choice include localized labels, categories and constraints. Internal renderer tokens may exist but MUST NOT be referenced by portable Blueprints unless promoted to the public design profile.
+
+## Site style
+
+The optional `siteStyle` object conforms to [the siteStyle definition](../../schemas/theme.schema.json).
+A host may supply this same profile separately for multiple pages. A profile contains no page
+identity, content bindings, credentials or author-supplied code. The host MUST determine its
+scope, permission, revision, persistence, publication and compatibility with the locked theme.
+Receiving a profile or advertising a renderer capability never grants edit access.
+
+`typography` holds independent settings for `body` and `h1` through `h6`. Each can define
+three roles named `default`, `secondary` and `tertiary`. A role holds concrete font, color and
+decoration choices. A missing secondary or tertiary attribute uses that level's default
+attribute. An absent default leaves the renderer's normal cascade intact. A named role is
+resolved per attribute when rendering, after choosing between block, page and site scope.
+Roles cannot reference other roles. Each level may also set desktop, tablet and mobile
+font sizes in pixels, unitless line height, letter spacing in pixels, weight, style and rule
+geometry. Rule length is a percentage, width and gap are pixels. Font tokens only select
+trusted families. Hosts control font assets, origins, availability and fallback stacks.
+
+Global background and link colors, button, card, form and navigation surfaces, spacing,
+content width and motion parameters follow the same omission rule. All colors are six-digit
+RGB literals prefixed by a hash. Distances use pixels and times use milliseconds. Header,
+footer and menu labels are plain text. Menu links admit only a bounded HTTPS address,
+root-relative path or fragment. Renderers MUST escape text and attributes. Hosts MUST apply
+their own navigation and publication policies. Invalid profiles MUST be rejected before
+application. A missing profile keeps existing pages operable.
+
+Each surface, including `headerStyle` and `footerStyle`, supports optional text alignment,
+case, letter spacing and border style. These settings change the rendered appearance only.
+`modules` holds at most 32 ordered modules. Each entry appears once in its designated
+`header`, `footer` or in `both`, preserving the order of matching entries in each region.
+Text and heading modules require a plain label of 1 to 120 characters. Links and buttons
+require the same label and a URL following menu rules. A divider has no label or URL.
+Unused properties are forbidden. A button is a styled link with ordinary navigation.
+Modules belong to the shared profile and never enter a page's editable block tree.
+
+See [ADR 0041](../decisions/0041-site-style.md) and
+[command permissions](commands.md#local-style-commands).
 
 ## Viewport roles
 

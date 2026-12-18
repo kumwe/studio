@@ -2,7 +2,7 @@
   "$schema": "https://schemas.kumwe.org/studio/v1/authoring-message-catalog.schema.json",
   "kind": "authoring-message-catalog",
   "contractVersion": "0.1-draft",
-  "catalogVersion": "1.17.0",
+  "catalogVersion": "1.18.0",
   "locale": "en",
   "messages": {
     "studio.contextual/add-field": {
@@ -1509,6 +1509,346 @@
       "defaultMessage": "Show sidebar",
       "parameters": []
     },
+    "studio.shell/site-all": {
+      "defaultMessage": "Changes apply across the website. Page and block overrides take priority.",
+      "parameters": []
+    },
+    "studio.shell/site-buttons": {
+      "defaultMessage": "Buttons",
+      "parameters": []
+    },
+    "studio.shell/site-cards": {
+      "defaultMessage": "Cards",
+      "parameters": []
+    },
+    "studio.shell/site-changed": {
+      "defaultMessage": "Website design changed",
+      "parameters": []
+    },
+    "studio.shell/site-components": {
+      "defaultMessage": "Components",
+      "parameters": []
+    },
+    "studio.shell/site-control-add": {
+      "defaultMessage": "Add link",
+      "parameters": []
+    },
+    "studio.shell/site-control-add-module": {
+      "defaultMessage": "Add module",
+      "parameters": []
+    },
+    "studio.shell/site-control-addresses": {
+      "defaultMessage": "Use a path like /news, a section like #contact or a full HTTPS address.",
+      "parameters": []
+    },
+    "studio.shell/site-control-advanced": {
+      "defaultMessage": "Advanced",
+      "parameters": []
+    },
+    "studio.shell/site-control-align": {
+      "defaultMessage": "Alignment",
+      "parameters": []
+    },
+    "studio.shell/site-control-auto": {
+      "defaultMessage": "Auto",
+      "parameters": []
+    },
+    "studio.shell/site-control-background": {
+      "defaultMessage": "Background",
+      "parameters": []
+    },
+    "studio.shell/site-control-border": {
+      "defaultMessage": "Border color",
+      "parameters": []
+    },
+    "studio.shell/site-control-border-style": {
+      "defaultMessage": "Border style",
+      "parameters": []
+    },
+    "studio.shell/site-control-both": {
+      "defaultMessage": "Both",
+      "parameters": []
+    },
+    "studio.shell/site-control-bottom": {
+      "defaultMessage": "Footer",
+      "parameters": []
+    },
+    "studio.shell/site-control-button": {
+      "defaultMessage": "Button",
+      "parameters": []
+    },
+    "studio.shell/site-control-capitalize": {
+      "defaultMessage": "Capitalize words",
+      "parameters": []
+    },
+    "studio.shell/site-control-case": {
+      "defaultMessage": "Text case",
+      "parameters": []
+    },
+    "studio.shell/site-control-center": {
+      "defaultMessage": "Center",
+      "parameters": []
+    },
+    "studio.shell/site-control-collapse": {
+      "defaultMessage": "Collapse",
+      "parameters": []
+    },
+    "studio.shell/site-control-corners": {
+      "defaultMessage": "Corner radius (px)",
+      "parameters": []
+    },
+    "studio.shell/site-control-dashed": {
+      "defaultMessage": "Dashed",
+      "parameters": []
+    },
+    "studio.shell/site-control-divider": {
+      "defaultMessage": "Divider",
+      "parameters": []
+    },
+    "studio.shell/site-control-dotted": {
+      "defaultMessage": "Dotted",
+      "parameters": []
+    },
+    "studio.shell/site-control-end": {
+      "defaultMessage": "End",
+      "parameters": []
+    },
+    "studio.shell/site-control-footer": {
+      "defaultMessage": "Footer text",
+      "parameters": []
+    },
+    "studio.shell/site-control-gap-help": {
+      "defaultMessage": "The gap separates columns, grid items and stacked blocks.",
+      "parameters": []
+    },
+    "studio.shell/site-control-header": {
+      "defaultMessage": "Header text",
+      "parameters": []
+    },
+    "studio.shell/site-control-heading": {
+      "defaultMessage": "Heading",
+      "parameters": []
+    },
+    "studio.shell/site-control-invalid": {
+      "defaultMessage": "Enter plain text without angle brackets.",
+      "parameters": []
+    },
+    "studio.shell/site-control-kind": {
+      "defaultMessage": "Type",
+      "parameters": []
+    },
+    "studio.shell/site-control-label": {
+      "defaultMessage": "Link text",
+      "parameters": []
+    },
+    "studio.shell/site-control-limit": {
+      "defaultMessage": "You can add up to 32 items.",
+      "parameters": []
+    },
+    "studio.shell/site-control-link": {
+      "defaultMessage": "Link",
+      "parameters": []
+    },
+    "studio.shell/site-control-links": {
+      "defaultMessage": "Link color",
+      "parameters": []
+    },
+    "studio.shell/site-control-lower": {
+      "defaultMessage": "Lowercase",
+      "parameters": []
+    },
+    "studio.shell/site-control-menu": {
+      "defaultMessage": "Menu location",
+      "parameters": []
+    },
+    "studio.shell/site-control-mobile": {
+      "defaultMessage": "Mobile menu",
+      "parameters": []
+    },
+    "studio.shell/site-control-module-help": {
+      "defaultMessage": "These modules appear on every page. Choose the header, footer or both.",
+      "parameters": []
+    },
+    "studio.shell/site-control-motion": {
+      "defaultMessage": "These defaults apply to animated blocks. Slides and parallax use direction and distance. Parallax follows scrolling.",
+      "parameters": []
+    },
+    "studio.shell/site-control-no-menu": {
+      "defaultMessage": "Add links in Menus to choose where they appear.",
+      "parameters": []
+    },
+    "studio.shell/site-control-padding": {
+      "defaultMessage": "Inner spacing (px)",
+      "parameters": []
+    },
+    "studio.shell/site-control-position": {
+      "defaultMessage": "Show in",
+      "parameters": []
+    },
+    "studio.shell/site-control-shadow": {
+      "defaultMessage": "Shadow",
+      "parameters": []
+    },
+    "studio.shell/site-control-soft": {
+      "defaultMessage": "Soft",
+      "parameters": []
+    },
+    "studio.shell/site-control-solid": {
+      "defaultMessage": "Solid",
+      "parameters": []
+    },
+    "studio.shell/site-control-spacing": {
+      "defaultMessage": "Layout gap (px)",
+      "parameters": []
+    },
+    "studio.shell/site-control-start": {
+      "defaultMessage": "Start",
+      "parameters": []
+    },
+    "studio.shell/site-control-strong": {
+      "defaultMessage": "Strong",
+      "parameters": []
+    },
+    "studio.shell/site-control-text": {
+      "defaultMessage": "Text",
+      "parameters": []
+    },
+    "studio.shell/site-control-thickness": {
+      "defaultMessage": "Border width (px)",
+      "parameters": []
+    },
+    "studio.shell/site-control-top": {
+      "defaultMessage": "Header",
+      "parameters": []
+    },
+    "studio.shell/site-control-tracking": {
+      "defaultMessage": "Letter spacing (px)",
+      "parameters": []
+    },
+    "studio.shell/site-control-upper": {
+      "defaultMessage": "Uppercase",
+      "parameters": []
+    },
+    "studio.shell/site-control-url": {
+      "defaultMessage": "Destination",
+      "parameters": []
+    },
+    "studio.shell/site-control-width": {
+      "defaultMessage": "Max width (px)",
+      "parameters": []
+    },
+    "studio.shell/site-control-wrap": {
+      "defaultMessage": "Wrap links",
+      "parameters": []
+    },
+    "studio.shell/site-current": {
+      "defaultMessage": "Edit current page",
+      "parameters": []
+    },
+    "studio.shell/site-download": {
+      "defaultMessage": "Download website design",
+      "parameters": []
+    },
+    "studio.shell/site-draft": {
+      "defaultMessage": "Unsaved website changes",
+      "parameters": []
+    },
+    "studio.shell/site-failed": {
+      "defaultMessage": "Save failed. Your website changes are still in this draft.",
+      "parameters": []
+    },
+    "studio.shell/site-forms": {
+      "defaultMessage": "Forms",
+      "parameters": []
+    },
+    "studio.shell/site-global": {
+      "defaultMessage": "Global colors and spacing",
+      "parameters": []
+    },
+    "studio.shell/site-import": {
+      "defaultMessage": "Import website design",
+      "parameters": []
+    },
+    "studio.shell/site-invalid": {
+      "defaultMessage": "Could not open this design. Choose a valid Studio site style JSON file.",
+      "parameters": []
+    },
+    "studio.shell/site-layout": {
+      "defaultMessage": "Layout",
+      "parameters": []
+    },
+    "studio.shell/site-loaded": {
+      "defaultMessage": "Website design imported.",
+      "parameters": []
+    },
+    "studio.shell/site-local": {
+      "defaultMessage": "Website-wide · Local to this editor",
+      "parameters": []
+    },
+    "studio.shell/site-menus": {
+      "defaultMessage": "Menus",
+      "parameters": []
+    },
+    "studio.shell/site-modules": {
+      "defaultMessage": "Modules",
+      "parameters": []
+    },
+    "studio.shell/site-motion": {
+      "defaultMessage": "Animations",
+      "parameters": []
+    },
+    "studio.shell/site-navigation": {
+      "defaultMessage": "Navigation",
+      "parameters": []
+    },
+    "studio.shell/site-pages": {
+      "defaultMessage": "Pages",
+      "parameters": []
+    },
+    "studio.shell/site-redo": {
+      "defaultMessage": "Redo website change",
+      "parameters": []
+    },
+    "studio.shell/site-reset": {
+      "defaultMessage": "Reset website design",
+      "parameters": []
+    },
+    "studio.shell/site-save": {
+      "defaultMessage": "Save website design",
+      "parameters": []
+    },
+    "studio.shell/site-saved": {
+      "defaultMessage": "Website design up to date",
+      "parameters": []
+    },
+    "studio.shell/site-saving": {
+      "defaultMessage": "Saving website design…",
+      "parameters": []
+    },
+    "studio.shell/site-settings": {
+      "defaultMessage": "Settings",
+      "parameters": []
+    },
+    "studio.shell/site-style": {
+      "defaultMessage": "Style",
+      "parameters": []
+    },
+    "studio.shell/site-templates": {
+      "defaultMessage": "Templates",
+      "parameters": []
+    },
+    "studio.shell/site-typography": {
+      "defaultMessage": "Typography",
+      "parameters": []
+    },
+    "studio.shell/site-undo": {
+      "defaultMessage": "Undo website change",
+      "parameters": []
+    },
+    "studio.shell/site-website": {
+      "defaultMessage": "Website",
+      "parameters": []
+    },
     "studio.shell/size-roles": {
       "defaultMessage": "Theme size roles",
       "parameters": []
@@ -1659,6 +1999,126 @@
     },
     "studio.shell/text-style-weight": {
       "defaultMessage": "Weight",
+      "parameters": []
+    },
+    "studio.shell/type-appearance": {
+      "defaultMessage": "Size and weight",
+      "parameters": []
+    },
+    "studio.shell/type-base": {
+      "defaultMessage": "Base style",
+      "parameters": []
+    },
+    "studio.shell/type-browse": {
+      "defaultMessage": "Browse fonts",
+      "parameters": []
+    },
+    "studio.shell/type-bullet": {
+      "defaultMessage": "Bullet",
+      "parameters": []
+    },
+    "studio.shell/type-custom": {
+      "defaultMessage": "Custom",
+      "parameters": []
+    },
+    "studio.shell/type-default": {
+      "defaultMessage": "Default",
+      "parameters": []
+    },
+    "studio.shell/type-edit": {
+      "defaultMessage": "Edit global typography",
+      "parameters": []
+    },
+    "studio.shell/type-empty": {
+      "defaultMessage": "No matching fonts.",
+      "parameters": []
+    },
+    "studio.shell/type-faces": {
+      "defaultMessage": "Fonts must be installed or supplied by your site. The preview uses the same fallback as the page.",
+      "parameters": []
+    },
+    "studio.shell/type-gap": {
+      "defaultMessage": "Gap (px)",
+      "parameters": []
+    },
+    "studio.shell/type-height": {
+      "defaultMessage": "Line height",
+      "parameters": []
+    },
+    "studio.shell/type-length": {
+      "defaultMessage": "Length (%)",
+      "parameters": []
+    },
+    "studio.shell/type-letter": {
+      "defaultMessage": "Letter spacing (px)",
+      "parameters": []
+    },
+    "studio.shell/type-level": {
+      "defaultMessage": "Text level",
+      "parameters": []
+    },
+    "studio.shell/type-levels": {
+      "defaultMessage": "Each heading level",
+      "parameters": []
+    },
+    "studio.shell/type-line": {
+      "defaultMessage": "Line",
+      "parameters": []
+    },
+    "studio.shell/type-mobile": {
+      "defaultMessage": "Mobile (px)",
+      "parameters": []
+    },
+    "studio.shell/type-reset-color": {
+      "defaultMessage": "Clear color override",
+      "parameters": []
+    },
+    "studio.shell/type-roles": {
+      "defaultMessage": "All pages use Default. Choose Secondary or Tertiary on individual blocks. Empty settings follow Default.",
+      "parameters": []
+    },
+    "studio.shell/type-rule": {
+      "defaultMessage": "Line and bullet",
+      "parameters": []
+    },
+    "studio.shell/type-rule-color": {
+      "defaultMessage": "Line color",
+      "parameters": []
+    },
+    "studio.shell/type-rule-help": {
+      "defaultMessage": "Line fills the space beside the text or on both sides when centered. Bullet adds a vertical bar at the start.",
+      "parameters": []
+    },
+    "studio.shell/type-search": {
+      "defaultMessage": "Search fonts",
+      "parameters": []
+    },
+    "studio.shell/type-secondary": {
+      "defaultMessage": "Secondary",
+      "parameters": []
+    },
+    "studio.shell/type-site": {
+      "defaultMessage": "Site",
+      "parameters": []
+    },
+    "studio.shell/type-size": {
+      "defaultMessage": "Size (px)",
+      "parameters": []
+    },
+    "studio.shell/type-spacing": {
+      "defaultMessage": "Spacing and screen sizes",
+      "parameters": []
+    },
+    "studio.shell/type-tablet": {
+      "defaultMessage": "Tablet (px)",
+      "parameters": []
+    },
+    "studio.shell/type-tertiary": {
+      "defaultMessage": "Tertiary",
+      "parameters": []
+    },
+    "studio.shell/type-width": {
+      "defaultMessage": "Thickness (px)",
       "parameters": []
     },
     "studio.shell/undo": {

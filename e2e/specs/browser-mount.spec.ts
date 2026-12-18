@@ -153,6 +153,26 @@ test('mounts the shipped standalone runtime with isolated state and zero runtime
   await expect(second.locator('.local-canvas-host [data-studio-node]')).toHaveCount(0);
   await expect(first.locator('.preview-canvas-overlay')).toBeVisible();
 
+  // Exercise the public site controls and the shipped renderer under the same CSP.
+  await first.locator('.site-launch [data-site-open="style"]').click();
+  const typography = first.locator('.site-panel [data-site-open="typography"]');
+  await typography.click();
+  const title = canvas.getByRole('heading', { name: 'Build something meaningful' });
+  const level = await title.evaluate((heading) => heading.localName);
+  await first.locator('.site-typography [name="level"]').selectOption(level);
+  const defaults = first.locator('.site-typography [data-role="default"]');
+  await defaults.locator('[name="font"]').selectOption('serif');
+  await expect(title).toHaveCSS('font-family', /Georgia/u);
+  await defaults.locator('[name="decoration"]').selectOption('bullet');
+  await expect.poll(() => title.evaluate((h) => getComputedStyle(h, '::before').width)).toBe('2px');
+  await first.locator('.site-history button').first().click();
+  await expect
+    .poll(() => title.evaluate((h) => getComputedStyle(h, '::before').content))
+    .toBe('none');
+  await expect(title).toHaveCSS('font-family', /Georgia/u);
+  await first.locator('.site-head .panel-back').click();
+  await expect(typography).toBeFocused();
+
   expect(pageErrors).toEqual([]);
   expect([...new Set(requests)].sort()).toEqual(
     [

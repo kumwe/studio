@@ -53,7 +53,7 @@
       "id": "https://schemas.kumwe.org/studio/v1/block-definition.schema.json"
     },
     {
-      "digest": "sha256-M7v2+g6+P6A9HvoFvXCLhhK6MPzb5XPZBcFYoi5s1lA=",
+      "digest": "sha256-Mh7ZGZS5h9nXULIO/dPGdHuKuqlQ35mfdCy1fFNLJ6c=",
       "file": "blueprint.schema.json",
       "id": "https://schemas.kumwe.org/studio/v1/blueprint.schema.json"
     },
@@ -273,7 +273,7 @@
       "id": "https://schemas.kumwe.org/studio/v1/studio-table.schema.json"
     },
     {
-      "digest": "sha256-xzhCb8J2nx+K6kBMciFj1glB4Q6jT8+KUdbUBsNM4h8=",
+      "digest": "sha256-AsGUn7e1wUznl/ZpW1UhwPHEuAB21xgozwCuOhM/q7c=",
       "file": "theme.schema.json",
       "id": "https://schemas.kumwe.org/studio/v1/theme.schema.json"
     },

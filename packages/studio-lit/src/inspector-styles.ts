@@ -520,7 +520,7 @@ export const inspectorStyles: CSSResult = css`
   .inspector .inspector-authoring .visually-hidden,
   .inspector .breadcrumb-current,
   .inspector .breadcrumb li:last-child,
-  .inspector .panel-header > h2 {
+  .inspector .panel-header:not(.site-head) > h2 {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;

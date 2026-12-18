@@ -6,6 +6,7 @@ import {
   createCoreProductionPatterns,
   isCoreLayoutBlockType,
   preflightContextualStudioSession,
+  supportsStudioSiteStyle,
   type ExtensionContributions,
   type StudioCompositionContribution,
   type StudioContextualHostSessionHandle,
@@ -47,6 +48,7 @@ import {
   createHostedBrowserServices,
 } from './hosted-services.js';
 import { startHostedCreateSession } from './hosted-start.js';
+import type { StudioSiteDesign } from './site-design.js';
 import { KumweStudioElement } from './kumwe-studio.js';
 import { STUDIO_LOCAL_CANVAS_VIEWPORTS, initialLocalCanvasViewport } from './local-canvas.js';
 import { messageText, type StudioMessageOverrides } from './messages.js';
@@ -60,6 +62,8 @@ export interface StudioBrowserCryptography {
 }
 
 export interface StudioHostedRuntimeOptions {
+  /** A site draft with its own host save boundary. Never part of an item save. */
+  readonly siteDesign?: StudioSiteDesign;
   /** Per-mount plain-text messages for the start chooser, editor, and save confirmation. */
   readonly messages?: StudioMessageOverrides;
   /** Browser transport/test seams; routing and static authentication still come only from JSON. */
@@ -230,6 +234,8 @@ export async function mountStudioHosted(
       // semantic renderer and labels it as such. This is an explicit local
       // context for a session that never enabled preview; a configured preview
       // failure still cannot select this path, and no host authority changes.
+      if (options.siteDesign?.hosted && supportsStudioSiteStyle(session.hostCapabilities))
+        element.siteDesign = options.siteDesign;
       element.localCanvasContext = Object.freeze({
         renderContext: Object.freeze({
           locale: configuration.session.locale.resolved,

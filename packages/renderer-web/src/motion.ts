@@ -6,10 +6,11 @@ export function motionCss(
   scope: string,
   kind: Exclude<StudioPresentationIntent['animation'], 'none' | undefined>,
   value: unknown,
+  defaults?: StudioMotion,
 ): string {
   let motion: StudioMotion;
   try {
-    motion = parseStudioMotion(value ?? {});
+    motion = { ...defaults, ...parseStudioMotion(value ?? {}) };
   } catch {
     return '';
   }

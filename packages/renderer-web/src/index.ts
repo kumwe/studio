@@ -42,4 +42,4 @@ export type {
   StudioWebRenderResult,
 } from './types.js';
 export { STUDIO_CARD_ICONS, isStudioCardIconName, studioCardIcon } from './card-icons.js';
-export { studioTextParts } from './typography.js';
+export { STUDIO_FONT_STACKS, studioTextLevel, studioTextParts } from './typography.js';

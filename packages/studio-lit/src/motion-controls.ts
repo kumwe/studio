@@ -20,6 +20,7 @@ const easing = [
 export function renderMotionControls(options: {
   kind: string;
   motion: StudioMotion | undefined;
+  defaults?: StudioMotion | undefined;
   disabled: boolean;
   message: (key: StudioMessageKey) => string;
   change: (value: StudioMotion) => void;
@@ -33,7 +34,7 @@ export function renderMotionControls(options: {
     min: number,
     max: number,
   ): TemplateResult => {
-    const current = motion[key] ?? fallback;
+    const current = motion[key] ?? options.defaults?.[key] ?? fallback;
     return html`<label class="scalar-control">
       <span>${message(label)}</span>
       <input
@@ -62,7 +63,7 @@ export function renderMotionControls(options: {
     choices: readonly (readonly [string, StudioMessageKey])[],
     fallback: string,
   ): TemplateResult => {
-    const current = motion[key] ?? fallback;
+    const current = motion[key] ?? options.defaults?.[key] ?? fallback;
     return html`<label class="scalar-control">
       <span>${message(label)}</span>
       <select

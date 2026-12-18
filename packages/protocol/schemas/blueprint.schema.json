@@ -87,12 +87,48 @@
       "properties": {
         "color": {
           "type": "string",
-          "minLength": 7,
-          "maxLength": 7,
-          "pattern": "^#[0-9A-Fa-f]{6}$"
+          "pattern": "^(?:#[0-9A-Fa-f]{6}|default|secondary|tertiary)$",
+          "maxLength": 9
         },
-        "decoration": { "enum": ["none", "underline", "line-through", "overline"] },
-        "font": { "enum": ["system", "sans", "serif", "classic", "mono"] },
+        "decoration": {
+          "enum": [
+            "none",
+            "underline",
+            "line-through",
+            "overline",
+            "line",
+            "bullet",
+            "default",
+            "secondary",
+            "tertiary"
+          ]
+        },
+        "font": {
+          "enum": [
+            "system",
+            "sans",
+            "serif",
+            "classic",
+            "mono",
+            "inter",
+            "urbanist",
+            "roboto",
+            "lato",
+            "montserrat",
+            "opensans",
+            "poppins",
+            "raleway",
+            "merriweather",
+            "nunito",
+            "verdana",
+            "trebuchet",
+            "tahoma",
+            "garamond",
+            "default",
+            "secondary",
+            "tertiary"
+          ]
+        },
         "style": { "enum": ["normal", "italic"] },
         "weight": { "enum": ["regular", "medium", "bold"] }
       }

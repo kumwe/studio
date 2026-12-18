@@ -4,6 +4,7 @@ import {
   CORE_PRODUCTION_BLOCK_TYPES,
   StudioCommandError,
   STUDIO_PAGE_TYPOGRAPHY_CAPABILITY,
+  STUDIO_SITE_STYLE_CAPABILITY,
   assertBlueprintWithinSessionPolicy,
   assertEntryWithinSessionPolicy,
   assertModelWithinSessionPolicy,
@@ -34,8 +35,11 @@ import {
   type JsonValue,
   type PatternDocument,
   type StudioLimits,
+  type StudioSiteStyle,
+  type StudioFont,
   type ThemeViewport,
 } from '@kumwe/studio-protocol';
+import { StudioSiteDesign, type StudioSitePage, type StudioSiteBaseColors } from './site-design.js';
 import { StudioAuthoringControlRegistry } from './authoring-controls.js';
 import {
   createStudioAuthoringSaveIntent,
@@ -117,6 +121,8 @@ export type StudioStandaloneDownloadHandler = (download: StudioStandaloneDownloa
 export interface StudioStandaloneRuntimeOptions {
   /** Optional canonical project snapshot to open instead of the blank project. */
   initialProject?: AuthoringSessionSnapshot;
+  /** Browser-local design shared across project switches within this mount. */
+  siteStyle?: StudioSiteStyle;
   /** Injectable download boundary for tests or an embedding browser shell. */
   download?: StudioStandaloneDownloadHandler;
   /** Optional localized shell text. */
@@ -381,6 +387,45 @@ export class KumweStudioStandaloneElement extends LitElement {
   #patterns: PatternDocument[];
   #project: AuthoringSessionSnapshot;
   #sequence = 0;
+  readonly #site = new StudioSiteDesign({
+    baseFont: 'system',
+    baseColors: { heading: '#18202a', body: '#18202a' },
+    download: (json) =>
+      this.downloadHandler({
+        json,
+        filename: 'kumwe-site-style.json',
+        mediaType: 'application/json',
+      }),
+    openPage: (id) =>
+      this.dispatchEvent(
+        new CustomEvent('studio-site-page', { bubbles: true, composed: true, detail: id }),
+      ),
+  });
+
+  public get siteStyle(): StudioSiteStyle {
+    return this.#site.style;
+  }
+  public set siteStyle(style: StudioSiteStyle) {
+    this.#site.replace(style);
+  }
+  public get sitePages(): readonly StudioSitePage[] {
+    return this.#site.pages;
+  }
+  public set sitePages(pages: readonly StudioSitePage[]) {
+    this.#site.pages = pages;
+  }
+  public get siteBaseColors(): StudioSiteBaseColors | undefined {
+    return this.#site.baseColors;
+  }
+  public set siteBaseColors(colors: StudioSiteBaseColors | undefined) {
+    this.#site.baseColors = colors;
+  }
+  public get siteBaseFont(): StudioFont | undefined {
+    return this.#site.baseFont;
+  }
+  public set siteBaseFont(font: StudioFont | undefined) {
+    this.#site.baseFont = font;
+  }
   // The standalone distribution runs with Trusted Types and no inline styles.
   readonly #controls = new StudioAuthoringControlRegistry({ strictContentSecurityPolicy: true });
   readonly #localCanvasContext: StudioLocalCanvasContext = Object.freeze({});
@@ -397,6 +442,15 @@ export class KumweStudioStandaloneElement extends LitElement {
     this.#configuration = standaloneConfiguration(this.#project, this.#definitions, this.#locale);
     this.announcement = '';
     this.downloadHandler = defaultDownload;
+    this.#site.addEventListener('change', () => {
+      this.dispatchEvent(
+        new CustomEvent('studio-site-style-change', {
+          bubbles: true,
+          composed: true,
+          detail: this.siteStyle,
+        }),
+      );
+    });
     this.saveOutcome = 'save-as-new-type';
   }
 
@@ -534,6 +588,7 @@ export class KumweStudioStandaloneElement extends LitElement {
         </header>
         <kumwe-studio-contextual
           .authoringControlRegistry=${this.#controls}
+          .siteDesign=${this.#site}
           .localCanvasContext=${this.#localCanvasContext}
           .viewports=${this.#viewports}
           .configuration=${this.#configuration}
@@ -754,6 +809,7 @@ export function createStudioStandaloneRuntime(
   element.setLocale(options.locale ?? 'en');
   if (options.download !== undefined) element.downloadHandler = options.download;
   if (options.messages !== undefined) element.messages = options.messages;
+  if (options.siteStyle) element.siteStyle = options.siteStyle;
   if (options.initialProject !== undefined) element.importProjectJson(options.initialProject);
   return element;
 }
@@ -810,6 +866,7 @@ function standaloneConfiguration(
       hostCapabilities: {
         capabilities: [
           STUDIO_PAGE_TYPOGRAPHY_CAPABILITY,
+          STUDIO_SITE_STYLE_CAPABILITY,
           { id: 'studio.renderer/motion', version: '1.0.0' },
           { id: 'studio.renderer/typography', version: '1.0.0' },
         ],
