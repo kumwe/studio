@@ -1,5 +1,14 @@
 # @kumwe/studio-testkit
 
+## 0.1.0-beta.19
+
+### Patch Changes
+
+- [#106](https://github.com/kumwe/studio/pull/106) [`054a428`](https://github.com/kumwe/studio/commit/054a4289d5cdabf5fa7e536f5c3bd27b12d445ae) Thanks [@Rolinevdm](https://github.com/Rolinevdm)! - Edit a shared website design separately from page and block overrides. Link heading levels and body text to default, secondary and tertiary roles. Preview responsive type, line and bullet decorations, component styles, navigation and layout. Hosts opt into the new renderer capability and own site revisions independently of page saves.
+- Updated dependencies [[`054a428`](https://github.com/kumwe/studio/commit/054a4289d5cdabf5fa7e536f5c3bd27b12d445ae)]:
+  - @kumwe/studio-core@0.1.0-beta.19
+  - @kumwe/studio-protocol@0.1.0-beta.19
+
 ## 0.1.0-beta.18
 
 ### Minor Changes
