@@ -61,6 +61,8 @@ export interface CoreLayoutBlockDefinitionOptions {
    * family. The derived revision depends on this set but not on its order.
    */
   acceptedChildTypes?: readonly BlockType[];
+  /** Include Studio's ordinary production layout children alongside the validated host list. */
+  includeProductionContent?: boolean;
   /**
    * Trusted renderer capabilities required for this definition family. The derived revision
    * depends on this list and its order.
@@ -133,11 +135,12 @@ export function isCoreLayoutBlockType(type: BlockType): type is CoreLayoutBlockT
  * Only the production catalog's own bytes carry `layout-<name>-r1`. Hosts obtain
  * these revisions from this factory and never compute or hand-write them.
  */
-export function createCoreLayoutBlockDefinitions(
-  options: Readonly<CoreLayoutBlockDefinitionOptions> = {},
+export function deriveCoreLayoutBlockDefinitions(
+  options: Readonly<CoreLayoutBlockDefinitionOptions>,
+  productionChildren: readonly BlockType[],
 ): BlockDefinition[] {
   const family = buildCoreLayoutFamily(
-    hostChildTypes(options.acceptedChildTypes ?? []),
+    [...hostChildTypes(options.acceptedChildTypes ?? []), ...productionChildren],
     options.rendererRequirements ?? DEFAULT_RENDERER_REQUIREMENTS,
     (name) => `layout-${name}`,
   );

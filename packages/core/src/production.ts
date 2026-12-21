@@ -21,7 +21,9 @@ import {
   buildCoreLayoutFamily,
   CORE_LAYOUT_BLOCK_TYPES,
   coreLayoutInitialProperties,
+  deriveCoreLayoutBlockDefinitions,
   isCoreLayoutBlockType,
+  type CoreLayoutBlockDefinitionOptions,
 } from './layout.js';
 
 /** The host-neutral first-party blocks shipped by every Studio installation. */
@@ -685,6 +687,19 @@ const SPECS: Readonly<Record<DefinitionName, ProductionDefinitionSpec>> = Object
     properties: { autoplay: booleanSchema(), controls: booleanSchema(), muted: booleanSchema() },
   },
 });
+
+/**
+ * Build the target's layout definitions from validated host types. Only Studio can supply the
+ * production children, using the same slot policy as its own catalog, never a host-provided list.
+ */
+export function createCoreLayoutBlockDefinitions(
+  options: Readonly<CoreLayoutBlockDefinitionOptions> = {},
+): BlockDefinition[] {
+  return deriveCoreLayoutBlockDefinitions(
+    options,
+    options.includeProductionContent === true ? CONTENT_TYPES : [],
+  );
+}
 
 /** Build the entire canonical catalog with explicit allowlists and no host imports. */
 export function createCoreProductionBlockDefinitions(): BlockDefinition[] {

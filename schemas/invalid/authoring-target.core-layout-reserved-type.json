@@ -41,6 +41,7 @@
       }
     ],
     "coreLayout": {
+      "includeProductionContent": true,
       "acceptedChildTypes": ["org.example.catalog/price", "studio.core/heading"]
     }
   }

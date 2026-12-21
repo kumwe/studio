@@ -89,7 +89,7 @@ Studio preserves an unknown node as opaque data and displays its type, owner, ve
 
 Studio ships canonical `section`, `stack`, `grid`, and `columns` block definitions without standardizing their HTML/CSS implementation. The definitions expose closed semantic properties for alignment, spacing, per-viewport visibility, stack direction, a one-through-twelve grid/column count, and collapse behavior. Responsive overrides use the ordinary Blueprint property map and inherit from the base value when the active viewport has no override; the document never stores a media query, class name, declaration, or viewport-specific markup.
 
-`createCoreLayoutBlockDefinitions` admits the layout family recursively and requires a host to add each content block type explicitly. It likewise requires one or more trusted renderer capabilities; there is no wildcard slot or renderer. `resolveCoreLayoutIntent` validates the effective tokens against the active theme and reports exact base/default/viewport provenance. A missing theme control or choice fails closed instead of selecting a visually similar replacement. See [ADR 0022](../decisions/0022-core-layout-block-family.md).
+`createCoreLayoutBlockDefinitions` admits the layout family recursively and requires a host to add each host content block type explicitly. It likewise requires one or more trusted renderer capabilities; there is no wildcard slot or renderer. `resolveCoreLayoutIntent` validates the effective tokens against the active theme and reports exact base/default/viewport provenance. A missing theme control or choice fails closed instead of selecting a visually similar replacement. See [ADR 0022](../decisions/0022-core-layout-block-family.md).
 
 The four definitions' revision is a function of the factory options and the family bytes they produce,
 `layout-<name>-h<16 hex>`. The factory output is normative. Informatively, the hex is the FNV-1a-64 of the
@@ -102,6 +102,12 @@ server-side host materializes the definitions from the exact pinned `@kumwe/stud
 authoring receives the options through the target's `coreLayout` member
 ([Studio deployment](studio-deployment.md#hosted-launch)). See
 [ADR 0038](../decisions/0038-host-extended-core-layout-revision.md).
+
+With `includeProductionContent: true`, the factory adds the same child types that production layout
+slots accept to the sorted union used for all four layout definitions and their derived revisions.
+Accordion items, description items, navigation items and individual tabs still require their own
+containers. A host MUST NOT list reserved production content types in `acceptedChildTypes`.
+See [ADR 0045](../decisions/0045-mixed-layout-content.md).
 
 ## First-party production catalog
 

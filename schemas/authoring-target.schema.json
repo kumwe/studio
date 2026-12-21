@@ -87,6 +87,10 @@
             ]
           }
         },
+        "includeProductionContent": {
+          "description": "Also accept ordinary production layout children. The session must still lock each available block.",
+          "type": "boolean"
+        },
         "rendererRequirements": {
           "type": "array",
           "minItems": 1,
