@@ -3105,6 +3105,25 @@ export class KumweStudioElement extends LitElement {
     entries[index + direction]?.focus();
   }
 
+  #localFieldLabel(node: BlueprintNode): string | undefined {
+    const source = node.bindings.value?.source;
+    if (
+      source?.kind !== 'entry-field' ||
+      !this.localCanvasContext?.renderContext?.localFields?.some(
+        ({ type, version }) => type === node.type && version === node.version,
+      )
+    )
+      return undefined;
+    let fields = this.contentModel?.fields;
+    let field: FieldDefinition | undefined;
+    for (const member of source.fieldPath) {
+      field = fields?.find((candidate) => candidate.id === member);
+      if (!field || field.authoring?.hidden) return undefined;
+      fields = field.fields;
+    }
+    return field && referenceText(field.label);
+  }
+
   /**
    * The one label of a block in rows, crumbs, headings, destinations and
    * announcements. A stack that is a column of a columns block reads
@@ -3112,6 +3131,8 @@ export class KumweStudioElement extends LitElement {
    * never written to the document.
    */
   #nodeLabel(node: BlueprintNode): string {
+    const field = this.#localFieldLabel(node);
+    if (field) return field;
     const definition = this.#findDefinition(node);
     const base = definition === undefined ? node.type : referenceText(definition.label);
     const column = columnPosition(this.document?.roots ?? [], node.id);
@@ -4645,14 +4666,39 @@ export class KumweStudioElement extends LitElement {
     const roots = siteStyle[name === 'header' ? 'headerBlocks' : 'footerBlocks'] ?? [];
     delete siteStyle.headerBlocks;
     delete siteStyle.footerBlocks;
-    const draft = { ...this.document, roots };
+    // A region is shared by pages with different field slots. Give its detached
+    // session Studio's portable revisions for only the core blocks the host admitted.
+    const allowed = new Map(this.#activeDefinitions().map((block) => [block.type, block.version]));
+    const blockDefinitions = this.#defaultDefinitions.filter(
+      (block) => allowed.get(block.type) === block.version,
+    );
+    const blocks = blockDefinitions.map(({ type, version, revision }) => ({
+      type,
+      version,
+      revision,
+    }));
+    const draft: BlueprintDocument = {
+      ...this.document,
+      status: 'draft',
+      roots,
+      dependencyLock: { ...this.document.dependencyLock, blocks },
+    };
     delete draft.typography;
     const configuration = this.configuration && {
       ...this.configuration,
-      blockDefinitions: this.#activeDefinitions().filter((block) =>
-        isCoreProductionBlockType(block.type),
-      ),
+      session: { ...this.configuration.session, blocks },
+      blockDefinitions,
     };
+    const admittedPatterns = this.#activePatterns();
+    const patterns = this.#defaultPatterns.filter(
+      (pattern) =>
+        admittedPatterns.some(
+          (item) => item.id === pattern.id && item.owner.id === pattern.owner.id,
+        ) &&
+        pattern.blockDependencies.every(
+          (dependency) => allowed.get(dependency.type) === dependency.version,
+        ),
+    );
     const context: StudioLocalCanvasContext = {
       ...this.localCanvasContext,
       renderContext: { ...this.localCanvasContext?.renderContext, editingRegion: name, siteStyle },
@@ -4674,7 +4720,7 @@ export class KumweStudioElement extends LitElement {
       .authoringControlRegistry=${this.authoringControlRegistry}
       .contentModel=${this.contentModel}
       .messages=${this.messages}
-      .patterns=${this.#activePatterns().filter((pattern) => this.#defaultPatterns.some((core) => core.id === pattern.id))}
+      .patterns=${patterns}
       .resourceSearchService=${this.resourceSearchService}
       .designControls=${this.#activeDesignControls()}
       .viewports=${this.#orderedViewports()}
@@ -9998,6 +10044,10 @@ export class KumweStudioElement extends LitElement {
       this.#disposeLocalCanvas();
       this.#localCanvasHolder = holder;
       this.#localCanvas = new StudioLocalCanvas(holder, {
+        fieldLabel: (nodeId) => {
+          const node = this.#currentInspectorNode(nodeId);
+          return node && this.#localFieldLabel(node);
+        },
         onActivated: (nodeId): void => {
           this.#selectFromPage(nodeId, { notifyPreview: false });
         },
@@ -10027,6 +10077,7 @@ export class KumweStudioElement extends LitElement {
       this.#lastProfile !== key ||
       changed.has('document') ||
       changed.has('localCanvasContext') ||
+      changed.has('contentModel') ||
       this.#localCanvasViewport !== viewport?.id
     ) {
       this.#localCanvasViewport = viewport?.id;

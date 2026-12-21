@@ -33,7 +33,7 @@
       "id": "https://schemas.kumwe.org/studio/v1/authoring-session.schema.json"
     },
     {
-      "digest": "sha256-l9X2jklOE9c9GvzWWeBgJnZW5Sw6oSO8M5tzZPY6Uoc=",
+      "digest": "sha256-RnPgWYhqDh2NFuA9R9+XXoL7zgN8yelgX6BPVYyV6Vc=",
       "file": "authoring-target.schema.json",
       "id": "https://schemas.kumwe.org/studio/v1/authoring-target.schema.json"
     },

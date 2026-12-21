@@ -40,6 +40,7 @@
   "coreLayout": {
     "acceptedChildTypes": ["org.example.catalog/price"],
     "includeProductionContent": true,
+    "includeProductionPresentation": true,
     "rendererRequirements": [
       {
         "surface": "preview",

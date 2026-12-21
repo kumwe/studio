@@ -84,8 +84,10 @@ forward. It never hand-builds or hand-writes them.
 To place Studio headings, images and other production blocks beside App field blocks within one
 section, pass `includeProductionContent: true` both to the factory and in the target's `coreLayout`.
 Regenerate the four layout locks and migrate existing compositions before enabling that target.
-Only lock production blocks whose preview and public renderers the host supports. The flag does
-not make a production starter pattern with different layout locks compatible.
+Only lock production blocks whose preview and public renderers the host supports. To include the
+native design controls on those layouts, also set `includeProductionPresentation: true` before deriving
+the locks. Select starter patterns from `createCoreProductionPatterns(coreLayout)` and declare their
+returned IDs and exact versions in the target dependencies. Their trees ship in the browser package.
 
 Studio remains on the governed beta lane while qualification is completed. The required landing order for
 each further coordinate is:

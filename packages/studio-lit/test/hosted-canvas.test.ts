@@ -167,6 +167,27 @@ async function openProduct(readOnly: boolean) {
 }
 
 describe('hosted canvas editing', () => {
+  it('labels empty bound fields locally without saving the label as a value', async () => {
+    const { element, shell, input, renderedName } = await openProduct(false);
+    input.value = '';
+    input.dispatchEvent(new Event('input'));
+    const empty = await renderedName();
+    expect(empty.dataset.studioFieldHint).toBe('Name');
+    expect(empty.textContent).toBe('');
+    expect(element.snapshot?.state.entry.values.name).toBe('');
+    const next = shell.shadowRoot?.querySelector<HTMLTextAreaElement>(
+      '[data-scalar-key="port:value"] textarea',
+    );
+    if (!next) throw new Error('Missing bound control.');
+    next.value = 'New product';
+    next.dispatchEvent(new Event('input'));
+    expect((await renderedName()).textContent).toBe('New product');
+    expect((await renderedName()).dataset.studioFieldHint).toBeUndefined();
+    expect(shell.shadowRoot?.querySelector('.inspector-selection')?.textContent?.trim()).toBe(
+      'Name',
+    );
+  });
+
   it('edits the bound Entry and returns to the selected row without changing the reusable layout', async () => {
     const { element, shell, input, renderedName, session, changes } = await openProduct(false);
     expect(input.disabled).toBe(false);

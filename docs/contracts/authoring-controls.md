@@ -210,7 +210,9 @@ Website is an optional navigation panel within the current editor. It MUST NOT
 intercept a host launch or grant access to other resources. Pages uses destinations
 supplied by the embedding application and the current page's permitted overrides.
 Templates uses only admitted patterns. New header and footer content uses the shared
-block editor. Existing `modules` entries remain editable through the corresponding
+block editor. Its detached region draft uses Studio's portable layout revisions, even
+when the page's own layouts admit host fields. The host's allowed block types, versions
+and pattern selection still apply. Existing `modules` entries remain editable through the corresponding
 region's Appearance controls. The editor MUST preserve their order and shared placement
 when editing unrelated settings. See [ADR 0044](../decisions/0044-website-sidebar.md).
 
@@ -240,3 +242,10 @@ share the site draft. Leaving the editor restores the calling context.
 Site save remains an explicit, separately authorized operation. Page JSON, page
 undo and page save never absorb shared blocks. Bound values resolve in the
 current page context and never become literal site content through editing.
+
+### Local field names in the builder
+
+For a host-declared local field block with an Entry-bound value, the outline may use the
+visible Model field label to distinguish fields of the same type. An empty local projection
+may show this label as an editing hint. Hidden fields and unresolved bindings supply no
+hint. The hint never supplies an Entry default, a binding fallback or published content.

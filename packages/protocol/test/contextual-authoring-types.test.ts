@@ -55,6 +55,7 @@ describe('contextual authoring protocol', () => {
     const coreLayout: AuthoringTargetCoreLayout = {
       acceptedChildTypes: ['org.example.catalog/price'],
       includeProductionContent: true,
+      includeProductionPresentation: true,
       rendererRequirements: [
         { capability: 'org.example.renderer/layout', surface: 'preview', versions: '^1.0.0' },
       ],
@@ -87,6 +88,7 @@ describe('contextual authoring protocol', () => {
     expect(Object.keys(target.coreLayout ?? {}).sort()).toEqual([
       'acceptedChildTypes',
       'includeProductionContent',
+      'includeProductionPresentation',
       'rendererRequirements',
     ]);
     expect(target.coreLayout).not.toHaveProperty('revision');

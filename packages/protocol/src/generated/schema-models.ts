@@ -30,7 +30,7 @@ export const GENERATED_TYPESCRIPT_MODEL_METADATA: GeneratedTypeScriptModelMetada
   }),
   schemaCount: 55,
   schemaEpoch: 'https://schemas.kumwe.org/studio/v1/',
-  schemaManifestDigest: 'sha256-MdNCLBhbrXGqq9U7lG/c6LTpxMaGPJVMEgOUh6Y2Zgo=',
+  schemaManifestDigest: 'sha256-DiBzxUORLSlQ7V4oZw/jhXI1iewKE5oYQjKZ9U1cq2U=',
   supportedWireProtocolRange: '0.1.0-draft.2',
 });
 
@@ -675,6 +675,7 @@ export type GeneratedAuthoringTargetCoreLayout = {
     ) &
       string))[];
   includeProductionContent?: boolean;
+  includeProductionPresentation?: boolean;
   rendererRequirements?: [
     GeneratedAuthoringTargetRendererRequirement,
     ...GeneratedAuthoringTargetRendererRequirement[],

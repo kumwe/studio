@@ -2,8 +2,11 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  STUDIO_SITE_REGIONS_CAPABILITY,
+  STUDIO_SITE_STYLE_CAPABILITY,
   createCoreLayoutBlockDefinitions,
   createCoreProductionBlockDefinitions,
+  createCoreProductionPatterns,
 } from '@kumwe/studio-core';
 import {
   STUDIO_CONTRACT_VERSION,
@@ -35,6 +38,7 @@ import {
   createStudioAuthoringSaveIntent,
   mountStudioHosted,
   StudioAuthoringControlRegistry,
+  StudioSiteDesign,
   type StudioHostedHostErrorDetail,
   type StudioHostedSaveCompleteDetail,
   type StudioHostedSaveConfirmationDetail,
@@ -1061,6 +1065,110 @@ describe('hosted browser runtime', () => {
     runtime.dispose();
   });
 
+  it('isolates portable shared layouts from the page’s admitted field slots', async () => {
+    const { configured, session } = coreLayoutScenario({
+      includeProductionContent: true,
+      includeProductionPresentation: true,
+    });
+    const capabilities = configured.session.hostCapabilities;
+    capabilities.capabilities = [
+      ...capabilities.capabilities,
+      STUDIO_SITE_STYLE_CAPABILITY,
+      STUDIO_SITE_REGIONS_CAPABILITY,
+    ];
+    const runtime = await mountStudioHosted(hostedTarget(), configured, {
+      adapter: {
+        currentTimeMilliseconds: () => 0,
+        fetchImplementation: createBrowserAuthoringServer(session).fetch,
+      },
+      identifiers: deterministicIdentifiers(),
+      siteDesign: new StudioSiteDesign({ save: (style) => Promise.resolve(style) }),
+    });
+    const page = runtime.element.blueprintElement;
+    if (!page) throw new Error('Missing page.');
+    await page.updateComplete;
+    for (const selector of [
+      '[data-site-open=website]',
+      '[data-site-open=layout]',
+      '[data-build-region=header]',
+    ]) {
+      const button = page.shadowRoot?.querySelector<HTMLButtonElement>(selector);
+      if (!button) throw new Error('Missing ' + selector);
+      button.click();
+      await page.updateComplete;
+    }
+    const header = page.shadowRoot?.querySelector('kumwe-studio');
+    if (!header) throw new Error('Missing shared region.');
+    await header.updateComplete;
+    const locks = header.document?.dependencyLock.blocks;
+    expect(locks).toEqual(header.configuration?.session.blocks);
+    expect(locks?.find((block) => block.type === 'studio.core/section')?.revision).toBe(
+      'layout-section-r1',
+    );
+    expect(locks?.every((block) => block.type.startsWith('studio.core/'))).toBe(true);
+    expect(
+      page.document?.dependencyLock.blocks.find((block) => block.type === 'studio.core/section')
+        ?.revision,
+    ).toMatch(/^layout-section-h/u);
+    expect(header.diagnostics).toEqual([]);
+    runtime.dispose();
+  });
+
+  it('resolves a mixed starter from the pinned browser and inserts the complete rich-text example', async () => {
+    const scenario = coreLayoutScenario({
+      includeProductionContent: true,
+      includeProductionPresentation: true,
+    });
+    const hero = createCoreProductionPatterns(scenario.session.target.coreLayout).find(
+      ({ id }) => id === 'studio.pattern/hero',
+    );
+    if (!hero) throw new Error('The production catalog must contain a hero starter.');
+    scenario.session.target.contributionDependencies = [
+      ...scenario.session.target.contributionDependencies,
+      {
+        kind: 'pattern',
+        id: 'studio.pattern/hero',
+        versions: hero.version,
+        required: true,
+      },
+    ];
+    for (const lock of hero.blockDependencies) {
+      if (!scenario.configured.session.blocks.some(({ type }) => type === lock.type))
+        scenario.configured.session.blocks.push(lock);
+    }
+    const runtime = await mountCoreLayoutScenario(scenario, hostedTarget());
+    expect(runtime.admittedContributions.patterns).toEqual([hero]);
+    const studio = runtime.element.blueprintElement;
+    if (!studio) throw new Error('The hosted Blueprint shell did not mount.');
+    await studio.updateComplete;
+    studio.selectNode('section-1');
+    await studio.updateComplete;
+    studio.shadowRoot?.querySelector<HTMLButtonElement>('.command-palette-toggle')?.click();
+    await studio.updateComplete;
+    const insert = studio.shadowRoot?.querySelector<HTMLButtonElement>(
+      'button.command-entry[data-command-id="apply-pattern-studio.pattern/hero"]',
+    );
+    expect(insert?.disabled).toBe(false);
+    insert?.click();
+    await studio.updateComplete;
+    const children = runtime.element.snapshot?.state.blueprint.roots[0]?.slots.content;
+    expect(children?.map(({ type }) => type)).toEqual([scenario.block.type, 'studio.core/section']);
+    expect(JSON.stringify(children)).toContain('A portable Studio page.');
+    expect(children?.[1]?.extensions?.['studio.pattern/source']).toEqual({
+      id: hero.id,
+      version: hero.version,
+      revision: hero.revision,
+    });
+    runtime.dispose();
+
+    scenario.configured.session.blocks = scenario.configured.session.blocks.filter(
+      ({ type }) => type !== 'studio.core/rich-text',
+    );
+    await expect(mountCoreLayoutScenario(scenario, hostedTarget())).rejects.toThrow(
+      'requires an unavailable block lock',
+    );
+  });
+
   it('renders only admitted value leaves on the hosted local page as the Entry changes', async () => {
     const scenario = coreLayoutScenario();
     const port = scenario.block.ports[0];
@@ -1528,6 +1636,7 @@ function coreLayoutScenario(
   options: {
     acceptedChildTypes?: readonly QualifiedName[];
     includeProductionContent?: boolean;
+    includeProductionPresentation?: boolean;
     dependencyRequired?: boolean;
     sectionRevision?: string;
   } = {},
@@ -1546,6 +1655,7 @@ function coreLayoutScenario(
   const layout = {
     acceptedChildTypes: [block.type],
     ...(options.includeProductionContent ? { includeProductionContent: true } : {}),
+    ...(options.includeProductionPresentation ? { includeProductionPresentation: true } : {}),
   };
   session.target.coreLayout = {
     ...layout,

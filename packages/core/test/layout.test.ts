@@ -20,6 +20,7 @@ import {
   coreLayoutInitialProperties,
   createCoreLayoutBlockDefinitions,
   createCoreProductionBlockDefinitions,
+  createCoreProductionPatterns,
   resolveCoreLayoutIntent,
   validateBlueprint,
 } from '../src/index.js';
@@ -436,6 +437,65 @@ describe('core layout block family', () => {
         includeProductionContent: true,
       }),
     ).toThrow('reserved Studio type');
+  });
+
+  it.each([true, false])(
+    'opts into production design independently of mixed content (%s)',
+    (includeProductionContent) => {
+      const options = {
+        acceptedChildTypes: ['org.example/price'],
+        includeProductionContent,
+      } as const;
+      const previous = createCoreLayoutBlockDefinitions(options);
+      expect(
+        createCoreLayoutBlockDefinitions({ ...options, includeProductionPresentation: false }),
+      ).toEqual(previous);
+      const designed = createCoreLayoutBlockDefinitions({
+        ...options,
+        includeProductionPresentation: true,
+      });
+      const native = createCoreProductionBlockDefinitions();
+      for (const layout of designed) {
+        const original = previous.find(({ type }) => type === layout.type);
+        const production = native.find(({ type }) => type === layout.type);
+        expect(layout.revision).not.toBe(original?.revision);
+        expect(layout.slots).toEqual(original?.slots);
+        expect(layout.rendererRequirements).toEqual(original?.rendererRequirements);
+        expect(layout.propertySchema).toEqual(production?.propertySchema);
+        expect(layout.propertyControls).toEqual(production?.propertyControls);
+        expect(compileStudioPropertySchema(layout.propertySchema)).toBeDefined();
+      }
+    },
+  );
+
+  it('binds only layout-dependent starters to the exact mixed family and preserves all nodes', () => {
+    const options = {
+      acceptedChildTypes: ['org.example/price'],
+      includeProductionContent: true,
+      includeProductionPresentation: true,
+    } as const;
+    const layouts = createCoreLayoutBlockDefinitions(options);
+    const native = createCoreProductionPatterns();
+    const mixed = createCoreProductionPatterns(options);
+    expect(createCoreProductionPatterns({ ...options, includeProductionContent: false })).toEqual(
+      native,
+    );
+    expect(mixed.map(({ id }) => id)).toEqual(native.map(({ id }) => id));
+    for (const pattern of mixed) {
+      const original = native.find(({ id }) => id === pattern.id);
+      expect(pattern.roots).toEqual(original?.roots);
+      const changed = pattern.blockDependencies.filter(({ type }) =>
+        layouts.some((layout) => layout.type === type),
+      );
+      if (changed.length === 0) {
+        expect(pattern).toEqual(original);
+        continue;
+      }
+      expect(pattern.version).not.toBe(original?.version);
+      expect(pattern.revision).not.toBe(original?.revision);
+      for (const lock of changed)
+        expect(layouts.find(({ type }) => type === lock.type)).toMatchObject(lock);
+    }
   });
 
   it('admits exactly 64 host child types', () => {
