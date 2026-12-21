@@ -205,7 +205,15 @@ async function mount(
   } = {},
 ): Promise<KumweStudioContextualElement> {
   defineKumweStudioContextual();
-  const definition = defineTestBlock({ label: 'Article card', type: 'studio.test/article-card' });
+  const definition = defineTestBlock({
+    label: 'Article card',
+    propertySchema: {
+      additionalProperties: false,
+      properties: { title: { type: 'string' } },
+      type: 'object',
+    },
+    type: 'studio.test/article-card',
+  });
   definition.ports = [
     {
       id: 'headline',
@@ -766,6 +774,44 @@ describe('contextual authoring shell', () => {
         ?.querySelector('[data-field-path="title"] input')
         ?.hasAttribute('disabled'),
     ).toBe(true);
+  });
+
+  it.each(['overrides', 'denied'] as const)(
+    'checks an existing item’s distinct Blueprint against the %s composition policy',
+    async (itemComposition) => {
+      const element = await mount({ itemComposition });
+      if (element.session?.type === undefined) throw new Error('Missing reusable type.');
+      const type = element.session.type;
+      element.session = {
+        ...element.session,
+        type: {
+          ...type,
+          blueprint: { ...type.blueprint, id: 'article-layout', revision: 'article-layout-r4' },
+        },
+      };
+      await element.updateComplete;
+
+      expect(element.diagnostics.map((diagnostic) => diagnostic.code)).toEqual(
+        itemComposition === 'denied' ? ['studio.contextual/type-blueprint-mismatch'] : [],
+      );
+    },
+  );
+
+  it('still checks the exact item Blueprint revision when overrides are allowed', async () => {
+    const element = await mount({ itemComposition: 'overrides' });
+    if (element.session === undefined) throw new Error('Missing session.');
+    const { state } = element.session;
+    element.session = {
+      ...element.session,
+      state: {
+        ...state,
+        blueprint: { ...state.blueprint, revision: 'wrong-item-revision' },
+      },
+    };
+    await element.updateComplete;
+    expect(element.diagnostics.map((diagnostic) => diagnostic.code)).toEqual([
+      'studio.contextual/blueprint-coordinate-mismatch',
+    ]);
   });
 
   it('keeps exact-coordinate mismatches visible and stable across presentation changes', async () => {
