@@ -2063,7 +2063,10 @@ function validateSession(session: AuthoringSessionSnapshot): StudioDiagnostic[] 
         ),
       );
     }
-    if (!sameReference(session.type.blueprint, blueprint)) {
+    if (
+      session.type.authoringPolicy.itemComposition === 'denied' &&
+      !sameReference(session.type.blueprint, blueprint)
+    ) {
       diagnostics.push(
         resourceDiagnostic(
           'studio.contextual/type-blueprint-mismatch',
