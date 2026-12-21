@@ -10,6 +10,13 @@ database schema, routes, Twig names, KIS internals, extension manifests, or auth
 imports or special-cases Producer. Producer never changes Studio's host-neutral shapes, and it does not own App
 content or permission decisions.
 
+Keep the App launch bound to its content item. A local preview canvas alone does
+not enable Website. The host must supply an explicit site design controller and
+the site style capability for an editable Blueprint. Shared block editing also
+requires the site regions capability. The standalone website menu cannot register
+App extensions, supply App navigation or authorize an item save. See
+[Website design](../contracts/authoring-controls.md#website-design).
+
 Terminology in this playbook is exact: “Kumwe App adapter,” “App adapter,” and “App renderer” denote App-owned
 authority, application services, and Twig/KIS delivery supplied behind Producer's reusable PHP realization.
 They do not authorize a direct Studio-to-App wire implementation or a second Studio pin inside the App. This

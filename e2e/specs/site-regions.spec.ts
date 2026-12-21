@@ -72,20 +72,27 @@ test('layout opens an editable shared starter directly and keeps block history t
     );
   const before = await snapshot();
   await studio.locator('.site-launch [data-site-open=website]').click();
-  await expect(studio.locator('.site-home button')).toHaveText([
+  const home = studio.locator('.site-home');
+  await expect(studio.locator('.site-head h2')).toBeFocused();
+  await expect(home.locator('button strong')).toHaveText([
     'Layout',
     'Style',
+    'Menus',
     'Pages',
     'Templates',
-    'Menus',
-    'Modules',
     'Settings',
   ]);
-  await studio.locator('.site-home [data-site-open=layout]').click();
+  const layout = home.getByRole('button', { name: 'Layout', exact: true });
+  await expect(layout).toHaveAccessibleDescription('Header, footer and width');
+  await expect(
+    home.getByRole('button', { name: 'Style', exact: true }),
+  ).toHaveAccessibleDescription('Fonts, colors and effects');
+  await layout.press('Enter');
   for (const area of ['footer', 'header']) {
     const launch = studio.locator('[data-build-region=' + area + ']');
     await launch.click();
     const region = studio.locator('kumwe-studio[data-site-region=' + area + ']');
+    await expect(region.locator('.site-launch button')).toHaveText(['Appearance', 'Menus']);
     const starter = region.locator('[data-region-starter]');
     await expect(region.locator('.preview-stage')).toBeHidden();
     await expect(starter).toBeInViewport();
@@ -103,6 +110,7 @@ test('layout opens an editable shared starter directly and keeps block history t
     await expect(canvas.locator('a[href="/"]')).toHaveText('Home');
     await expect(canvas).toContainText('Site name');
     await region.getByRole('button', { name: 'Appearance', exact: true }).click();
+    await expect(region.locator('.site-shared')).toHaveCount(0);
     const padding = region.locator('.site-panel input[name=padding]');
     await padding.fill('37');
     await padding.press('Tab');

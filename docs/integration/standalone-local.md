@@ -74,15 +74,18 @@ to offer alternatives. Choosing a role on a block keeps it linked to that level 
 the design changes. A direct override affects only the property you selected.
 From a heading, **Edit global typography** opens the matching level. Back returns to the heading.
 
-**Layout** controls the header, footer and page width. **Menus** manages links and
-**Modules** arranges shared content in the header, footer or both. **Templates**
+**Layout** controls the header, footer and page width. **Menus** manages navigation
+links. **Templates**
 opens the available patterns. **Pages** lists the destinations supplied by the embedding
 application. Search by name, or expand **This page only** to override the
 website typography on the current page.
 
 Open **Website → Layout → Footer** to arrange blocks. Choose a ready-made
 layout, start with empty columns or add a single block. **Appearance** sets the
-background, spacing and border. **Menus** and **Modules** edit shared items.
+background, spacing and border. Use **Menus** for shared links and add regular blocks
+for text, buttons and other content. An imported profile with existing `modules`
+shows **Shared items** under **Appearance** for the relevant region. An item set
+to appear in both places updates the header and footer together.
 The same controls are available under **Header**. Return to **Layout** to see the
 result on your page. Click a shared area on the canvas to reopen it. The shared layout belongs to the website style. Reuse the
 same profile on each page to keep all pages in sync. To change text from an

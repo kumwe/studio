@@ -76,9 +76,7 @@ describe('Site-wide settings', () => {
     expect(placement()).toBeNull();
   });
 
-  it('starts new links and modules in the current region without moving an existing menu', () => {
-    const modules = mount('modules', {}, 'footer');
-    expect(modules.find('form [name=position]')).toHaveProperty('value', 'footer');
+  it('starts new links in the current region without moving an existing menu', () => {
     for (const existing of [undefined, 'header'] as const) {
       const { style, change, find } = mount(
         'menus',
@@ -166,40 +164,73 @@ describe('Site-wide settings', () => {
     expect(style()).toEqual(original);
   });
 
-  it('creates shared modules, validates destinations, edits placement and reorders without changing the menu', async () => {
+  it('only shows saved items in the region where they appear and never offers a creation form', () => {
+    const site: StudioSiteStyle = {
+      modules: [{ kind: 'text', position: 'footer', label: 'Contact' }],
+    };
+    for (const section of ['headerStyle', 'footerStyle'] as const) {
+      expect(mount(section).container.querySelector('.site-shared, form')).toBeNull();
+    }
+    expect(mount('headerStyle', site).container.querySelector('.site-shared')).toBeNull();
+    const { container, find } = mount('footerStyle', site);
+    expect(find('.site-shared')).toHaveProperty('open', false);
+    expect(find('.site-shared [name=label]')).toHaveProperty('value', 'Contact');
+    expect(container.querySelector('form, [name=url], [name=kind]')).toBeNull();
+  });
+
+  it('edits and reorders saved shared items without disturbing the other region, blocks or menu', async () => {
     const menu = [{ label: 'Docs', url: '/docs' }];
-    const { change, style, find } = mount('modules', { menu });
-    const add = () => find('form').dispatchEvent(new Event('submit', { cancelable: true }));
-    change('form [name=kind]', 'button');
-    change('form [name=position]', 'both');
-    change('form [name=label]', 'Get help');
-    change('form [name=url]', '//external.example/path');
-    add();
-    expect(style()).toEqual({ menu });
-    change('form [name=url]', '/help');
-    add();
-    change('form [name=kind]', 'divider');
-    change('form [name=position]', 'footer');
-    add();
-    expect(style().modules).toEqual([
-      { kind: 'button', position: 'both', label: 'Get help', url: '/help' },
-      { kind: 'divider', position: 'footer' },
-    ]);
-    change('details [name=position]', 'header');
-    change('details [name=label]', 'Support');
-    change('details [name=url]', 'https://example.org/help');
-    find('details button:nth-child(2)').click();
+    const footerBlocks = createCoreProductionPatterns().find(
+      (item) => item.id === 'studio.pattern/article',
+    )?.roots;
+    if (!footerBlocks) throw new Error('Missing article');
+    const header = { kind: 'heading', position: 'header', label: 'News' } as const;
+    const link = { kind: 'button', position: 'both', label: 'Help', url: '/help' } as const;
+    const divider = { kind: 'divider', position: 'footer' } as const;
+    const { change, style, find, container } = mount('footerStyle', {
+      menu,
+      footerBlocks,
+      modules: [link, header, divider],
+    });
+    find('.site-shared > summary').click();
+    find('details[name=site-item] summary').click();
+    expect(container.querySelectorAll('details[name=site-item]')).toHaveLength(2);
+    change('[name=url]', '//external.example/path');
+    expect(style().modules?.[0]).toEqual(link);
+    expect(find('[name=url] + small').textContent).toBe('studio.shell/site-control-addresses');
+    change('[name=label]', 'Support');
+    change('[name=url]', 'https://example.org/help');
+    const updated = { ...link, label: 'Support', url: 'https://example.org/help' };
+    find('.site-menu-actions button:nth-child(2)').click();
     await Promise.resolve();
+    expect(style()).toEqual({ menu, footerBlocks, modules: [divider, updated, header] });
+    expect(document.activeElement).toBe(find('details[name=site-item][open] summary'));
+    expect(document.activeElement?.textContent).toContain('Support');
+    change('details[name=site-item][open] [name=position]', 'header');
+    await Promise.resolve();
+    expect(document.activeElement?.textContent).toContain('studio.shell/site-control-divider');
+    find('.site-menu-actions button:last-child').click();
+    await Promise.resolve();
+    expect(container.querySelector('.site-shared')).toBeNull();
+    expect(document.activeElement).toBe(
+      find('[name=footer]').closest('details')?.querySelector('summary'),
+    );
     expect(style()).toEqual({
       menu,
-      modules: [
-        { kind: 'divider', position: 'footer' },
-        { kind: 'button', position: 'header', label: 'Support', url: 'https://example.org/help' },
-      ],
+      footerBlocks,
+      modules: [{ ...updated, position: 'header' }, header],
     });
-    find('details[open] button:last-child').click();
-    expect(style().modules).toEqual([{ kind: 'divider', position: 'footer' }]);
   });
+
+  it('keeps an intervening footer item in place when swapping two shared items in the header', () => {
+    const first = { kind: 'text', position: 'both', label: 'Hello' } as const;
+    const footer = { kind: 'divider', position: 'footer' } as const;
+    const last = { kind: 'text', position: 'both', label: 'Goodbye' } as const;
+    const { find, style } = mount('headerStyle', { modules: [first, footer, last] });
+    find('.site-menu-actions button:nth-child(2)').click();
+    expect(style().modules).toEqual([last, footer, first]);
+  });
+
   it('keeps draft links until a valid destination is added and preserves focus through moves', async () => {
     const home = { label: 'Home', url: '/' };
     const { style, find, change } = mount('menus', { menu: [home] });

@@ -194,6 +194,10 @@ describe('hosted browser runtime', () => {
     ]);
     expect(runtime.admittedContributions.patterns).toEqual([]);
     expect(blueprint.shadowRoot?.querySelectorAll('.palette button')).toHaveLength(1);
+    // A local canvas is not a grant to edit an entire website.
+    expect(
+      blueprint.shadowRoot?.querySelector('.site-launch, .site-panel, [data-site-open]'),
+    ).toBeNull();
     // A hosted session that never enabled host preview still gets a rendered
     // page: the explicit local canvas, labelled as non-authoritative, with the
     // renderer's responsive widths. It is not a fallback for a failed preview.

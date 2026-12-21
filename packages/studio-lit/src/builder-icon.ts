@@ -75,6 +75,8 @@ const paths = new Map<string, string>([
   ['tablet', 'M4 2h16v20H4ZM11 19h2'],
   ['mobile', 'M7 3h10v18H7ZM11 18h2'],
   ['laptop', 'M4 5h16v11H4ZM4 16l-2 3h20l-2-3'],
+  ['website', 'M3 12a9 9 0 1 1 18 0 9 9 0 1 1-18 0ZM3 12h18M12 3c-5 4-5 14 0 18 5-4 5-14 0-18Z'],
+  ['next', 'M9 6l6 6-6 6'],
   ['library', 'M3 4h5v16H3ZM8 4h5v16H8ZM14 5l4-1 4 15-4 1Z'],
   ['layout', frame + 'M2 9h20M9 9v11'],
   ['layers', 'M12 2l10 5-10 5L2 7ZM2 12l10 5 10-5M2 17l10 5 10-5'],
