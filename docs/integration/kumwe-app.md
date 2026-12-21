@@ -81,6 +81,12 @@ those four definitions, including their derived revisions, by calling the pinned
 step. It declares the same options as the target's `coreLayout`, and migrates stored `layout-<name>-r1` locks
 forward. It never hand-builds or hand-writes them.
 
+To place Studio headings, images and other production blocks beside App field blocks within one
+section, pass `includeProductionContent: true` both to the factory and in the target's `coreLayout`.
+Regenerate the four layout locks and migrate existing compositions before enabling that target.
+Only lock production blocks whose preview and public renderers the host supports. The flag does
+not make a production starter pattern with different layout locks compatible.
+
 Studio remains on the governed beta lane while qualification is completed. The required landing order for
 each further coordinate is:
 

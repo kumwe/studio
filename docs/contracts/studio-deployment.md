@@ -214,7 +214,7 @@ present in the resolved session before its precompiled control can run. Without 
 matching grant, the adapter remains available for inspection. A dynamic block declares typed ports and
 query or resource bindings. The server resolves and authorizes their data through configured host ports.
 
-A target MAY declare `coreLayout: {acceptedChildTypes, rendererRequirements?}`. Hosted Studio then replaces
+A target MAY declare `coreLayout: {acceptedChildTypes, includeProductionContent?, rendererRequirements?}`. Hosted Studio then replaces
 the four production layout definitions with `createCoreLayoutBlockDefinitions(coreLayout)` for that session.
 `acceptedChildTypes` lists at most 64 entries, layout types included. Every listed type other than the layout
 family MUST be a `block-definition` the target admits through a `required: true` contribution dependency; a
@@ -229,6 +229,12 @@ Changing them means regenerating the definitions from the pinned package and mig
 activated at runtime cannot join layout slots until then. A production starter pattern whose block dependencies
 lock a production layout revision (`layout-<name>-r1`) cannot be admitted beside `coreLayout`; hosted policy
 refuses it because its dependency lock is unavailable (ADR 0038).
+
+When `includeProductionContent` is true, the layout slots also accept the pinned production catalog's
+ordinary section children. This option never adds definitions to the session. A first-party block still
+requires its exact session lock. The target MUST continue to list only host types or layout types in
+`acceptedChildTypes`. Omitting the option or setting it to false preserves the original derived revisions.
+See ADR 0045.
 
 ## HTTP routing
 

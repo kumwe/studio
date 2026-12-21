@@ -410,6 +410,34 @@ describe('core layout block family', () => {
     );
   });
 
+  it('mixes only ordinary production children with host slots on explicit opt-in', () => {
+    const options = { acceptedChildTypes: ['org.example/price'] } as const;
+    const defaults = createCoreLayoutBlockDefinitions(options);
+    expect(
+      createCoreLayoutBlockDefinitions({ ...options, includeProductionContent: false }),
+    ).toEqual(defaults);
+    const mixed = createCoreLayoutBlockDefinitions({ ...options, includeProductionContent: true });
+    const production = createCoreProductionBlockDefinitions();
+    for (const definition of mixed) {
+      const original = defaults.find(({ type }) => type === definition.type);
+      expect(definition.revision).not.toBe(original?.revision);
+      expect(definition.rendererRequirements).toEqual(original?.rendererRequirements);
+      const ordinary = production.find(({ type }) => type === definition.type);
+      const children = definition.slots[0]?.accepts.types;
+      expect(children).toEqual(
+        [...(ordinary?.slots[0]?.accepts.types ?? []), 'org.example/price'].sort(),
+      );
+      expect(children).toContain('studio.core/heading');
+      expect(children).not.toContain('studio.core/tab');
+    }
+    expect(() =>
+      createCoreLayoutBlockDefinitions({
+        acceptedChildTypes: ['studio.core/heading'],
+        includeProductionContent: true,
+      }),
+    ).toThrow('reserved Studio type');
+  });
+
   it('admits exactly 64 host child types', () => {
     const types = Array.from({ length: 64 }, (_, index): BlockType => `org.example/block-${index}`);
     const [section] = createCoreLayoutBlockDefinitions({ acceptedChildTypes: types });

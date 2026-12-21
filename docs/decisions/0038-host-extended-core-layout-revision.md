@@ -1,6 +1,7 @@
 # ADR 0038: A host-extended core layout family has its own derived revision
 
 - Status: proposed
+- Amended by [ADR 0045](0045-mixed-layout-content.md) for opt-in production content.
 - Scope: core layout definition identity, hosted admission of host child types, `target.coreLayout`
 - Amends: [ADR 0022](0022-core-layout-block-family.md), [ADR 0026](0026-production-block-catalog.md)
 

@@ -16,7 +16,7 @@
           "file": "authoring-session.example.json"
         },
         {
-          "digest": "sha256-XKA3MDsQTNVYot5/q7JmSB6VJyapL6xKt6+nPYTB33A=",
+          "digest": "sha256-ShAAc7929lNjrWn2aePQ+bWbjlJTwC2hJ3AcYNPjChM=",
           "file": "authoring-target.core-layout.example.json"
         },
         {
@@ -1004,7 +1004,7 @@
           "file": "authoring-target.core-layout-missing-types.json"
         },
         {
-          "digest": "sha256-0cym+eo1rsWqw2VkCcvBCaeTnO820+oXnCK9oMpS8/0=",
+          "digest": "sha256-hEXDBKYsuCBmeWxbI6tog+8iq8YBoILs0JDaDkUoIFs=",
           "file": "authoring-target.core-layout-reserved-type.json"
         },
         {

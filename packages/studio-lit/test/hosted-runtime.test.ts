@@ -1027,6 +1027,40 @@ describe('hosted browser runtime', () => {
     runtime.dispose();
   });
 
+  it('inserts a locked production heading beside a host field and keeps unlocked blocks unavailable', async () => {
+    const scenario = coreLayoutScenario({ includeProductionContent: true });
+    const heading = createCoreProductionBlockDefinitions().find(
+      ({ type }) => type === 'studio.core/heading',
+    );
+    if (!heading) throw new Error('The pinned production catalog must contain a heading.');
+    scenario.configured.session.blocks.push({
+      type: heading.type,
+      version: heading.version,
+      revision: heading.revision,
+    });
+    const runtime = await mountCoreLayoutScenario(scenario, hostedTarget());
+    const studio = runtime.element.blueprintElement;
+    if (!studio) throw new Error('The hosted Blueprint shell did not mount.');
+    await studio.updateComplete;
+    const admitted = runtime.admittedContributions.blockDefinitions.map(({ type }) => type);
+    expect(admitted).toContain(heading.type);
+    expect(admitted).not.toContain('studio.core/image');
+    studio.selectNode('section-1');
+    await studio.updateComplete;
+    studio.shadowRoot?.querySelector<HTMLButtonElement>('.command-palette-toggle')?.click();
+    await studio.updateComplete;
+    const insert = studio.shadowRoot?.querySelector<HTMLButtonElement>(
+      `button.command-entry[data-command-id="insert-${heading.type}@${heading.version}"]`,
+    );
+    expect(insert?.disabled).toBe(false);
+    insert?.click();
+    await studio.updateComplete;
+    const children = runtime.element.snapshot?.state.blueprint.roots[0]?.slots.content;
+    expect(children?.map(({ type }) => type)).toEqual([scenario.block.type, heading.type]);
+    expect(studio.diagnostics.filter(({ code }) => code.endsWith('slot-rejects-type'))).toEqual([]);
+    runtime.dispose();
+  });
+
   it('renders only admitted value leaves on the hosted local page as the Entry changes', async () => {
     const scenario = coreLayoutScenario();
     const port = scenario.block.ports[0];
@@ -1493,6 +1527,7 @@ interface CoreLayoutScenario {
 function coreLayoutScenario(
   options: {
     acceptedChildTypes?: readonly QualifiedName[];
+    includeProductionContent?: boolean;
     dependencyRequired?: boolean;
     sectionRevision?: string;
   } = {},
@@ -1508,8 +1543,15 @@ function coreLayoutScenario(
       versions: block.version,
     },
   ];
-  session.target.coreLayout = { acceptedChildTypes: options.acceptedChildTypes ?? [block.type] };
-  const family = createCoreLayoutBlockDefinitions({ acceptedChildTypes: [block.type] });
+  const layout = {
+    acceptedChildTypes: [block.type],
+    ...(options.includeProductionContent ? { includeProductionContent: true } : {}),
+  };
+  session.target.coreLayout = {
+    ...layout,
+    acceptedChildTypes: options.acceptedChildTypes ?? layout.acceptedChildTypes,
+  };
+  const family = createCoreLayoutBlockDefinitions(layout);
   const section = family[0];
   if (section === undefined) throw new Error('The layout factory returns the section first.');
   const priceNode = (id: string): BlueprintNode => ({
