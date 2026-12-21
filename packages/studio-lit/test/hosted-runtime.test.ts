@@ -1127,7 +1127,7 @@ describe('hosted browser runtime', () => {
       ...scenario.session.target.contributionDependencies,
       {
         kind: 'pattern',
-        id: hero.id,
+        id: 'studio.pattern/hero',
         versions: hero.version,
         required: true,
       },
