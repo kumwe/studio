@@ -1,5 +1,24 @@
 # @kumwe/studio
 
+## 0.1.0-beta.24
+
+### Patch Changes
+
+- [#118](https://github.com/kumwe/studio/pull/118) [`98995e8`](https://github.com/kumwe/studio/commit/98995e8e356a9a46110ebc77fc37b258f4a02401) Thanks [@Rolinevdm](https://github.com/Rolinevdm)! - Respect the reusable type's item composition policy when validating the active Blueprint. An item
+  with an authorized layout override can open without a false mismatch diagnostic. Studio still
+  checks the item's exact Blueprint coordinates and enforces the type's layout when overrides are denied.
+
+- [#118](https://github.com/kumwe/studio/pull/118) [`bde5865`](https://github.com/kumwe/studio/commit/bde58651e55d2a68d04d0eca6f75f46d6b2e08b2) Thanks [@Rolinevdm](https://github.com/Rolinevdm)! - Allow host layout slots to accept ordinary production blocks alongside required host fields by setting
+  `includeProductionContent: true` in the layout factory and the target's `coreLayout`. Hosts opting in
+  must regenerate the layout revisions and migrate their locks. Existing layouts keep their revisions by default.
+- Updated dependencies [[`bde5865`](https://github.com/kumwe/studio/commit/bde58651e55d2a68d04d0eca6f75f46d6b2e08b2)]:
+  - @kumwe/studio-core@0.1.0-beta.24
+  - @kumwe/studio-protocol@0.1.0-beta.24
+  - @kumwe/studio-preview@0.1.0-beta.24
+  - @kumwe/studio-renderer-web@0.1.0-beta.24
+  - @kumwe/studio-media@0.1.0-beta.24
+  - @kumwe/studio-rich-text@0.1.0-beta.24
+
 ## 0.1.0-beta.23
 
 ### Patch Changes
