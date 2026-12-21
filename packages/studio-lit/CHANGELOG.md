@@ -1,5 +1,27 @@
 # @kumwe/studio
 
+## 0.1.0-beta.25
+
+### Patch Changes
+
+- [#120](https://github.com/kumwe/studio/pull/120) [`8010e0a`](https://github.com/kumwe/studio/commit/8010e0a3e03f0a508583990c08dc7a696a23fe52) Thanks [@Rolinevdm](https://github.com/Rolinevdm)! - Hosts can opt into the native layout design controls with `includeProductionPresentation: true`.
+  Regenerate and migrate layout locks before enabling the option. With `includeProductionContent: true`,
+  request the exact versions returned by `createCoreProductionPatterns(coreLayout)` to use Studio's
+  starter patterns alongside host fields without shipping pattern trees in deployment JSON.
+
+- [#120](https://github.com/kumwe/studio/pull/120) [`8010e0a`](https://github.com/kumwe/studio/commit/8010e0a3e03f0a508583990c08dc7a696a23fe52) Thanks [@Rolinevdm](https://github.com/Rolinevdm)! - Identify bound host fields by their Model labels in the outline and show a label on the local
+  canvas while a field is empty. These hints leave the Entry and published page unchanged.
+
+  Keep shared headers and footers on portable layout revisions when a page uses host-specific field slots.
+
+- Updated dependencies [[`8010e0a`](https://github.com/kumwe/studio/commit/8010e0a3e03f0a508583990c08dc7a696a23fe52)]:
+  - @kumwe/studio-core@0.1.0-beta.25
+  - @kumwe/studio-protocol@0.1.0-beta.25
+  - @kumwe/studio-preview@0.1.0-beta.25
+  - @kumwe/studio-renderer-web@0.1.0-beta.25
+  - @kumwe/studio-media@0.1.0-beta.25
+  - @kumwe/studio-rich-text@0.1.0-beta.25
+
 ## 0.1.0-beta.24
 
 ### Patch Changes
