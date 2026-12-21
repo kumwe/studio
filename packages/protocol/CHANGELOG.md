@@ -1,5 +1,13 @@
 # @kumwe/studio-protocol
 
+## 0.1.0-beta.24
+
+### Patch Changes
+
+- [#118](https://github.com/kumwe/studio/pull/118) [`bde5865`](https://github.com/kumwe/studio/commit/bde58651e55d2a68d04d0eca6f75f46d6b2e08b2) Thanks [@Rolinevdm](https://github.com/Rolinevdm)! - Allow host layout slots to accept ordinary production blocks alongside required host fields by setting
+  `includeProductionContent: true` in the layout factory and the target's `coreLayout`. Hosts opting in
+  must regenerate the layout revisions and migrate their locks. Existing layouts keep their revisions by default.
+
 ## 0.1.0-beta.23
 
 No changes in this release.
