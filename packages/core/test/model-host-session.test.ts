@@ -275,9 +275,7 @@ describe('host-session model projection surface', () => {
       { id: 'studio.test/model', version: 'not semver' },
       { id: 'studio.test/model', privateHint: true, version: '1.0.0' },
     ]) {
-      await expect(handle.models?.get(reference as never)).rejects.toBeInstanceOf(
-        StudioHostSessionError,
-      );
+      await expect(handle.models?.get(reference)).rejects.toBeInstanceOf(StudioHostSessionError);
     }
     expect(identifiers.operations).toHaveLength(attempts);
   });
