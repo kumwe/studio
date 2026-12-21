@@ -1,5 +1,13 @@
 # @kumwe/studio-media
 
+## 0.1.0-beta.23
+
+### Patch Changes
+
+- [#114](https://github.com/kumwe/studio/pull/114) [`aa28c06`](https://github.com/kumwe/studio/commit/aa28c063ae0fce3f03a2520bb2b8ab367ec4e557) Thanks [@dependabot](https://github.com/apps/dependabot)! - Rebuild the published JavaScript with Vite 8.4.4 and Rolldown 1.5.1. Hosts should update the editor and renderer assets together with their integrity hashes. The portable document format and host API are unchanged.
+- Updated dependencies []:
+  - @kumwe/studio-protocol@0.1.0-beta.23
+
 ## 0.1.0-beta.22
 
 ### Patch Changes
