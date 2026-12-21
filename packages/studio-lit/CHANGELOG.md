@@ -1,5 +1,18 @@
 # @kumwe/studio
 
+## 0.1.0-beta.22
+
+### Patch Changes
+
+- [#115](https://github.com/kumwe/studio/pull/115) [`df16bfc`](https://github.com/kumwe/studio/commit/df16bfc99cb47983cb07e5b7b3e42d80f8182569) Thanks [@Rolinevdm](https://github.com/Rolinevdm)! - Give Layout and Style visual shortcuts in Website, show available page and design tools with descriptions, and remove Modules from the sidebar. Build shared content with normal header and footer blocks. Existing shared items remain editable in Appearance. Hosted editors keep their own content, capabilities and save flow.
+- Updated dependencies [[`df16bfc`](https://github.com/kumwe/studio/commit/df16bfc99cb47983cb07e5b7b3e42d80f8182569)]:
+  - @kumwe/studio-protocol@0.1.0-beta.22
+  - @kumwe/studio-core@0.1.0-beta.22
+  - @kumwe/studio-media@0.1.0-beta.22
+  - @kumwe/studio-preview@0.1.0-beta.22
+  - @kumwe/studio-renderer-web@0.1.0-beta.22
+  - @kumwe/studio-rich-text@0.1.0-beta.22
+
 ## 0.1.0-beta.21
 
 ### Patch Changes
