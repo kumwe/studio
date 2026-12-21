@@ -206,6 +206,14 @@ The site editor requires an editable Blueprint context, a local authoring canvas
 `studio.renderer/site-style` support. Host previews and public delivery remain host decisions.
 A failed host save MUST retain the unsaved draft and MUST NOT report local success.
 
+Website is an optional navigation panel within the current editor. It MUST NOT
+intercept a host launch or grant access to other resources. Pages uses destinations
+supplied by the embedding application and the current page's permitted overrides.
+Templates uses only admitted patterns. New header and footer content uses the shared
+block editor. Existing `modules` entries remain editable through the corresponding
+region's Appearance controls. The editor MUST preserve their order and shared placement
+when editing unrelated settings. See [ADR 0044](../decisions/0044-website-sidebar.md).
+
 Style → Typography edits the defaults and two alternate choices for Body and each heading
 level. Pages → This page only exposes optional page overrides. Without a website editor,
 an authorized page can expose the same disclosure on its outline. A block can reset to inherited choices or
@@ -219,7 +227,7 @@ owns page navigation and any storage across reloads. See [ADR 0041](../decisions
 In a writable local Blueprint session with a website design, a host advertising
 both `studio.renderer/site-style` and `studio.renderer/site-regions` at `1.0.0` can
 offer a separate block workspace for the header or footer. A host advertising only
-the original site style capability retains the original design controls. An
+the original site style capability retains the surface and saved item controls. An
 unsupported editor must not load a shared block layout as editable page content.
 
 The editor MUST isolate selection, command history and node identity from the page,

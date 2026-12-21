@@ -1,5 +1,5 @@
 import { STUDIO_SITE_STYLE_MAX_BYTES } from '@kumwe/studio-core';
-import { css, html, nothing, type CSSResult, type TemplateResult } from 'lit';
+import { css, html, nothing, svg, type CSSResult, type TemplateResult } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import type { StudioSiteStyle, StudioSiteTextPart } from '@kumwe/studio-protocol';
 import type { StudioMessageKey } from './messages.js';
@@ -17,7 +17,6 @@ const panels = {
   pages: 'studio.shell/site-pages',
   templates: 'studio.shell/site-templates',
   menus: 'studio.shell/site-menus',
-  modules: 'studio.shell/site-modules',
   settings: 'studio.shell/site-settings',
   global: 'studio.shell/site-global',
   typography: 'studio.shell/site-typography',
@@ -29,16 +28,6 @@ const panels = {
 } as const;
 
 export type SiteView = keyof typeof panels;
-const hints: Partial<Record<SiteView, StudioMessageKey>> = {
-  layout: 'studio.shell/site-layout-hint',
-  style: 'studio.shell/site-style-hint',
-  pages: 'studio.shell/site-pages-hint',
-  templates: 'studio.shell/site-templates-hint',
-  menus: 'studio.shell/site-menus-hint',
-  modules: 'studio.shell/site-modules-hint',
-  settings: 'studio.shell/site-settings-hint',
-};
-
 interface PanelOptions {
   parent?: SiteView | undefined;
   buildRegion?: ((region: 'header' | 'footer') => void) | undefined;
@@ -76,8 +65,6 @@ export function renderSitePanel(options: PanelOptions): TemplateResult {
   const saving = design.status === 'saving';
   const onChange = options.edit ?? ((next: StudioSiteStyle) => design.edit(next));
   const row = (target: SiteView) => {
-    const hint =
-      view === 'website' && (target !== 'settings' || design.downloadable) && hints[target];
     const label = t(panels[target]);
     const area =
       target === 'headerStyle' ? 'header' : target === 'footerStyle' ? 'footer' : undefined;
@@ -87,12 +74,73 @@ export function renderSitePanel(options: PanelOptions): TemplateResult {
       class="site-row"
       data-site-open=${target}
       data-build-region=${builder ? area : nothing}
-      title=${hint ? t(hint) : builder ? t(area === 'header' ? 'studio.shell/site-build-header' : 'studio.shell/site-build-footer') : nothing}
+      title=${builder ? t(area === 'header' ? 'studio.shell/site-build-header' : 'studio.shell/site-build-footer') : nothing}
       @click=${() => (area && buildRegion ? buildRegion(area) : open(target))}
     >
       ${label}
     </button>`;
   };
+
+  function home() {
+    const destination = (target: SiteView, icon: TemplateResult, hint: StudioMessageKey) =>
+      html`<button
+        type="button"
+        class="site-row"
+        data-site-open=${target}
+        aria-labelledby="site-label-${target}"
+        aria-describedby="site-hint-${target}"
+        @click=${() => open(target)}
+      >
+        ${icon}
+        <span>
+          <strong id="site-label-${target}">${t(panels[target])}</strong>
+          <small id="site-hint-${target}">${t(hint)}</small>
+        </span>
+        ${target === 'layout' || target === 'style' ? nothing : builderIcon('next')}
+      </button>`;
+
+    const layout = html`<svg class="site-art" viewBox="0 0 54 36" aria-hidden="true">
+      <rect
+        x="1"
+        y="1"
+        width="52"
+        height="34"
+        rx="4"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+      />
+      <path d="M1 9h52M1 27h52M21 9v18" stroke="currentColor" stroke-width="1.5" />
+      <path
+        d="M6 5h9m23 0h2m3 0h2m3 0h1"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-width="2"
+      />
+      <rect x="25" y="13" width="24" height="10" rx="1" fill="currentColor" opacity=".2" />
+    </svg>`;
+    const style = html`<svg class="site-art" viewBox="0 0 54 36" aria-hidden="true">
+      <text x="0" y="28" font-size="29" font-family="Georgia,serif" fill="currentColor">Aa</text>
+      ${[
+        site.link ?? '#3157d5',
+        site.button?.background ?? '#28ac9d',
+        site.background ?? '#f6b974',
+      ].map(
+        (color, i) =>
+          svg`<circle cx="46" cy=${6 + i * 12} r="5" fill=${color} stroke="currentColor" stroke-opacity=".18" />`,
+      )}
+    </svg>`;
+    return html`<div class="site-home">
+      <div class="site-design">
+        ${destination('layout', layout, 'studio.shell/site-layout-hint')}
+        ${destination('style', style, 'studio.shell/site-style-hint')}
+      </div>
+      ${destination('menus', builderIcon('link'), 'studio.shell/site-menus-hint')}
+      ${design.pages.length || options.pageOptions !== nothing ? destination('pages', builderIcon('page'), design.pages.length ? 'studio.shell/site-pages-hint' : 'studio.shell/site-current-hint') : nothing}
+      ${options.templates ? destination('templates', builderIcon('library'), 'studio.shell/site-templates-hint') : nothing}
+      ${destination('settings', builderIcon('settings'), design.downloadable ? 'studio.shell/site-settings-hint' : 'studio.shell/site-reset')}
+    </div>`;
+  }
 
   async function importStyle(event: Event): Promise<void> {
     const input = event.currentTarget;
@@ -112,10 +160,7 @@ export function renderSitePanel(options: PanelOptions): TemplateResult {
   function contents(): TemplateResult | typeof nothing {
     switch (view) {
       case 'website':
-        return html`<div class="site-home">
-          ${row('layout')}${row('style')}${row('pages')}
-          ${options.templates ? row('templates') : nothing}${row('menus')}${row('modules')}${row('settings')}
-        </div>`;
+        return home();
       case 'style':
         return html`<h3>${t('studio.shell/site-general')}</h3>
           ${row('global')}${row('typography')}
@@ -209,7 +254,7 @@ export function renderSitePanel(options: PanelOptions): TemplateResult {
       <button type="button" class="panel-back" @click=${back}>
         ${builderIcon('left')}${t('studio.shell/panel-back-to', { label: backLabel })}
       </button>
-      <h2 tabindex="-1" ?hidden=${view === 'website'}>${t(panels[view])}</h2>
+      <h2 tabindex="-1">${t(panels[view])}</h2>
       <div
         class="site-history"
         ?hidden=${!!options.region || (view === 'website' && !design.canUndo && !design.canRedo)}
@@ -287,8 +332,7 @@ export const sitePanelStyles: CSSResult = css`
     text-align: start;
   }
   .site-history[hidden],
-  .site-scope[hidden],
-  .site-head h2[hidden] {
+  .site-scope[hidden] {
     display: none;
   }
   .site-head h2 {
@@ -298,6 +342,11 @@ export const sitePanelStyles: CSSResult = css`
     font-weight: 550;
     letter-spacing: 0.01em;
     text-transform: uppercase;
+  }
+  [data-site-panel='website'] .site-head h2 {
+    font-size: 1.25rem;
+    letter-spacing: -0.02em;
+    text-transform: none;
   }
   .site-head:dir(rtl) .panel-back svg {
     transform: scaleX(-1);
@@ -341,15 +390,72 @@ export const sitePanelStyles: CSSResult = css`
     box-sizing: border-box;
     line-height: 1.4;
   }
-  .site-home {
-    margin-block-start: clamp(1rem, 8vh, 6rem);
+  .site-launch [data-site-open='website'] {
+    color: var(--studio-primary);
+    gap: 0.5rem;
+    font-size: 0.825rem;
   }
   .site-home .site-row {
-    justify-content: center;
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    font-weight: 525;
-    letter-spacing: 0.02em;
+    gap: 0.8rem;
+    padding: 0.9rem 0.6rem;
+    border-radius: 0.55rem;
+  }
+  .site-home .site-row > span {
+    flex: 1;
+    min-inline-size: 0;
+  }
+  .site-home strong,
+  .site-home small {
+    display: block;
+  }
+  .site-home strong {
+    font-size: 0.875rem;
+    font-weight: 550;
+  }
+  .site-home small {
+    color: var(--studio-muted);
+    margin-block-start: 0.2rem;
+    font-size: 0.75rem;
+    font-weight: 400;
+  }
+  .site-home .builder-icon,
+  .site-launch [data-site-open='website'] svg {
+    font-size: 1.125rem;
+  }
+  .site-home .builder-icon:last-child,
+  .site-launch [data-site-open='website'] svg:last-child {
+    font-size: 0.875rem;
+    color: var(--studio-muted);
+  }
+  .site-home:dir(rtl) .builder-icon:last-child,
+  .site-launch:dir(rtl) [data-site-open='website'] svg:last-child {
+    transform: scaleX(-1);
+  }
+  .site-design {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr));
+    gap: 0.625rem;
+    margin-block-end: 0.75rem;
+  }
+  .site-design .site-row {
+    align-items: flex-start;
+    flex-direction: column;
+    background: var(--studio-panel);
+    border: 1px solid var(--studio-border);
+    padding: 0.875rem 0.75rem;
+  }
+  .site-art {
+    width: 2.875rem;
+    color: var(--studio-primary);
+    direction: ltr;
+  }
+  .site-design .site-row:last-child .site-art {
+    color: inherit;
+  }
+  .site-panel .site-home .site-row:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--studio-primary) 6%, var(--studio-panel));
+    color: var(--studio-primary);
+    border-color: var(--studio-primary);
   }
   .site-panel .current-page {
     font-weight: 550;

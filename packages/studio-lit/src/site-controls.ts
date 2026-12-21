@@ -11,7 +11,6 @@ interface Controls {
     | 'layout'
     | 'headerStyle'
     | 'footerStyle'
-    | 'modules'
     | 'menus'
     | 'global'
     | 'button'
@@ -136,28 +135,28 @@ export function renderSiteControls(options: Controls): TemplateResult {
   function controls(): TemplateResult {
     const label = (field: 'header' | 'footer', title: StudioMessageKey) =>
       html`<details ?open=${!!site[field] || !site[`${field}Blocks`]?.length}>
-        <summary>${t(title)}</summary>
-        <input
-          aria-label=${t(title)}
-          maxlength="500"
-          name=${field}
-          .value=${site[field] ?? ''}
-          @change=${(event: Event) => {
-            const input = event.currentTarget;
-            if (!(input instanceof HTMLInputElement)) return;
-            const value = input.value.trim() || undefined;
-            const next = patch(site, field, value);
-            if (!valid(input, next, t('studio.shell/site-control-invalid'))) {
-              input.value = site[field] ?? '';
-              return;
-            }
-            input.value = value ?? '';
-            if (value !== site[field]) onChange(next);
-          }}
-        />
-        <small role="alert"></small>
-      </details>`;
-    if (section === 'modules') return listControls(options);
+          <summary>${t(title)}</summary>
+          <input
+            aria-label=${t(title)}
+            maxlength="500"
+            name=${field}
+            .value=${site[field] ?? ''}
+            @change=${(event: Event) => {
+              const input = event.currentTarget;
+              if (!(input instanceof HTMLInputElement)) return;
+              const value = input.value.trim() || undefined;
+              const next = patch(site, field, value);
+              if (!valid(input, next, t('studio.shell/site-control-invalid'))) {
+                input.value = site[field] ?? '';
+                return;
+              }
+              input.value = value ?? '';
+              if (value !== site[field]) onChange(next);
+            }}
+          />
+          <small role="alert"></small>
+        </details>
+        ${listControls(options, field)}`;
     if (section === 'layout')
       return siteNumber(
         'contentWidth',
@@ -330,29 +329,36 @@ const kinds = {
   divider: 'studio.shell/site-control-divider',
 } as const satisfies Record<StudioSiteModule['kind'], StudioMessageKey>;
 
-/** Menu links and shared modules have identical structural editing and focus behavior. */
-function listControls({ section, site, region, message: t, onChange }: Controls): TemplateResult {
+/** Keep previously saved shared items editable in their region. New content uses blocks. */
+function listControls(
+  { site, region, message: t, onChange }: Controls,
+  area?: 'header' | 'footer',
+): TemplateResult | typeof nothing {
   type Item = StudioSiteModule | NonNullable<StudioSiteStyle['menu']>[number];
-  const modules = section === 'modules';
-  const collection = modules ? 'modules' : 'menu';
+  const collection = area ? 'modules' : 'menu';
   const items: Item[] = site[collection] ?? [];
+  const visible = items
+    .map((item, index) => ({ item, index }))
+    .filter(({ item }) => !('kind' in item) || item.position === area || item.position === 'both');
+  if (area && !visible.length) return nothing;
   const plain = t('studio.shell/site-control-invalid');
   const addresses = t('studio.shell/site-control-addresses');
   const apply = (next: Item[]) => {
     const profile =
-      !modules && !items.length && !site.menuPosition && region === 'footer'
+      !area && !items.length && !site.menuPosition && region === 'footer'
         ? { ...site, menuPosition: region }
         : site;
     onChange(next.length ? { ...profile, [collection]: next } : patch(site, collection, undefined));
   };
-  const fields = (index: number) => {
+  const fields = (row: number) => {
+    const index = visible[row]?.index ?? items.length;
     const current = items[index];
     const mod = current && 'kind' in current ? current : undefined;
     function field(key: 'label' | 'url', title: StudioMessageKey): TemplateResult {
       return html`<label
         >${t(title)}
         <input
-          ?required=${!modules || !!current}
+          required
           name=${key}
           dir=${key === 'url' ? 'ltr' : 'auto'}
           .value=${current?.[key] ?? ''}
@@ -374,55 +380,71 @@ function listControls({ section, site, region, message: t, onChange }: Controls)
     }
     return html`
       ${
-        modules && !mod
-          ? html`<label class="site-field"
-              >${t('studio.shell/site-control-kind')}
-              <select name="kind">
-                ${Object.entries(kinds).map(([kind, title]) => html`<option value=${kind}>${t(title)}</option>`)}
-              </select>
-            </label>`
-          : nothing
-      }
-      ${
-        modules
+        mod
           ? html`<label class="site-field"
               >${t('studio.shell/site-control-position')}
               <select
                 name="position"
                 @change=${(event: Event) => {
-                  if (!mod || !(event.currentTarget instanceof HTMLSelectElement)) return;
+                  if (!(event.currentTarget instanceof HTMLSelectElement)) return;
                   const name = event.currentTarget.value;
                   const position = positions.find(([id]) => id === name)?.[0];
-                  if (position && position !== mod.position)
-                    apply(items.with(index, { ...mod, position }));
+                  if (!position || position === mod.position) return;
+                  const group = event.currentTarget.closest('.site-fields');
+                  apply(items.with(index, { ...mod, position }));
+                  if (position !== area && position !== 'both') focusRow(group, row);
                 }}
               >
-                ${positions.map(([id, title]) => html`<option value=${id} .selected=${(mod?.position ?? region ?? 'header') === id}>${t(title)}</option>`)}
+                ${positions.map(([id, title]) => html`<option value=${id} .selected=${mod.position === id}>${t(title)}</option>`)}
               </select>
             </label>`
           : nothing
       }
-      ${mod?.kind === 'divider' ? nothing : field('label', modules ? 'studio.shell/site-control-text' : 'studio.shell/site-control-label')}
+      ${mod?.kind === 'divider' ? nothing : field('label', mod ? 'studio.shell/site-control-text' : 'studio.shell/site-control-label')}
       ${mod && !mod.url ? nothing : field('url', 'studio.shell/site-control-url')}
     `;
   };
-  function move(event: Event, index: number, to?: number): void {
-    const item = items[index];
-    if (!item || !(event.currentTarget instanceof Element)) return;
-    const group = event.currentTarget.closest('.site-fields');
-    const next = items.toSpliced(index, 1);
-    if (to !== undefined) next.splice(to, 0, item);
-    apply(next);
-    // Keep keyboard focus with the moved item or the nearest surviving neighbour.
+  function focusRow(group: Element | null, index: number): void {
     queueMicrotask(() => {
       if (!group) return;
-      const rows = group.querySelectorAll('details');
-      const target = rows[to ?? Math.min(index, next.length - 1)];
+      const rows = group.querySelectorAll<HTMLDetailsElement>('details[name=site-item]');
+      const target = rows[Math.min(index, rows.length - 1)];
       for (const row of rows) row.open = row === target;
       (
-        target?.querySelector('summary') ?? group.querySelector<HTMLElement>('select,input')
+        target?.querySelector('summary') ??
+        group.querySelector<HTMLElement>('form input, details:last-of-type > summary')
       )?.focus();
     });
+  }
+  function move(event: Event, row: number, to?: number): void {
+    const source = visible[row];
+    if (!source || !(event.currentTarget instanceof Element)) return;
+    const group = event.currentTarget.closest('.site-fields');
+    const target = to === undefined ? undefined : visible[to];
+    if (to === undefined) {
+      apply(items.toSpliced(source.index, 1));
+    } else if (!target) {
+      return;
+    } else if (
+      'kind' in source.item &&
+      source.item.position === 'both' &&
+      'kind' in target.item &&
+      target.item.position === 'both'
+    ) {
+      // Swapping two shared items also changes their order in the other region.
+      // Keep any intervening region-only items in their original slots.
+      apply(items.with(source.index, target.item).with(target.index, source.item));
+    } else {
+      // Move the region-only item past a shared neighbour so the other region keeps its order.
+      const [from, dest] =
+        'kind' in source.item && source.item.position === 'both'
+          ? [target, source]
+          : [source, target];
+      const next = items.toSpliced(from.index, 1);
+      next.splice(dest.index, 0, from.item);
+      apply(next);
+    }
+    focusRow(group, to ?? row);
   }
   function add(event: Event): void {
     event.preventDefault();
@@ -433,29 +455,15 @@ function listControls({ section, site, region, message: t, onChange }: Controls)
     if (!text || !address) return;
     const label = text.value.trim();
     const url = address.value.trim();
-    const chosen = form.querySelector<HTMLSelectElement>('[name=kind]');
-    const kind = chosen?.value ?? 'link';
-    if (!Object.hasOwn(kinds, kind)) return;
-    const position = form.querySelector<HTMLSelectElement>('[name=position]')?.value;
-    if (modules && !positions.some(([id]) => id === position)) return;
-    const linked = kind === 'link' || kind === 'button';
-    if (kind !== 'divider' && !valid(text, { menu: [{ label, url: '/' }] }, plain)) return;
-    if (linked && !valid(address, { menu: [{ label, url }] }, addresses)) return;
-    const module = {
-      kind,
-      position,
-      ...(kind === 'divider' ? {} : { label }),
-      ...(linked ? { url } : {}),
-    };
-    const next = modules ? parseStudioSiteStyle({ modules: [module] }).modules : [{ label, url }];
-    if (next) apply([...items, ...next]);
-    if (kind !== 'divider') text.value = '';
-    if (linked) address.value = '';
-    (chosen ?? text).focus();
+    if (!valid(text, { menu: [{ label, url: '/' }] }, plain)) return;
+    if (!valid(address, { menu: [{ label, url }] }, addresses)) return;
+    apply([...items, { label, url }]);
+    text.value = '';
+    address.value = '';
+    text.focus();
   }
-  return html`${modules ? html`<p class="hint">${t('studio.shell/site-control-module-help')}</p>` : nothing}
-  ${items.map(
-    (item, index) =>
+  const rows = visible.map(
+    ({ item }, row) =>
       html`<details name="site-item">
         <summary>
           ${
@@ -468,38 +476,37 @@ function listControls({ section, site, region, message: t, onChange }: Controls)
               : item.label
           }
         </summary>
-        ${fields(index)}
+        ${fields(row)}
         <div class="site-menu-actions">
-          <button
-            type="button"
-            ?disabled=${!index}
-            @click=${(e: Event) => move(e, index, index - 1)}
-          >
+          <button type="button" ?disabled=${!row} @click=${(e: Event) => move(e, row, row - 1)}>
             ${t('studio.shell/move-up')}
           </button>
           <button
             type="button"
-            ?disabled=${index === items.length - 1}
-            @click=${(e: Event) => move(e, index, index + 1)}
+            ?disabled=${row === visible.length - 1}
+            @click=${(e: Event) => move(e, row, row + 1)}
           >
             ${t('studio.shell/move-down')}
           </button>
-          <button type="button" @click=${(e: Event) => move(e, index)}>
+          <button type="button" @click=${(e: Event) => move(e, row)}>
             ${t('studio.shell/delete')}
           </button>
         </div>
       </details>`,
-  )}
-  ${
+  );
+  if (area)
+    return html`<details class="site-shared">
+      <summary>${t('studio.shell/site-shared-items')}</summary>
+      <p class="hint">${t('studio.shell/site-control-module-help')}</p>
+      ${rows}
+    </details>`;
+  return html`${rows}${
     items.length === 32
       ? html`<p class="hint">${t('studio.shell/site-control-limit')}</p>`
       : html` <form @submit=${add}>
           ${fields(items.length)}
           <p class="hint">${addresses}</p>
-          <button type="submit">
-            +
-            ${t(modules ? 'studio.shell/site-control-add-module' : 'studio.shell/site-control-add')}
-          </button>
+          <button type="submit">+ ${t('studio.shell/site-control-add')}</button>
         </form>`
   }`;
 }
@@ -612,10 +619,6 @@ export const siteControlStyles: CSSResult = css`
     font-size: 0.75rem;
     font-weight: 400;
   }
-  .site-fields form:has([value='divider']:checked) label:has([name='label']),
-  .site-fields
-    form:has([name='kind']):not(:has(:is([value='link'], [value='button']):checked))
-    :is(label:has([name='url']), .hint),
   .site-fields small:empty {
     display: none;
   }

@@ -4837,11 +4837,7 @@ export class KumweStudioElement extends LitElement {
     this.#sidebarHidden = false;
     this.siteView = view;
     void this.updateComplete.then(() => {
-      this.shadowRoot
-        ?.querySelector<HTMLElement>(
-          view === 'website' ? '.site-head .panel-back' : '.site-head h2',
-        )
-        ?.focus({ preventScroll: true });
+      this.shadowRoot?.querySelector<HTMLElement>('.site-head h2')?.focus({ preventScroll: true });
       this.#revealSiteRegion();
     });
   }
@@ -4871,6 +4867,7 @@ export class KumweStudioElement extends LitElement {
       (target instanceof HTMLElement && panel.contains(target) ? target : panel).focus({
         preventScroll: true,
       });
+      if (this.siteView) target?.scrollIntoView({ block: 'nearest' });
     });
   }
 
@@ -4892,7 +4889,8 @@ export class KumweStudioElement extends LitElement {
         this.requestUpdate();
       },
       templates: this.#activePatterns().length > 0,
-      pageOptions: this.siteView === 'pages' ? this.#pageOptions() : nothing,
+      pageOptions:
+        this.siteView === 'pages' || this.siteView === 'website' ? this.#pageOptions() : nothing,
       query: this.#pageQuery,
       search: (query) => {
         this.#pageQuery = query;
@@ -4909,13 +4907,14 @@ export class KumweStudioElement extends LitElement {
     const region = this.localCanvasContext?.renderContext?.editingRegion;
     const link = (view: SiteView, key: StudioMessageKey) =>
       html`<button type="button" data-site-open=${view} @click=${() => this.#openSite(view)}>
-        ${view === 'website' ? builderIcon('left') : nothing}${this.#text(key)}
+        ${view === 'website' ? builderIcon('website') : nothing}${this.#text(key)}
+        ${view === 'website' ? builderIcon('next') : nothing}
       </button>`;
     return html`<div class="site-launch">
       ${
         region
           ? html`${link(region === 'header' ? 'headerStyle' : 'footerStyle', 'studio.shell/site-control-chrome')}
-            ${link('menus', 'studio.shell/site-menus')}${link('modules', 'studio.shell/site-modules')}`
+            ${link('menus', 'studio.shell/site-menus')}`
           : link('website', 'studio.shell/site-website')
       }
     </div>`;

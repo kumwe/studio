@@ -79,6 +79,8 @@ describe('Website design', () => {
       changes.push((event as CustomEvent<StudioSiteStyle>).detail),
     );
     await click('.site-launch [data-site-open=website]');
+    expect(find('[data-site-open=pages] small').textContent).toBe('Typography for this page');
+    expect(root?.querySelector('[data-site-open=modules]')).toBeNull();
     await click('.site-panel [data-site-open=style]');
     await click('.site-panel [data-site-open=typography]');
     const input = find('[data-role=default] select[name=font]');
@@ -97,6 +99,7 @@ describe('Website design', () => {
     await click('.site-head .panel-back');
     expect(root?.activeElement).toBe(find('.site-panel [data-site-open=typography]'));
     await click('.site-head .panel-back');
+    expect(root?.activeElement).toBe(find('.site-home [data-site-open=style]'));
     await click('.site-panel [data-site-open=pages]');
     expect(root?.querySelector('.page-style-link, .site-launch [data-site-open=style]')).toBeNull();
     await click('.site-panel .page-options summary');
@@ -140,6 +143,7 @@ it('filters only host supplied page names and leaves navigation up to the host',
   };
   find('.site-launch button').click();
   await shell.updateComplete;
+  expect(find('[data-site-open=pages] small').textContent).toBe('Switch pages');
   find('[data-site-open=pages]').click();
   await shell.updateComplete;
   const input = find('input[type=search][placeholder="Search pages"]') as HTMLInputElement;
