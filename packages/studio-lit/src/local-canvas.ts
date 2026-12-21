@@ -69,6 +69,7 @@ export function initialLocalCanvasViewport(): ThemeViewport['id'] {
 }
 
 export interface StudioLocalCanvasCallbacks {
+  fieldLabel?: (nodeId: NodeId) => string | undefined;
   onActivated(nodeId: NodeId): void;
   onRegion?: (region: 'header' | 'footer') => void;
   onGeometry(geometry: StudioPreviewGeometry | undefined): void;
@@ -83,6 +84,8 @@ const EDITOR_CSS = `
 .canvas-page :is(h1,h2,h3,h4,h5,h6){line-height:1.2}
 .canvas-page [data-studio-layout]:empty{min-block-size:max(4rem,var(--studio-slot-height,0px));outline:1px dashed #c5cad2;outline-offset:-1px}
 .canvas-page :is(h1,h2,h3,h4,h5,h6,[data-studio-part=value]):empty{min-block-size:1.2em;outline:1px dashed #c5cad2}
+.canvas-page [data-studio-field-hint]:empty{padding:.75em 1em;outline-offset:-1px;border-radius:.25em}
+.canvas-page [data-studio-field-hint]:empty::before{content:attr(data-studio-field-hint);font-weight:500;opacity:.8}
 .canvas-page [data-studio-block]:not([data-studio-position]){position:relative}
 :host([data-edit-bars]) [data-studio-bar]:hover{cursor:pointer;outline:2px solid var(--studio-primary);outline-offset:2px}
 .canvas-page img{max-inline-size:100%;block-size:auto}
@@ -328,6 +331,18 @@ export class StudioLocalCanvas {
         renderedIds.some((id) => !this.#nodes.has(id))
       ) {
         throw new Error('The local canvas renderer did not preserve the exact node inventory.');
+      }
+      // Keep empty slots legible without inserting text into a field or its persisted value.
+      if (this.#callbacks.fieldLabel) {
+        for (const marker of markers) {
+          const value = marker.querySelector<HTMLElement>(':scope > [data-studio-part="value"]');
+          if (!value) continue;
+          const label = value.hasChildNodes()
+            ? undefined
+            : this.#callbacks.fieldLabel(marker.dataset.studioNode ?? '');
+          if (label) value.dataset.studioFieldHint = label;
+          else delete value.dataset.studioFieldHint;
+        }
       }
       const enhancements = await enhanceStudioWeb(
         page,

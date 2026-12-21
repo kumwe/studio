@@ -47,6 +47,7 @@ Editor.js adapter, governed safe-markup/scoped-style controls, and semantic rend
 | [0041](0041-site-style.md)                           | Resolve site design separately from page content                   | Proposed |
 | [0042](0042-shared-site-regions.md)                  | Build shared header and footer regions with Studio blocks          | Proposed |
 | [0045](0045-mixed-layout-content.md)                 | Combine production blocks and host fields in one layout            | Proposed |
+| [0046](0046-hosted-layout-presentation.md)           | Offer presentation and starter patterns on hosted layouts          | Proposed |
 
 ¹ The bounded behavior remains valid, but its interpretation as the complete product target is partially
 superseded by [ADR 0035](0035-contextual-unified-content-authoring.md).

@@ -63,6 +63,8 @@ export interface CoreLayoutBlockDefinitionOptions {
   acceptedChildTypes?: readonly BlockType[];
   /** Include Studio's ordinary production layout children alongside the validated host list. */
   includeProductionContent?: boolean;
+  /** Add the production design schema and control to every layout before deriving its revision. */
+  includeProductionPresentation?: boolean;
   /**
    * Trusted renderer capabilities required for this definition family. The derived revision
    * depends on this list and its order.
@@ -138,12 +140,15 @@ export function isCoreLayoutBlockType(type: BlockType): type is CoreLayoutBlockT
 export function deriveCoreLayoutBlockDefinitions(
   options: Readonly<CoreLayoutBlockDefinitionOptions>,
   productionChildren: readonly BlockType[],
+  addPresentation: (definition: BlockDefinition) => BlockDefinition,
 ): BlockDefinition[] {
-  const family = buildCoreLayoutFamily(
+  const layouts = buildCoreLayoutFamily(
     [...hostChildTypes(options.acceptedChildTypes ?? []), ...productionChildren],
     options.rendererRequirements ?? DEFAULT_RENDERER_REQUIREMENTS,
     (name) => `layout-${name}`,
   );
+  const family =
+    options.includeProductionPresentation === true ? layouts.map(addPresentation) : layouts;
   const unrevised = family.map((definition) => {
     const bytes: Partial<BlockDefinition> = { ...definition };
     delete bytes.revision;

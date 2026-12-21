@@ -109,6 +109,12 @@ Accordion items, description items, navigation items and individual tabs still r
 containers. A host MUST NOT list reserved production content types in `acceptedChildTypes`.
 See [ADR 0045](../decisions/0045-mixed-layout-content.md).
 
+With `includeProductionPresentation: true`, the factory also adds the production `design` schema
+and its `studio.control/presentation` control before deriving the family revisions. This option is
+independent of the slot policy. Omitting it or setting it to false preserves the existing layout
+definitions. Hosts opting in MUST support the same bounded design vocabulary in preview and delivery.
+See [ADR 0046](../decisions/0046-hosted-layout-presentation.md).
+
 ## First-party production catalog
 
 `createCoreProductionBlockDefinitions()` returns the complete 45-type catalog: section, stack, grid,

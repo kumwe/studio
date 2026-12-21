@@ -695,7 +695,7 @@ function resolveAdmittedContributions(
     createCoreProductionBlockDefinitions(),
     snapshot.target.coreLayout,
   );
-  const firstPartyPatterns = createCoreProductionPatterns();
+  const firstPartyPatterns = createCoreProductionPatterns(snapshot.target.coreLayout);
   const payloads: StudioDeploymentContributionPayload[] = [
     ...firstPartyBlocks,
     ...firstPartyPatterns,

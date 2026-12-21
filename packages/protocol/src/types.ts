@@ -1130,6 +1130,7 @@ export interface AuthoringContributionDependency {
 export interface AuthoringTargetCoreLayout {
   acceptedChildTypes: readonly BlockType[];
   includeProductionContent?: boolean;
+  includeProductionPresentation?: boolean;
   rendererRequirements?: readonly RendererRequirement[];
 }
 

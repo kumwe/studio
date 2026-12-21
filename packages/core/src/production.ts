@@ -698,6 +698,7 @@ export function createCoreLayoutBlockDefinitions(
   return deriveCoreLayoutBlockDefinitions(
     options,
     options.includeProductionContent === true ? CONTENT_TYPES : [],
+    addPresentationCapability,
   );
 }
 
@@ -729,8 +730,23 @@ export function isCoreProductionBlockType(type: BlockType): type is CoreProducti
   return ALL_TYPES.includes(type as CoreProductionBlockType);
 }
 
-/** Create the ten deterministic, schema-valid starter patterns. */
-export function createCoreProductionPatterns(): PatternDocument[] {
+/**
+ * Create the ten deterministic starter patterns. A target admitting production children
+ * can request the same templates with dependencies locked to its own layout family.
+ */
+export function createCoreProductionPatterns(
+  coreLayout: Readonly<CoreLayoutBlockDefinitionOptions> = {},
+): PatternDocument[] {
+  const layouts =
+    coreLayout.includeProductionContent === true
+      ? createCoreLayoutBlockDefinitions(coreLayout)
+      : [];
+  const definitions = new Map(
+    [...createCoreProductionBlockDefinitions(), ...layouts].map((item) => [item.type, item]),
+  );
+  const family = layouts[0]?.revision.split('-').at(-1);
+  const pattern = (id: string, roots: BlueprintNode[]): PatternDocument =>
+    createPattern(id, roots, definitions, family);
   return [
     pattern('article', [
       node('article', 'stack', {}, [
@@ -892,16 +908,19 @@ function isJsonObject(value: JsonValue | undefined): value is JsonObject {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function pattern(id: string, roots: BlueprintNode[]): PatternDocument {
-  const definitions = new Map(
-    createCoreProductionBlockDefinitions().map((item) => [item.type, item]),
-  );
+function createPattern(
+  id: string,
+  roots: BlueprintNode[],
+  definitions: ReadonlyMap<BlockType, BlockDefinition>,
+  family: string | undefined,
+): PatternDocument {
   const used = new Set<BlockType>();
   const visit = (current: BlueprintNode): void => {
     used.add(current.type);
     Object.values(current.slots).flat().forEach(visit);
   };
   roots.forEach(visit);
+  const hosted = family !== undefined && [...used].some(isCoreLayoutBlockType);
   return {
     blockDependencies: [...used].sort().map((type) => {
       const definition = definitions.get(type);
@@ -913,9 +932,9 @@ function pattern(id: string, roots: BlueprintNode[]): PatternDocument {
     kind: 'pattern',
     label: message(`pattern-${id}`, title(id)),
     owner: OWNER,
-    revision: `production-pattern-${id}-r1`,
+    revision: `production-pattern-${id}-r1${hosted ? `-${family}` : ''}`,
     roots,
-    version: VERSION,
+    version: hosted ? `${VERSION}-layout.${family}` : VERSION,
   };
 }
 
