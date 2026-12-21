@@ -226,7 +226,7 @@ describe('applyEntryCommand', () => {
 
   it('rejects a command that targets a different entry', () => {
     const command = { ...setFieldValue(['featured'], true), artifactId: 'entries/other' };
-    expect(() => applyEntryCommand(entry(), command as SetFieldValueCommand)).toThrow(
+    expect(() => applyEntryCommand(entry(), command)).toThrow(
       expect.objectContaining({ code: 'node-not-found' }) as Error,
     );
   });
