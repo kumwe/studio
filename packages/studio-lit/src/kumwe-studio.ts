@@ -50,6 +50,7 @@ import type {
   BlockType,
   CommandDestination,
   ContentModelDocument,
+  EntryDocument,
   DuplicateNodeCommand,
   ExperimentalShellConfiguration,
   FieldBinding,
@@ -1120,7 +1121,7 @@ export class KumweStudioElement extends LitElement {
   declare protected siteView: SiteView | undefined;
   declare public theme: ThemeDocument | undefined;
   /** Entry identity invalidates an in-flight render even when the layout digest did not change. */
-  declare public previewEntry: Readonly<import('@kumwe/studio-protocol').EntryDocument> | undefined;
+  declare public previewEntry: Readonly<EntryDocument> | undefined;
   declare public previewBinding: StudioPreviewBinding | undefined;
   declare public resourceSearchService: StudioResourceSearchService | undefined;
   declare public viewports: ThemeViewport[] | undefined;

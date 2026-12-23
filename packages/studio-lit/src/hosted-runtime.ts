@@ -227,12 +227,8 @@ export async function mountStudioHosted(
       ),
     );
     const session = structuredClone(configuration.session);
-    if (session.preview.initialViewport === undefined) {
-      // A hosted canvas opens at the device's width when the host sets
-      // no initial viewport; the base viewport, and so where edits are
-      // written, is unchanged.
-      session.preview.initialViewport = initialLocalCanvasViewport();
-    }
+    // Use the device width unless the host selected a viewport. The base editing breakpoint is unchanged.
+    session.preview.initialViewport ??= initialLocalCanvasViewport();
     element.configuration = {
       blockDefinitions: structuredClone([...admitted.blockDefinitions]),
       session,

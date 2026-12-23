@@ -301,8 +301,8 @@ describe('hosted browser runtime', () => {
     const client = new PreviewClient({
       channelId: 'preview/hosted',
       sessionGeneration: session.sessionGeneration,
-      source: { addEventListener() {}, removeEventListener() {} },
-      target: { postMessage() {} },
+      source: { addEventListener: () => undefined, removeEventListener: () => undefined },
+      target: { postMessage: () => undefined },
       targetOrigin: 'https://example.test',
     });
     const runtime = await mountStudioHosted(target, configured, {
