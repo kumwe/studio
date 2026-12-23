@@ -1,5 +1,19 @@
 # @kumwe/studio
 
+## 0.1.0-beta.26
+
+### Patch Changes
+
+- [#122](https://github.com/kumwe/studio/pull/122) [`a76eeda`](https://github.com/kumwe/studio/commit/a76eedad791bbd9a3840cbbec379d5cc16d407c4) Thanks [@Rolinevdm](https://github.com/Rolinevdm)! - Let a hosted contextual editor bind its authenticated draft preview and edit the measured page directly.
+  Refresh the canvas when entry values, the content model or shared website design change.
+- Updated dependencies []:
+  - @kumwe/studio-core@0.1.0-beta.26
+  - @kumwe/studio-media@0.1.0-beta.26
+  - @kumwe/studio-preview@0.1.0-beta.26
+  - @kumwe/studio-protocol@0.1.0-beta.26
+  - @kumwe/studio-renderer-web@0.1.0-beta.26
+  - @kumwe/studio-rich-text@0.1.0-beta.26
+
 ## 0.1.0-beta.25
 
 ### Patch Changes
