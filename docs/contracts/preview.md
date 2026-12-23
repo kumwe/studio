@@ -40,6 +40,12 @@ own stage and never reads the slotted surface, and single-click selection in ope
 command-palette destinations remain available independently of geometry and dispatch the same commands as
 the overlay.
 
+A binding may request `editByDefault` for a workspace dedicated to direct manipulation. This
+presentation option grants no mutation authority. An entry, model or shared design change is a
+new staging intent even when the Blueprint digest is unchanged. The host must correlate those
+renders by attempt and reject stale authoring context. The detached region editor keeps its own
+local projection and never reuses the parent page channel.
+
 The shell waits for `ready` before staging or rendering. Synchronous document and viewport changes coalesce at
 one microtask boundary into the last complete snapshot; there is no timer-dependent debounce interval. A new
 intent aborts every older staging/render attempt, disposes an accepted superseded draft, and receives a new

@@ -118,6 +118,13 @@ widths represent the authored page, not the outer embedding width. Local output,
 and asynchronous rendering are instance-owned and disposed with the mount. No network or host adapter is
 required to see the built-in composition. A configured hosted preview failure never selects this path.
 
+For an enabled hosted preview, the embedding application MUST supply a precompiled
+`createPreviewBinding(element, port)` mount option. The runtime passes the contextual element and
+the configured HTTP PreviewPort after target admission. The binding MUST stage a complete, immutable
+snapshot and use that port for rendering and cancellation. It owns the isolated slotted surface and
+its cleanup. No callback or credential is serialized. Missing operations, routes or a missing factory
+refuse the mount. The decision is recorded in Studio ADR 0047.
+
 A hosted mount whose resolved `session.preview.enabled` is `false` receives the same isolated local canvas
 for its admitted contribution generation, labelled local and non-authoritative, with the renderer's
 responsive widths. This is an explicit context for a session that declared no host preview; it grants no

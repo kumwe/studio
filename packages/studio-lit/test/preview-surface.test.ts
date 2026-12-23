@@ -259,6 +259,7 @@ function previewMessage<Type extends PreviewMessage['type']>(
 }
 
 interface MountOptions {
+  editByDefault?: boolean;
   blockDefinitions?: BlockDefinition[];
   client?: FakePreviewClient;
   preview?: boolean;
@@ -289,6 +290,7 @@ async function mount(options: MountOptions = {}): Promise<{
   }
   const staged: BlueprintDocument[] = [];
   const binding: StudioPreviewBinding = {
+    editByDefault: options.editByDefault ?? false,
     client: client as unknown as PreviewClient,
     async stage(draft, stageOptions) {
       client.order.push('stage');
@@ -539,6 +541,32 @@ describe('shell preview surface', () => {
     expect(getComputedStyle(stage).overflow).toBe('auto');
     stage.focus();
     expect(element.shadowRoot?.activeElement).toBe(stage);
+    element.remove();
+  });
+
+  it('opens an editing overlay and refreshes unchanged layout geometry for new entry input', async () => {
+    const { client, element } = await mount({ editByDefault: true });
+    client.announceReady();
+    await client.waitForRenders(1);
+    const digest = client.renders[0]?.payload.draftDigest ?? '';
+    client.resolveRender(0, { [marker(digest, 0)]: 'node-1' });
+    await settle(element);
+    expect(
+      element.shadowRoot?.querySelector('.canvas-edit-toggle')?.getAttribute('aria-pressed'),
+    ).toBe('true');
+    element.previewEntry = {
+      contractVersion: STUDIO_CONTRACT_VERSION,
+      kind: 'entry',
+      id: 'items/example',
+      revision: 'entry-r1',
+      model: { id: 'example/model', version: '1.0.0', revision: 'model-r1' },
+      status: 'draft',
+      values: { title: 'Fresh heading' },
+    };
+    await client.waitForRenders(2);
+    expect(element.shadowRoot?.querySelector('.preview-canvas-overlay')).toBeNull();
+    expect(client.renders[1]?.payload.draftDigest).toBe(digest);
+    expect(client.renders[1]?.payload.requestId).not.toBe(client.renders[0]?.payload.requestId);
     element.remove();
   });
 

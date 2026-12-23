@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { PreviewClient, computePreviewDraftDigest } from '@kumwe/studio-preview';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   STUDIO_SITE_REGIONS_CAPABILITY,
@@ -282,6 +283,55 @@ describe('hosted browser runtime', () => {
 
     runtime.dispose();
     expect(target.children).toHaveLength(0);
+  });
+
+  it('binds the contextual draft to the negotiated HTTP preview port before the first paint', async () => {
+    const session = structuredClone(fixture);
+    const server = createBrowserAuthoringServer(session);
+    const configured = deployment(session, 'blueprint');
+    configured.session.preview.enabled = true;
+    configured.session.hostCapabilities.ports.push({
+      id: 'studio.port/preview',
+      operations: ['studio.operation/preview.cancel', 'studio.operation/preview.render'],
+      version: '1.0.0',
+    });
+    const target = document.createElement('div');
+    target.id = 'hosted-studio';
+    document.body.append(target);
+    const client = new PreviewClient({
+      channelId: 'preview/hosted',
+      sessionGeneration: session.sessionGeneration,
+      source: { addEventListener: () => undefined, removeEventListener: () => undefined },
+      target: { postMessage: () => undefined },
+      targetOrigin: 'https://example.test',
+    });
+    const runtime = await mountStudioHosted(target, configured, {
+      adapter: { currentTimeMilliseconds: () => 0, fetchImplementation: server.fetch },
+      identifiers: deterministicIdentifiers(),
+      createPreviewBinding(element, port) {
+        expect(element.snapshot?.sessionId).toBe(session.sessionId);
+        expect(typeof port.render).toBe('function');
+        expect(typeof port.cancel).toBe('function');
+        return {
+          client,
+          editByDefault: true,
+          async stage(draft) {
+            return {
+              artifactId: draft.id,
+              draftRevision: draft.revision,
+              draftDigest: await computePreviewDraftDigest(draft),
+            };
+          },
+        };
+      },
+    });
+    const page = runtime.element.blueprintElement;
+    await page?.updateComplete;
+    expect(page?.previewBinding?.client).toBe(client);
+    expect(page?.previewEntry).toEqual(session.state.entry);
+    expect(page?.localCanvasContext).toBeUndefined();
+    expect(page?.shadowRoot?.querySelector('slot[name="preview"]')).not.toBeNull();
+    runtime.dispose();
   });
 
   it('keeps the initial viewport a host chose for its local canvas', async () => {
