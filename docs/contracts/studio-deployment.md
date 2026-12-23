@@ -123,7 +123,7 @@ For an enabled hosted preview, the embedding application MUST supply a precompil
 the configured HTTP PreviewPort after target admission. The binding MUST stage a complete, immutable
 snapshot and use that port for rendering and cancellation. It owns the isolated slotted surface and
 its cleanup. No callback or credential is serialized. Missing operations, routes or a missing factory
-refuse the mount. See [ADR 0047](../decisions/0047-hosted-draft-canvas.md).
+refuse the mount. The decision is recorded in Studio ADR 0047.
 
 A hosted mount whose resolved `session.preview.enabled` is `false` receives the same isolated local canvas
 for its admitted contribution generation, labelled local and non-authoritative, with the renderer's
