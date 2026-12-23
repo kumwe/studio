@@ -1,5 +1,13 @@
 # @kumwe/studio-preview
 
+## 0.1.0-beta.26
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @kumwe/studio-core@0.1.0-beta.26
+  - @kumwe/studio-protocol@0.1.0-beta.26
+
 ## 0.1.0-beta.25
 
 ### Patch Changes
