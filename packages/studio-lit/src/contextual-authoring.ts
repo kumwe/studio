@@ -983,6 +983,7 @@ export class KumweStudioContextualElement extends LitElement {
               .messages=${this.messages}
               .patterns=${this.patterns}
               .previewBinding=${this.previewBinding}
+              .previewEntry=${this.previewBinding ? draft.entry : undefined}
               .resourceSearchService=${this.resourceSearchService}
               .siteDesign=${this.siteDesign}
               .theme=${this.theme}

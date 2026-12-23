@@ -38,6 +38,8 @@ export interface StudioPreviewStageOptions {
  * treats the digest as authority.
  */
 export interface StudioPreviewBinding {
+  /** Start on the measured editing overlay while retaining the edit/operate switch. */
+  readonly editByDefault?: boolean;
   client: PreviewClient;
   stage(
     draft: BlueprintDocument,

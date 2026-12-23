@@ -15,6 +15,7 @@ import {
   type MediaPage,
   type MediaQuery,
   type QualifiedName,
+  type PreviewPort,
   type ResourceSearchPage,
   type ResourceSearchQuery,
   type StudioConfiguration,
@@ -59,11 +60,13 @@ const KNOWN_OPERATION_ROUTES = new Map<QualifiedName, HttpHostOperationRoute>(
 );
 
 export interface StudioHostedBrowserServiceOptions {
+  readonly hasPreviewBinding?: boolean;
   readonly currentTimeMilliseconds?: () => number;
   readonly mediaGrantTransfer?: StudioHostedMediaGrantTransfer;
 }
 
 export interface StudioHostedBrowserServices {
+  readonly preview?: PreviewPort;
   readonly media: StudioMediaAuthoringServices | undefined;
   readonly resourceSearchService: StudioResourceSearchService | undefined;
 }
@@ -143,9 +146,17 @@ export function createHostedBrowserServices(
     options.mediaGrantTransfer,
     options.currentTimeMilliseconds,
   );
-  assertConfiguredPreviewSupport(session, previewPort);
+  assertConfiguredPreviewSupport(
+    session,
+    previewPort,
+    options.hasPreviewBinding && adapter.preview,
+  );
 
-  return Object.freeze({ media, resourceSearchService });
+  return Object.freeze({
+    media,
+    resourceSearchService,
+    ...(session.preview.enabled && adapter.preview ? { preview: adapter.preview } : {}),
+  });
 }
 
 function createResourceSearchService(
@@ -315,6 +326,7 @@ function createMediaServices(
 function assertConfiguredPreviewSupport(
   session: StudioConfiguration,
   port: HostPortCapability | undefined,
+  binding: PreviewPort | false | undefined,
 ): void {
   if (!session.preview.enabled) return;
   if (
@@ -325,8 +337,9 @@ function assertConfiguredPreviewSupport(
       'Enabled hosted preview requires advertised preview.render and preview.cancel.',
     );
   }
+  if (binding) return;
   throw new TypeError(
-    'Enabled HTTP preview is unavailable until the configured preview port can stage the complete draft; an opaque browser binding cannot replace that route.',
+    'Enabled HTTP preview is unavailable until the configured preview port can stage the complete draft through a host binding.',
   );
 }
 

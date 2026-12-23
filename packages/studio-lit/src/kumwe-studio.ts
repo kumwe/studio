@@ -411,6 +411,7 @@ export class KumweStudioElement extends LitElement {
     panelView: { attribute: false, state: true },
     pendingInsertDestination: { attribute: false, state: true },
     previewBinding: { attribute: false },
+    previewEntry: { attribute: false },
     previewState: { attribute: false, state: true },
     resourceSearchService: { attribute: false },
     selectedNodeId: { attribute: false, state: true },
@@ -1118,6 +1119,8 @@ export class KumweStudioElement extends LitElement {
   declare public siteDesign: StudioSiteDesign | undefined;
   declare protected siteView: SiteView | undefined;
   declare public theme: ThemeDocument | undefined;
+  /** Entry identity invalidates an in-flight render even when the layout digest did not change. */
+  declare public previewEntry: Readonly<import('@kumwe/studio-protocol').EntryDocument> | undefined;
   declare public previewBinding: StudioPreviewBinding | undefined;
   declare public resourceSearchService: StudioResourceSearchService | undefined;
   declare public viewports: ThemeViewport[] | undefined;
@@ -1605,6 +1608,8 @@ export class KumweStudioElement extends LitElement {
       changed.has('document') ||
       changed.has('configuration') ||
       changed.has('previewBinding') ||
+      changed.has('previewEntry') ||
+      changed.has('contentModel') ||
       changed.has('theme') ||
       changed.has('viewports')
     ) {
@@ -1662,7 +1667,7 @@ export class KumweStudioElement extends LitElement {
         (keywords !== undefined && this.#matchesLibrary(this.#text(keywords)))
       );
     });
-    if (this.#usesLocalCanvas()) {
+    if (this.#builderControls()) {
       const priority = (type: string): number => {
         const rank = frequentTypes.indexOf(type);
         return rank < 0 ? frequentTypes.length : rank;
@@ -4646,6 +4651,7 @@ export class KumweStudioElement extends LitElement {
   readonly #siteUpdated = (): void => {
     // A replacement from the host or a demo reset must retire the old workspace.
     if (!this.#applyingRegion) this.#region = undefined;
+    if (!this.#region) this.#schedulePreview();
     this.requestUpdate();
   };
 
@@ -4686,7 +4692,11 @@ export class KumweStudioElement extends LitElement {
     delete draft.typography;
     const configuration = this.configuration && {
       ...this.configuration,
-      session: { ...this.configuration.session, blocks },
+      session: {
+        ...this.configuration.session,
+        blocks,
+        preview: { ...this.configuration.session.preview, enabled: false },
+      },
       blockDefinitions,
     };
     const admittedPatterns = this.#activePatterns();
@@ -4772,6 +4782,7 @@ export class KumweStudioElement extends LitElement {
   #finishRegion(): void {
     const name = this.#region?.name;
     this.#region = undefined;
+    this.#schedulePreview();
     this.requestUpdate();
     void this.updateComplete.then(() => {
       this.refreshPreviewGeometry();
@@ -4826,7 +4837,7 @@ export class KumweStudioElement extends LitElement {
     return (
       !!this.siteDesign &&
       this.#siteSupported() &&
-      this.#usesLocalCanvas() &&
+      (this.#usesLocalCanvas() || (this.#previewCapabilityAvailable() && !!this.previewBinding)) &&
       (!this.inspectorMode || this.inspectorMode === 'blueprint') &&
       !this.#isReadOnly()
     );
@@ -5202,7 +5213,7 @@ export class KumweStudioElement extends LitElement {
         ? properties
         : {};
     const designControls = this.#activeDesignControls();
-    const local = this.#usesLocalCanvas();
+    const local = this.#builderControls();
     const count = this.#mapColumns(node, 'items');
     const viewport = this.activeViewport;
     const gridViewport =
@@ -6222,7 +6233,7 @@ export class KumweStudioElement extends LitElement {
       return nothing;
     }
     const declared = definition.themeControls
-      .filter((id) => !this.#usesLocalCanvas() || id !== 'layout-collapse')
+      .filter((id) => !this.#builderControls() || id !== 'layout-collapse')
       .map((id) => controls.find((control) => control.id === id))
       .filter((control): control is ThemeDesignControl => control !== undefined);
     if (declared.length === 0) {
@@ -7352,7 +7363,7 @@ export class KumweStudioElement extends LitElement {
     >
       ${builderIcon(this.libraryOpen ? 'close' : 'plus')}
       ${this.#text(
-        this.#usesLocalCanvas() && this.libraryOpen
+        this.#builderControls() && this.libraryOpen
           ? 'studio.shell/library-hide'
           : 'studio.shell/add-blocks-toggle',
       )}
@@ -7878,7 +7889,10 @@ export class KumweStudioElement extends LitElement {
         aria-label=${this.#text('studio.shell/preview-label')}
       >
         <h2 class="assistive">${this.#text('studio.shell/preview-heading')}</h2>
-        <p class="preview-status">${this.#text(statusKey)}</p>
+        <div class="preview-status">
+          ${this.#text(statusKey)}
+          ${this.previewBinding?.editByDefault ? this.#renderPageAction() : nothing}
+        </div>
         ${
           available && state !== 'closed'
             ? html`
@@ -9924,6 +9938,13 @@ export class KumweStudioElement extends LitElement {
     );
   }
 
+  #builderControls(): boolean {
+    return (
+      this.#usesLocalCanvas() ||
+      (this.#previewCapabilityAvailable() && this.previewBinding?.editByDefault === true)
+    );
+  }
+
   #renderPageAction(): TemplateResult | typeof nothing {
     if (
       this.#isReadOnly() ||
@@ -10160,6 +10181,7 @@ export class KumweStudioElement extends LitElement {
     }
     this.#previewSurface?.teardown('studio.preview/session-replaced');
     this.#activePreviewBinding = binding;
+    if (binding.editByDefault) this.canvasDirectManipulation = true;
     this.#previewBindingGeneration = generation;
     this.#previewSurface = new StudioPreviewSurface(binding, {
       onActivated: (nodeId): void => {

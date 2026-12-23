@@ -27,6 +27,7 @@ import {
   type DesignVocabulary,
   type HostPortError,
   type OwnerReference,
+  type PreviewPort,
   type QualifiedName,
   type StudioDeploymentContributionPayload,
   type StudioHostedDeploymentConfiguration,
@@ -49,6 +50,7 @@ import {
   createHostedBrowserServices,
 } from './hosted-services.js';
 import { startHostedCreateSession } from './hosted-start.js';
+import type { StudioPreviewBinding } from './preview-surface.js';
 import type { StudioSiteDesign } from './site-design.js';
 import { KumweStudioElement } from './kumwe-studio.js';
 import { STUDIO_LOCAL_CANVAS_VIEWPORTS, initialLocalCanvasViewport } from './local-canvas.js';
@@ -63,6 +65,11 @@ export interface StudioBrowserCryptography {
 }
 
 export interface StudioHostedRuntimeOptions {
+  /** A precompiled host supplies draft staging and measurement over this mount's negotiated port. */
+  readonly createPreviewBinding?: (
+    element: KumweStudioContextualElement,
+    port: PreviewPort,
+  ) => StudioPreviewBinding;
   /** A site draft with its own host save boundary. Never part of an item save. */
   readonly siteDesign?: StudioSiteDesign;
   /** Per-mount plain-text messages for the start chooser, editor, and save confirmation. */
@@ -193,6 +200,7 @@ export async function mountStudioHosted(
       hostSession.resolution,
       identifiers,
       {
+        hasPreviewBinding: typeof options.createPreviewBinding === 'function',
         ...(options.adapter?.currentTimeMilliseconds === undefined
           ? {}
           : { currentTimeMilliseconds: options.adapter.currentTimeMilliseconds }),
@@ -219,8 +227,8 @@ export async function mountStudioHosted(
       ),
     );
     const session = structuredClone(configuration.session);
-    if (!session.preview.enabled && session.preview.initialViewport === undefined) {
-      // A hosted local canvas opens at the device's width when the host sets
+    if (session.preview.initialViewport === undefined) {
+      // A hosted canvas opens at the device's width when the host sets
       // no initial viewport; the base viewport, and so where edits are
       // written, is unchanged.
       session.preview.initialViewport = initialLocalCanvasViewport();
@@ -236,21 +244,22 @@ export async function mountStudioHosted(
     element.patterns = structuredClone([...admitted.patterns]);
     element.resourceSearchService = services.resourceSearchService;
     element.session = hostSession.session.snapshot;
-    if (!configuration.session.preview.enabled) {
-      // The resolved session declares no authoritative host preview, so the
-      // mount renders the admitted composition locally through the public
-      // semantic renderer and labels it as such. This is an explicit local
-      // context for a session that never enabled preview; a configured preview
-      // failure still cannot select this path, and no host authority changes.
-      if (options.siteDesign?.hosted && supportsStudioSiteStyle(session.hostCapabilities))
-        element.siteDesign = options.siteDesign;
+    if (options.siteDesign?.hosted && supportsStudioSiteStyle(session.hostCapabilities))
+      element.siteDesign = options.siteDesign;
+    element.viewports = STUDIO_LOCAL_CANVAS_VIEWPORTS.map((viewport) => ({ ...viewport }));
+    if (configuration.session.preview.enabled) {
+      const binding = services.preview && options.createPreviewBinding?.(element, services.preview);
+      if (!binding?.client || typeof binding.stage !== 'function') {
+        throw new TypeError('An enabled hosted preview requires a complete draft binding.');
+      }
+      element.previewBinding = binding;
+    } else {
       element.localCanvasContext = Object.freeze({
         renderContext: Object.freeze({
           locale: configuration.session.locale.resolved,
           localFields: localCanvasFields(hostSession.session.snapshot.target.coreLayout, admitted),
         }),
       });
-      element.viewports = STUDIO_LOCAL_CANVAS_VIEWPORTS.map((viewport) => ({ ...viewport }));
     }
 
     const runtime = new HostedRuntimeHandle(
