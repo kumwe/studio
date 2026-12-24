@@ -481,10 +481,16 @@ Upgrade the exact Studio schema, corpus, release record, browser bundle and host
 together. Test saving and reopening a bound card, then compare preview and published output.
 The host can enable [local style commands](../contracts/commands.md#local-style-commands)
 independently through `hostCapabilities.capabilities` once each path supports the corresponding
-member. The three features use version `1.0.0`. Use `studio.renderer/page-typography` for
-inherited page defaults, `studio.renderer/typography` for local text overrides and
-`studio.renderer/motion` for animation parameters. A renderer update alone leaves older closed schemas
+member. Use `studio.renderer/page-typography` and `studio.renderer/typography` at `1.0.0` for
+inherited page defaults and local text overrides. Use `studio.renderer/motion` at `1.0.0`
+for basic animation parameters. A renderer update alone leaves older closed schemas
 unable to accept these members. Keep each feature unadvertised until its full path is ready.
+
+For beta.27, advertise `studio.renderer/motion` at `1.1.0` once the preview follows the canvas
+scroll position and the public runtime handles the parallax enhancement. Enable
+`studio.renderer/tracks` at `1.0.0` for per-device widths and visual order. Test an uneven row
+with a nested row in one cell. Save and reopen it, then compare the scroll effects and column
+widths at the same viewport size in the canvas and on the published site.
 
 Section layout continues to use existing Columns, Stack and ordinary batch operations. Preserve
 the original node IDs, bindings and extension data during moves. A grid's condensed Outline and
