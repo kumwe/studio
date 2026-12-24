@@ -27,7 +27,7 @@ import {
   type StudioRichTextNode,
 } from '@kumwe/studio-rich-text';
 import { STUDIO_CARD_ICONS, isStudioCardIconName, studioCardIcon } from './card-icons.js';
-import { blockStyles, responsiveStyles } from './block-styles.js';
+import { blockStyles, hasNumberedLines, responsiveStyles } from './block-styles.js';
 import { siteBar, siteCss } from './site-style.js';
 import { motionCss } from './motion.js';
 import { PRESENTATION_CSS } from './presentation-css.js';
@@ -579,13 +579,12 @@ async function source(
 ): Promise<string> {
   const value = stringValue(await bindingValue(node, 'source', state));
   const selected = stringProperty(node.properties.language, language);
-  const code =
-    node.properties['show-line-numbers'] === true
-      ? value
-          .split(/\r\n?|\n/u)
-          .map((line, index) => `<span data-studio-line="${index + 1}">${escapeHtml(line)}</span>`)
-          .join('\n')
-      : escapeHtml(value);
+  const code = hasNumberedLines(node)
+    ? value
+        .split(/\r\n?|\n/u)
+        .map((line, index) => `<span data-studio-line="${index + 1}">${escapeHtml(line)}</span>`)
+        .join('\n')
+    : escapeHtml(value);
   return `<pre data-studio-part="content"><code data-language="${escapeAttribute(selected)}">${code}</code></pre>`;
 }
 

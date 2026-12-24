@@ -908,6 +908,23 @@ describe('portable authoring controls', () => {
     expect(first.css).not.toEqual(second.css);
   });
 
+  it('switches code line numbers on and off per viewport without exposing raw source', async () => {
+    const code = node('code', blocks.code, { source: '<one>\n<two>' });
+    code.properties['show-line-numbers'] = false;
+    const render = () => renderStudioWeb({ roots: [code] });
+    expect((await render()).html).not.toContain('data-studio-line');
+    code.responsive = { 'show-line-numbers': { medium: true } };
+    const { css, html } = await render();
+    expect(html).toContain('<span data-studio-line="2">&lt;two&gt;</span>');
+    expect(css.match(/span:before\{content:none\}/gu)).toHaveLength(2);
+    expect(css).toContain('span:before{content:attr(data-studio-line)');
+    code.properties['show-line-numbers'] = true;
+    code.responsive = { 'show-line-numbers': { medium: false } };
+    const inverted = await render();
+    expect(inverted.css.match(/span:before\{content:attr\(data-studio-line\)/gu)).toHaveLength(2);
+    expect(inverted.css).toContain('span:before{content:none}}@media (width>=75rem)');
+  });
+
   it('makes numbered source inert and groups only single-open accordion items', async () => {
     const code = node('code', blocks.code, { source: '<one>\n<two>' });
     code.properties['show-line-numbers'] = true;
