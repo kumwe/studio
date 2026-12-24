@@ -1,5 +1,12 @@
 # @kumwe/studio-rich-text
 
+## 0.1.0-beta.27
+
+### Patch Changes
+
+- Updated dependencies [[`d799a7f`](https://github.com/kumwe/studio/commit/d799a7f9c27eea9ffed9f89c6d88ab8794e064a0), [`d799a7f`](https://github.com/kumwe/studio/commit/d799a7f9c27eea9ffed9f89c6d88ab8794e064a0)]:
+  - @kumwe/studio-protocol@0.1.0-beta.27
+
 ## 0.1.0-beta.26
 
 ### Patch Changes
