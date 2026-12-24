@@ -32,8 +32,8 @@ Published delivery materializes the exact `css` bytes as a minified, content-has
 SRI, recorded byte size, and a reviewed size budget in the host's immutable delivery manifest. The inline
 `styleElement` does not satisfy that public artifact contract and must not create a second published CSS path.
 
-The published-page contract has exactly eight enhancement families: `tabs`, `dialog`, `popover`, `notice`,
-`slideshow`, `lightbox`, `countdown`, and `navigation`. The renderer's `enhancements` result is the complete
+The published-page contract has exactly nine enhancement families: `tabs`, `dialog`, `popover`, `notice`,
+`slideshow`, `lightbox`, `countdown`, `navigation` and `parallax`. The renderer's `enhancements` result is the complete
 per-page need signal. Producer or another server renderer tells its host whether that result contains one of
 `STUDIO_PUBLIC_ENHANCEMENT_FAMILIES`; the host includes Studio's one manifest-pinned, content-hashed prebuilt
 `enhancement-runtime` with `defer` only when needed. The file is safe to include unconditionally, but no other

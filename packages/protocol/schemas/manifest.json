@@ -53,7 +53,7 @@
       "id": "https://schemas.kumwe.org/studio/v1/block-definition.schema.json"
     },
     {
-      "digest": "sha256-Mh7ZGZS5h9nXULIO/dPGdHuKuqlQ35mfdCy1fFNLJ6c=",
+      "digest": "sha256-j8MzeSE2AhBMPv6YYLBUvq/SpqNsWHyNsYRhJ1ufFkw=",
       "file": "blueprint.schema.json",
       "id": "https://schemas.kumwe.org/studio/v1/blueprint.schema.json"
     },
@@ -68,7 +68,7 @@
       "id": "https://schemas.kumwe.org/studio/v1/command-vector.schema.json"
     },
     {
-      "digest": "sha256-BM9CLIR8Hh9wxaZqoIixJfesXcO0tiTC3Pf/pwnMQ3Q=",
+      "digest": "sha256-QuPGjtEj3pzqS7HSHliYjtZck5sZSWsq0+FGvc76D0o=",
       "file": "command.schema.json",
       "id": "https://schemas.kumwe.org/studio/v1/command.schema.json"
     },
@@ -198,7 +198,7 @@
       "id": "https://schemas.kumwe.org/studio/v1/provenance.schema.json"
     },
     {
-      "digest": "sha256-cu3tmXzzoKCru9GNHj7QiUbprOf+zrcuiUhQZ3iTX1M=",
+      "digest": "sha256-EUxP6empDS4fWvi/UdtakcCYB3JdsRL1q8J3u0kMJ7s=",
       "file": "renderer-web-vector.schema.json",
       "id": "https://schemas.kumwe.org/studio/v1/renderer-web-vector.schema.json"
     },
@@ -228,7 +228,7 @@
       "id": "https://schemas.kumwe.org/studio/v1/schema-profile.schema.json"
     },
     {
-      "digest": "sha256-JyV/s49f+XgMI+zBVAmx9UgCXwK1qpMBWR7flnu9NW4=",
+      "digest": "sha256-FRCNf7+HLwGywX2qxOhbBTfsurYWltCh5AlW8M9ylNs=",
       "file": "studio-browser-assets.schema.json",
       "id": "https://schemas.kumwe.org/studio/v1/studio-browser-assets.schema.json"
     },

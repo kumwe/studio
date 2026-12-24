@@ -28,6 +28,8 @@ import {
   supportsStudioSiteStyle,
   supportsStudioSiteRegions,
   supportsStudioMotion,
+  supportsStudioTracks,
+  supportsStudioParallax,
   supportsStudioTypography,
   supportsStudioPageTypography,
   StudioCommandError,
@@ -85,6 +87,7 @@ import type {
   StudioCommand,
   StudioSessionMode,
   StudioTypography,
+  StudioTrackPlan,
   StudioSiteStyle,
   StudioSiteTextPart,
   ThemeDesignChoice,
@@ -123,7 +126,16 @@ import { renderTextStyle } from './text-style.js';
 import { mediaStyles } from './media-styles.js';
 import { renderMotionControls } from './motion-controls.js';
 import { inspectorStyles } from './inspector-styles.js';
-import { columnOperations, sectionColumnStyles } from './section-columns.js';
+import {
+  applyColumnPlan,
+  columnMap,
+  columnOperations,
+  columnPlan,
+  renderColumnPicker,
+  renderTrackControls,
+  sectionColumnStyles,
+  type ColumnPicker,
+} from './section-columns.js';
 import { mapStyles } from './map-styles.js';
 import { canvasWorkspaceStyles } from './workspace-styles.js';
 import { messageText, type StudioMessageKey, type StudioMessageOverrides } from './messages.js';
@@ -1658,12 +1670,15 @@ export class KumweStudioElement extends LitElement {
       this.libraryFilter === 'patterns' || this.libraryFilter === 'all'
         ? patterns.filter((entry) => this.#matchesLibrary(referenceText(entry.label)))
         : [];
+    const picker = this.#tracksEnabled() ? this.#columnsCatalog() : undefined;
     const listed = definitions.filter((entry) => {
       if (this.libraryFilter === 'patterns') return false;
       if (this.libraryFilter === 'layout' && entry.slots.length === 0) return false;
       if (this.libraryFilter === 'media' && !mediaTypes.includes(entry.type)) return false;
       const keywords = libraryKeywords.get(entry.type);
       return (
+        (entry === picker?.columns &&
+          this.#matchesLibrary(this.#text('studio.shell/layout-add'))) ||
         this.#matchesLibrary(referenceText(entry.label)) ||
         (keywords !== undefined && this.#matchesLibrary(this.#text(keywords)))
       );
@@ -1879,7 +1894,7 @@ export class KumweStudioElement extends LitElement {
                     }}
                   >
                     ${expanded ? builderIcon(definition.type, 'block-symbol') : renderBlockPreview(definition.type)}
-                    ${referenceText(definition.label)}
+                    ${definition === picker?.columns ? this.#text('studio.shell/layout-add') : referenceText(definition.label)}
                   </button>
                 </li>
                 ${definition.type === CORE_LAYOUT_BLOCK_TYPES.columns ? columnsCards : nothing}
@@ -2084,6 +2099,19 @@ export class KumweStudioElement extends LitElement {
         </footer>
       </div>
       ${this.#renderRegion()}
+      ${
+        this.#columnPicker
+          ? renderColumnPicker(
+              this.#columnPicker,
+              (key, parameters) => this.#text(key, parameters),
+              () => {
+                this.shadowRoot?.querySelector<HTMLDialogElement>('.layout-picker')?.close();
+                this.#columnPicker = undefined;
+                this.requestUpdate();
+              },
+            )
+          : nothing
+      }
     `;
   }
 
@@ -4302,12 +4330,58 @@ export class KumweStudioElement extends LitElement {
     </summary>`;
   }
 
+  #columnPicker: ColumnPicker | undefined;
+
+  #tracksEnabled(): boolean {
+    const host = this.configuration?.session.hostCapabilities;
+    return (
+      !!host &&
+      supportsStudioTracks(host) &&
+      this.#permits('studio.command/set-tracks') &&
+      this.#permits('studio.command/batch') &&
+      ['compact', 'medium', 'expanded'].includes(this.activeViewport?.id ?? 'expanded')
+    );
+  }
+
+  #chooseColumns(picker: ColumnPicker): void {
+    const document = this.document;
+    const selected = this.selectedNodeId;
+    const viewport = this.activeViewport?.id;
+    const session = this.#session;
+    const current = (this.#columnPicker = {
+      available: picker.available,
+      choose: (widths: number[]) => {
+        if (
+          document === this.document &&
+          session === this.#session &&
+          selected === this.selectedNodeId &&
+          viewport === this.activeViewport?.id &&
+          this.#tracksEnabled() &&
+          picker.available(widths.length)
+        )
+          picker.choose(widths);
+      },
+    });
+    this.requestUpdate();
+    void this.updateComplete.then(() => {
+      if (this.#columnPicker === current)
+        this.shadowRoot?.querySelector<HTMLDialogElement>('.layout-picker')?.showModal();
+    });
+  }
+
   #renderSectionColumns(node: BlueprintNode): TemplateResult[] {
-    if (node.type !== block.section && node.type !== block.columns) return [];
+    const advanced = this.#tracksEnabled();
+    if (
+      node.type !== block.section &&
+      node.type !== block.columns &&
+      !(advanced && node.type === block.stack)
+    )
+      return [];
     const catalog = this.#columnsCatalog();
     const definition = this.#findDefinition(node);
     if (!catalog || !definition) return [];
-    const content = node.slots.content ?? [];
+    const slot = node.type === block.stack ? 'items' : 'content';
+    const content = node.slots[slot] ?? [];
     const rows =
       node.type === block.columns
         ? [node]
@@ -4326,6 +4400,20 @@ export class KumweStudioElement extends LitElement {
       policy.permissions.includes(target.authoring.requiredPermission);
     const movable = (target: BlueprintNode): boolean =>
       permitted(target) && Object.values(target.slots).every((children) => children.every(movable));
+    const text = (key: StudioMessageKey, parameters?: Record<string, string>): string =>
+      this.#text(key, parameters);
+    const insertedRows = node.type === block.stack && !content.length ? 2 : 1;
+    const canAddRow =
+      advanced &&
+      node.type !== block.columns &&
+      permitted(node) &&
+      insertedRows <= batchLimit &&
+      content.length + insertedRows <=
+        Math.min(
+          policy.limits.maxChildrenPerSlot,
+          definition.slots.find((entry) => entry.id === slot)?.maximum ?? 0,
+        ) &&
+      this.#canInsertAt(catalog.columns, slotEndDestination(node, slot));
     return (rows.length ? rows : [undefined]).map((row, index) => {
       if (row && this.#findDefinition(row) !== catalog.columns) return html``;
       const cells = row?.slots.items ?? [];
@@ -4338,7 +4426,7 @@ export class KumweStudioElement extends LitElement {
         this.#canInsertAt(catalog.columns, {
           parentNodeId: node.id,
           position: 0,
-          slot: 'content',
+          slot,
         }) &&
         (!content.length ||
           (this.#permits('studio.command/move-node') &&
@@ -4365,8 +4453,18 @@ export class KumweStudioElement extends LitElement {
           inserts + Number(count !== value) <= batchLimit
         );
       };
-      const change = (across: number, append: boolean): void => {
-        if (this.document !== document || this.#session !== session || !canSet(across, append))
+      const current = row && columnPlan(row, viewport, count);
+      const change = (
+        across: number,
+        append: boolean,
+        plan?: StudioTrackPlan,
+        newRow = false,
+      ): void => {
+        if (
+          this.document !== document ||
+          this.#session !== session ||
+          !(newRow ? canAddRow && across <= slotLimit : canSet(across, append))
+        )
           return;
         const taken = collectDocumentIds(document.roots);
         const operations = columnOperations({
@@ -4375,13 +4473,16 @@ export class KumweStudioElement extends LitElement {
           append,
           catalog,
           previous: count,
-          row,
+          ...(plan ? { plan } : {}),
+          newRow,
+          row: newRow ? undefined : row,
           section: node,
           viewport,
           viewports: this.#orderedViewports(),
         });
         if (
           operations.length &&
+          operations.length <= batchLimit &&
           this.#runShellCommand({
             ...this.#commandEnvelope(document, session),
             payload: { operations },
@@ -4393,6 +4494,55 @@ export class KumweStudioElement extends LitElement {
       const destination = row && this.#slotDestination(row, 'items');
       return html`<section class="section-columns">
         ${rows.length > 1 ? html`<h3>${this.#text('studio.shell/columns-group', { number: String(index + 1) })}</h3>` : nothing}
+        ${
+          advanced
+            ? html` <div class="layout-actions">
+                <button
+                  class="layout-change"
+                  type="button"
+                  ?disabled=${!editable}
+                  @click=${(): void =>
+                    this.#chooseColumns({
+                      available: (value) =>
+                        canSet(value) &&
+                        (!row ||
+                          Math.max(0, value - cells.length) + Number(value !== count) + 1 <=
+                            batchLimit),
+                      choose: (widths) =>
+                        change(widths.length, false, {
+                          widths,
+                          ...(current?.reverse ? { reverse: true } : {}),
+                        }),
+                    })}
+                >
+                  ${builderIcon(block.columns)}
+                  ${text(
+                    row
+                      ? 'studio.shell/layout-change'
+                      : node.type === block.stack
+                        ? 'studio.shell/layout-split'
+                        : 'studio.shell/layout-add',
+                  )}
+                </button>
+                ${
+                  node.type !== block.columns && index === Math.max(0, rows.length - 1)
+                    ? html` <button
+                        class="layout-row"
+                        type="button"
+                        ?disabled=${!canAddRow}
+                        @click=${(): void =>
+                          this.#chooseColumns({
+                            available: (value) => value <= slotLimit,
+                            choose: (widths) => change(widths.length, false, { widths }, true),
+                          })}
+                      >
+                        <span aria-hidden="true">+</span> ${text('studio.shell/layout-add-row')}
+                      </button>`
+                    : nothing
+                }
+              </div>`
+            : nothing
+        }
         <div class="column-controls">
           <label>
             <span
@@ -4426,13 +4576,23 @@ export class KumweStudioElement extends LitElement {
             <span aria-hidden="true">+</span> ${this.#text('studio.shell/columns-add')}
           </button>
         </div>
+        ${
+          advanced && editable && current && cells.length > 1
+            ? renderTrackControls(current, text, (plan) => change(count, false, plan))
+            : nothing
+        }
         <p>
           ${row ? this.#text('studio.shell/columns-wrap') : content.length >= batchLimit ? this.#text('studio.shell/columns-full') : this.#text('studio.shell/columns-first')}
         </p>
         ${
           row
             ? html`
-                <div class="column-cells" data-columns=${count}>
+                ${advanced ? html`<p>${text('studio.shell/layout-hint')}</p>` : nothing}
+                <div
+                  class="column-cells"
+                  data-columns=${count}
+                  ${ref(columnMap(row, viewport, count))}
+                >
                   ${cells.map((child, i) => {
                     const position = this.#text('studio.shell/columns-cell', {
                       number: String(i + 1),
@@ -6186,7 +6346,8 @@ export class KumweStudioElement extends LitElement {
             if (value !== current && allowed.some(([id]) => id === value)) {
               if (
                 this.#setNodeProperty(node, 'design', { ...design, animation: value }, undefined) &&
-                value !== 'none'
+                value !== 'none' &&
+                value !== 'parallax'
               )
                 replay(true, true);
             }
@@ -6201,6 +6362,9 @@ export class KumweStudioElement extends LitElement {
         (!this.configuration || supportsStudioMotion(this.configuration.session.hostCapabilities))
           ? renderMotionControls({
               kind: current,
+              supportsParallax:
+                !this.configuration ||
+                supportsStudioParallax(this.configuration.session.hostCapabilities),
               motion: node.motion,
               defaults: this.#profile()?.motion,
               disabled: this.#isReadOnly() || !this.#permits('studio.command/set-motion'),
@@ -6218,7 +6382,7 @@ export class KumweStudioElement extends LitElement {
                   })
                 ) {
                   this.#announce('studio.shell/motion-updated');
-                  replay(true);
+                  if (current !== 'parallax') replay(true);
                 }
               },
             })
@@ -7680,7 +7844,11 @@ export class KumweStudioElement extends LitElement {
         ${
           empty
             ? nothing
-            : html`<ul class="tree" data-columns=${String(this.#mapColumns(node, slot))}>
+            : html`<ul
+                class="tree"
+                data-columns=${String(this.#mapColumns(node, slot))}
+                ${ref(columnMap(node, this.activeViewport, this.#mapColumns(node, slot)))}
+              >
                 ${children.map((child) => this.#renderOutlineNode(child, { nested }))}
               </ul>`
         }
@@ -9045,6 +9213,24 @@ export class KumweStudioElement extends LitElement {
     if (destination === undefined) {
       return;
     }
+    if (definition === this.#columnsCatalog()?.columns && this.#tracksEnabled()) {
+      const limits = this.configuration?.session.limits;
+      this.#chooseColumns({
+        available: (count) =>
+          count < (limits?.maxCommandBatch ?? 100) && count <= (limits?.maxChildrenPerSlot ?? 100),
+        choose: (widths) => {
+          const current = this.#resolveInsertDestination(definition);
+          if (
+            current?.parentNodeId === destination.parentNodeId &&
+            current?.slot === destination.slot &&
+            current?.position === destination.position &&
+            this.#canInsertAt(definition, current)
+          )
+            this.#requestColumnsInsert(widths.length, undefined, widths);
+        },
+      });
+      return;
+    }
     const insertItself = this.#dispatchInsertRequest(
       this.#insertRequestDetail(definition, destination),
       referenceText(definition.label),
@@ -9137,7 +9323,7 @@ export class KumweStudioElement extends LitElement {
    * and offered to the host through the same cancelable request, which then
    * carries the complete operation list.
    */
-  #requestColumnsInsert(count: number, drop?: CommandDestination): void {
+  #requestColumnsInsert(count: number, drop?: CommandDestination, widths?: number[]): void {
     const catalog = this.#columnsCatalog();
     const session = this.#session;
     const document = this.document;
@@ -9159,6 +9345,15 @@ export class KumweStudioElement extends LitElement {
       stackVersion: catalog.stack.version,
       version: catalog.columns.version,
     });
+    const first = plan.command.payload.operations[0];
+    if (widths && first?.type === 'studio.command/insert-node')
+      applyColumnPlan(
+        first.payload.node,
+        count,
+        this.activeViewport,
+        this.#orderedViewports(),
+        widths,
+      );
     const detail: StudioInsertRequestDetail = {
       ...this.#insertRequestDetail(catalog.columns, destination),
       operations: structuredClone(plan.command.payload.operations),
@@ -9575,8 +9770,10 @@ export class KumweStudioElement extends LitElement {
     // A section can open one of its cells directly. Recheck the relationship
     // because the host may have moved the cell while its inspector was open.
     if (
-      parent?.type === block.section &&
-      parent.slots.content?.some((row) => row.type === block.columns && row.id === container)
+      (parent?.type === block.section || parent?.type === block.stack) &&
+      parent.slots[parent.type === block.section ? 'content' : 'items']?.some(
+        (row) => row.type === block.columns && row.id === container,
+      )
     )
       return parent;
     return undefined;

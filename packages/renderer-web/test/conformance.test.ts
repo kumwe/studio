@@ -12,6 +12,7 @@ const EXPECTED_BEHAVIORS = [
   'lightbox',
   'navigation-disclosure',
   'notice-dismiss',
+  'parallax',
   'popover',
   'slideshow',
   'tabs',

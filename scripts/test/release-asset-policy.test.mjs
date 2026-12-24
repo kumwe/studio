@@ -96,7 +96,7 @@ describe('deterministic release asset policy', () => {
   it('pins each governed asset budget to the reviewed release policy', () => {
     // A budget change is a reviewed release-policy decision; this pin makes a quiet edit fail.
     assert.deepEqual(RELEASE_ASSET_BUDGETS, {
-      'authoring-browser-module': 1_114_112,
+      'authoring-browser-module': 1_179_648,
       'authoring-entry': 65_536,
       'authoring-style': 65_536,
       'enhancement-runtime': 65_536,
@@ -111,7 +111,7 @@ describe('deterministic release asset policy', () => {
       policy: 'authoring-browser-module',
       role: 'browser-module',
     });
-    assert.equal(record.budgetBytes, 1_114_112);
+    assert.equal(record.budgetBytes, 1_179_648);
   });
 
   it('closes hash, SRI, minification and budget metadata for JS and generated CSS', async () => {

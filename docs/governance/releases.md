@@ -142,7 +142,7 @@ schema digest. Producer and other PHP realization layers migrate one complete ge
 Those pins move atomically. An older release record, schema, corpus, manifest, archive, package, or inner asset
 must not be mixed with the new generation, even when its filename appears compatible. Producer computes the
 public runtime need only from the renderer's existing `enhancements` output intersected with the manifest's
-closed eight-family set; no host-private flag or non-member enhancement can authorize another public behavior
+closed nine-family set; no host-private flag or non-member enhancement can authorize another public behavior
 file.
 
 ## Candidate creation

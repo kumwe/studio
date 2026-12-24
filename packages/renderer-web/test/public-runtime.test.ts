@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 describe('prebuilt public enhancement runtime source', () => {
-  it('activates the exact eight renderer-web families from emitted attributes alone', async () => {
+  it('activates the interactive vector families from emitted attributes alone', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2030-01-01T00:00:00.000Z'));
     Object.defineProperty(window, 'matchMedia', {
@@ -67,6 +67,7 @@ describe('prebuilt public enhancement runtime source', () => {
       'lightbox',
       'navigation',
       'notice',
+      'parallax',
       'popover',
       'slideshow',
       'tabs',

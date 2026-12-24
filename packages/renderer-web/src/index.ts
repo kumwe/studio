@@ -1,3 +1,9 @@
+export {
+  createStudioParallax,
+  resolveStudioParallax,
+  type StudioParallaxHandle,
+  type StudioScrollViewport,
+} from './parallax.js';
 export { enhanceStudioWeb } from './enhance.js';
 export {
   STUDIO_PUBLIC_ENHANCEMENT_FAMILIES,

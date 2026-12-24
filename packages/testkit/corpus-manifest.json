@@ -4,7 +4,7 @@
     {
       "files": [
         {
-          "digest": "sha256-5g3zDQPHE3uzrwnDnvu+E8gJzLGM9pigRYMKyM9TgMU=",
+          "digest": "sha256-eeRdt5aJ3PG7ZlVx9UaaVva381H6KI0/hb6JLBNz3S4=",
           "file": "authoring-message-catalog.en.json"
         },
         {
@@ -390,6 +390,10 @@
         {
           "digest": "sha256-Yc/mNghMJLQKWC9murj3Tl5fuedyjYJdXpGzK4pFrN0=",
           "file": "set-size-role.viewport-add.json"
+        },
+        {
+          "digest": "sha256-feEdrISCPdgUkoERaNHBHFZyf+D4pE1XH+VZt8uJoiU=",
+          "file": "set-tracks.json"
         },
         {
           "digest": "sha256-b0q6BRPKvwc2HKqxi9px9m/PjqG3et6XpZDjq6DRkEU=",
@@ -1108,6 +1112,14 @@
           "file": "command.unsafe-page-typography.json"
         },
         {
+          "digest": "sha256-3W/bL9jGWduAWvzE+GRnds1q15DEhwRSh1COPltqJXs=",
+          "file": "command.unsafe-parallax.json"
+        },
+        {
+          "digest": "sha256-2BJMbl1mGL8TUxgjTBU6PJp84eySvbRky+noKr99GSM=",
+          "file": "command.unsafe-tracks.json"
+        },
+        {
           "digest": "sha256-WyiZ6nuPY0rO8oz/C+oYlZROGS68S9dRvh0Pbtutcfo=",
           "file": "command.unsafe-typography.json"
         },
@@ -1350,7 +1362,7 @@
           "file": "interactive-behaviors.json"
         },
         {
-          "digest": "sha256-tSf1S4dvpTP2UP+FdSG4Nq8p4fpbCKCedYHoXa4wDwk=",
+          "digest": "sha256-0lIXmuyL+P5Pmtn5qS/Jg8b3TBRwN1ZJPPHEetISddk=",
           "file": "presentation-capabilities.json"
         },
         {

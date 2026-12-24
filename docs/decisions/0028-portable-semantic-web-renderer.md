@@ -18,7 +18,9 @@ types to escaped semantic HTML and deterministic CSS. Dynamic binding and media 
 callbacks; the renderer never queries a database or storage system. Base output remains readable and
 operable without JavaScript.
 
-Published Studio output has exactly eight progressive-enhancement families: `tabs`, `dialog`, `popover`,
+[ADR 0049](0049-scroll-effects.md) adds parallax to the original eight families below.
+
+The original published Studio output has exactly eight progressive-enhancement families: `tabs`, `dialog`, `popover`,
 `notice`, `slideshow`, `lightbox`, `countdown`, and `navigation`. The renderer's closed `enhancements` output
 intersected with that exact set is the sole per-page need signal. A non-empty intersection authorizes the host
 to include one release-manifest-pinned, content-hashed, self-contained IIFE with `defer`; an empty intersection

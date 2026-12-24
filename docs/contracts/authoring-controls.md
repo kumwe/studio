@@ -249,3 +249,12 @@ For a host-declared local field block with an Entry-bound value, the outline may
 visible Model field label to distinguish fields of the same type. An empty local projection
 may show this label as an editing hint. Hidden fields and unresolved bindings supply no
 hint. The hint never supplies an Entry default, a binding fallback or published content.
+
+### Nested layout controls
+
+The Add columns picker offers equal, weighted and fixed layouts. A section or stack can
+wrap its content in a new row or append a row. Within a row, the inspector can select a
+cell, adjust its width, change the layout and reverse visual order at the active viewport.
+Show weighted controls only with the [tracks capability](commands.md#column-tracks).
+Reducing a count reflows extra children. The outline mirrors the selected viewport and
+preserves access to all cells. Escape closes the picker without a change.

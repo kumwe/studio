@@ -6,7 +6,7 @@ import type {
   StudioDrawingPoint,
   StudioDrawingStroke,
   StudioMoneyValue,
-  StudioMotion,
+  StudioTracks,
   StudioPresentationIntent,
   StudioDecoration,
   StudioFont,
@@ -21,6 +21,9 @@ import type {
   StudioTableDocument,
 } from '@kumwe/studio-protocol';
 import { canonicalStringify, utf8ByteLength } from './canonical.js';
+import { exactRecord, integer, optionalEnum } from './bounded-values.js';
+import { parseStudioMotion } from './motion.js';
+export { parseStudioMotion } from './motion.js';
 import { parseSiteBlocks } from './validation.js';
 
 export const STUDIO_SITE_STYLE_MAX_BYTES = 524288;
@@ -204,30 +207,29 @@ function parseTextStyle(value: unknown): StudioTextStyle {
   };
 }
 
-/** Animation kind lives in design. Parameters are closed choices or bounded integers. */
-export function parseStudioMotion(value: unknown): StudioMotion {
-  const record = exactRecord(
-    value,
-    ['delay', 'direction', 'distance', 'duration', 'easing'],
-    'Motion',
-  );
-  const direction = optionalEnum(record.direction, ['down', 'left', 'right', 'up'], 'direction');
-  const easing = optionalEnum(
-    record.easing,
-    ['linear', 'ease', 'ease-in', 'ease-out', 'ease-in-out'],
-    'easing',
-  );
-  return {
-    ...(record.delay === undefined ? {} : { delay: integer(record.delay, 0, 5000, 'Delay') }),
-    ...(direction === undefined ? {} : { direction }),
-    ...(record.distance === undefined
-      ? {}
-      : { distance: integer(record.distance, 1, 150, 'Distance') }),
-    ...(record.duration === undefined
-      ? {}
-      : { duration: integer(record.duration, 100, 5000, 'Duration') }),
-    ...(easing === undefined ? {} : { easing }),
-  };
+/** Validate and detach only the bounded, non-CSS track vocabulary. */
+export function parseStudioTracks(value: unknown): StudioTracks {
+  const views = ['compact', 'medium', 'expanded'] as const;
+  const record = exactRecord(value, views, 'Tracks');
+  const tracks: StudioTracks = {};
+  for (const view of views) {
+    if (!Object.hasOwn(record, view)) continue;
+    const { widths, reverse } = exactRecord(record[view], ['widths', 'reverse'], 'Track plan');
+    if (!Array.isArray(widths) || !widths.length || widths.length > 12)
+      throw new RangeError('A row requires 1–12 tracks.');
+    if (reverse !== undefined && typeof reverse !== 'boolean')
+      throw new TypeError('Track reversal must be boolean.');
+    tracks[view] = {
+      widths: Array.from(widths, (width: unknown) =>
+        typeof width === 'number' && width < 0
+          ? integer(width, -960, -64, 'Fixed width')
+          : integer(width, 1, 100, 'Share'),
+      ),
+      ...(reverse === undefined ? {} : { reverse }),
+    };
+  }
+  if (!Object.keys(tracks).length) throw new RangeError('Tracks require a viewport.');
+  return tracks;
 }
 
 /** Parse closed presentation intent without accepting selectors, declarations, or measurements. */
@@ -350,26 +352,6 @@ export function parseStudioTableDocument(value: unknown): StudioTableDocument {
   return { ...(caption === undefined ? {} : { caption }), columns, rows };
 }
 
-function exactRecord(
-  value: unknown,
-  keys: readonly string[],
-  name: string,
-): Record<string, unknown> {
-  if (
-    value === null ||
-    typeof value !== 'object' ||
-    Array.isArray(value) ||
-    Object.getPrototypeOf(value) !== Object.prototype
-  ) {
-    throw new TypeError(`${name} must be a plain JSON object.`);
-  }
-  const record = value as Record<string, unknown>;
-  const allowed = new Set(keys);
-  const unknown = Object.keys(record).find((key) => !allowed.has(key));
-  if (unknown !== undefined) throw new TypeError(`${name} contains unknown member ${unknown}.`);
-  return record;
-}
-
 function stringArray(
   value: unknown,
   maximumItems: number,
@@ -385,30 +367,11 @@ function stringArray(
   });
 }
 
-function integer(value: unknown, minimum: number, maximum: number, name: string): number {
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < minimum || value > maximum) {
-    throw new RangeError(`${name} must be an integer from ${minimum} through ${maximum}.`);
-  }
-  return value;
-}
-
 function coordinate(value: unknown, maximum: number, name: string): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > maximum) {
     throw new RangeError(`${name} must be a finite coordinate inside the drawing bounds.`);
   }
   return value;
-}
-
-function optionalEnum<TValue extends string>(
-  value: unknown,
-  values: readonly TValue[],
-  name: string,
-): TValue | undefined {
-  if (value === undefined) return undefined;
-  if (typeof value !== 'string' || !values.some((candidate) => candidate === value)) {
-    throw new TypeError(`${name} is not an allowed presentation value.`);
-  }
-  return value as TValue;
 }
 
 type SiteField<T> = (value: unknown) => T;

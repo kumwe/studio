@@ -3,7 +3,9 @@ import {
   parseStudioChartSpec,
   parseStudioDrawingDocument,
   parseStudioMoneyValue,
+  parseStudioMotion,
   parseStudioPresentationIntent,
+  parseStudioTracks,
   parseStudioTableDocument,
   parseStudioSiteStyle,
 } from '@kumwe/studio-core';
@@ -395,6 +397,36 @@ async function responsiveLayout(
   state.css.push(
     `[data-studio-scope=${scope}]{--studio-columns-compact:${compact};--studio-columns-medium:${medium};--studio-columns-expanded:${expanded}}`,
   );
+  if (kind === 'columns' && node.tracks !== undefined) {
+    const tracks = parseStudioTracks(node.tracks);
+    const selector = `[data-studio-scope=${scope}]>[data-studio-layout=columns]`;
+    const order = [tracks.compact, tracks.medium, tracks.expanded].some((plan) => plan?.reverse);
+    const counts = { compact, medium, expanded };
+    let css = '',
+      previous = '';
+    for (const view of ['compact', 'medium', 'expanded'] as const) {
+      const count = counts[view];
+      const plan = tracks[view];
+      const widths =
+        plan?.widths.length === count ? plan.widths : Array.from({ length: count }, () => 1);
+      const fixedCount = widths.filter((width) => width < 0).length;
+      const template = widths
+        .map((width) =>
+          width > 0 ? `minmax(0,${width}fr)` : `min(${-width}px,${Math.floor(80 / fixedCount)}%)`,
+        )
+        .join(' ');
+      let rule = `${selector}{grid-template-columns:${template}}`;
+      if (order) {
+        for (let i = 1; i <= (node.slots.items?.length ?? 0); i++)
+          rule += `${selector}>:nth-child(${i}){order:${plan?.reverse ? -i : 0}}`;
+      }
+      if (rule !== previous)
+        css +=
+          view === 'compact' ? rule : `@media (width>=${view === 'medium' ? 48 : 75}rem){${rule}}`;
+      previous = rule;
+    }
+    state.css.push(css);
+  }
   return `<div data-studio-layout="${kind}" data-studio-part="content">${await children(node, 'items', state)}</div>`;
 }
 
@@ -1336,7 +1368,17 @@ function presentationAttributes(
   } catch {
     return '';
   }
-  if (intent.animation !== undefined && intent.animation !== 'none') {
+  let parallax: string | undefined;
+  if (intent.animation === 'parallax') {
+    try {
+      const motion = { ...state.site?.motion, ...parseStudioMotion(node.motion ?? {}) };
+      parallax = JSON.stringify(motion);
+      if (!motion.parallax) state.css.push(motionCss(scope, intent.animation, motion));
+      state.enhancements.push({ kind: 'parallax', nodeId: node.id, scope });
+    } catch {
+      // Invalid parameters must leave content visible and cannot activate the runtime.
+    }
+  } else if (intent.animation !== undefined && intent.animation !== 'none') {
     state.css.push(motionCss(scope, intent.animation, node.motion, state.site?.motion));
     state.enhancements.push({
       animation: intent.animation,
@@ -1351,6 +1393,7 @@ function presentationAttributes(
     ['height', intent.height],
     ['inverse', intent.inverse],
     ['margin', intent.margin],
+    ['parallax', parallax],
     ['marker', intent.marker],
     ['padding', intent.padding],
     ['position', intent.position],

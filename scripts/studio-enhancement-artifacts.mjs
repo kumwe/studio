@@ -19,6 +19,7 @@ export const STUDIO_PUBLIC_ENHANCEMENT_FAMILIES = Object.freeze([
   'lightbox',
   'navigation',
   'notice',
+  'parallax',
   'popover',
   'slideshow',
   'tabs',

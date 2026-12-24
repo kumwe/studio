@@ -1,5 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import type { StudioMotion } from '@kumwe/studio-protocol';
+import { renderParallaxControls } from './parallax-controls.js';
 import type { StudioMessageKey } from './messages.js';
 
 const directions = [
@@ -19,6 +20,7 @@ const easing = [
 /** Only expose parameters used by the current effect. Switching effects preserves prior choices. */
 export function renderMotionControls(options: {
   kind: string;
+  supportsParallax?: boolean;
   motion: StudioMotion | undefined;
   defaults?: StudioMotion | undefined;
   disabled: boolean;
@@ -82,7 +84,7 @@ export function renderMotionControls(options: {
   };
   return html`<div class="motion-controls">
     ${
-      kind === 'slide' || kind === 'parallax'
+      kind === 'slide' || (kind === 'parallax' && !(motion.parallax ?? options.defaults?.parallax))
         ? html`
             <h3>${message('studio.shell/motion-movement')}</h3>
             ${select('direction', 'studio.shell/motion-direction', directions, 'up')}
@@ -92,7 +94,9 @@ export function renderMotionControls(options: {
     }
     ${
       kind === 'parallax'
-        ? html`<p class="hint">${message('studio.shell/motion-scroll')}</p>`
+        ? html`<p class="hint">${message('studio.shell/motion-scroll')}</p>
+            <p class="motion-reduced hint">${message('studio.shell/motion-reduced')}</p>
+            ${options.supportsParallax ? renderParallaxControls(options) : nothing}`
         : html`
             <h3>${message('studio.shell/motion-timing')}</h3>
             ${numberField('duration', 'studio.shell/motion-duration', 450, 100, 5000)}
@@ -101,7 +105,7 @@ export function renderMotionControls(options: {
           `
     }
     ${
-      replay
+      replay && kind !== 'parallax'
         ? html`<button type="button" class="motion-replay" @click=${replay}>
               ${message('studio.shell/motion-replay')}
             </button>

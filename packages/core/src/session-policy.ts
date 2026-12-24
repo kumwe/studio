@@ -15,7 +15,11 @@ import type {
 import { utf8ByteLength } from './canonical.js';
 import { cloneContractValue } from './clone.js';
 import { applyOperation, StudioCommandError } from './commands.js';
-import { parseStudioMotion, parseStudioTypography } from './production-values.js';
+import {
+  parseStudioTracks,
+  parseStudioMotion,
+  parseStudioTypography,
+} from './production-values.js';
 
 export type StudioCommandPolicyLimits = Pick<
   StudioLimits,
@@ -43,6 +47,8 @@ export interface ResolvedStudioSessionPolicy {
   limits: Readonly<StudioCommandPolicyLimits>;
   permissions: ReadonlySet<QualifiedName>;
   motion: boolean;
+  parallax: boolean;
+  tracks: boolean;
   pageTypography: boolean;
   siteStyle: boolean;
   typography: boolean;
@@ -89,7 +95,17 @@ function supportsRenderer(
 }
 
 export function supportsStudioMotion(host: Pick<HostCapabilities, 'capabilities'>): boolean {
-  return supportsRenderer(host, 'studio.renderer/motion');
+  return supportsRenderer(host, 'studio.renderer/motion') || supportsStudioParallax(host);
+}
+
+export function supportsStudioParallax(host: Pick<HostCapabilities, 'capabilities'>): boolean {
+  return host.capabilities.some(
+    ({ id, version }) => id === 'studio.renderer/motion' && version === '1.1.0',
+  );
+}
+
+export function supportsStudioTracks(host: Pick<HostCapabilities, 'capabilities'>): boolean {
+  return supportsRenderer(host, 'studio.renderer/tracks');
 }
 
 export function supportsStudioPageTypography(
@@ -161,8 +177,12 @@ export function resolveStudioSessionPolicy(
   return Object.freeze({
     limits: Object.freeze(limits),
     permissions: new Set(options.permissions ?? []),
+    parallax:
+      options.hostCapabilities === undefined || supportsStudioParallax(options.hostCapabilities),
     motion:
       options.hostCapabilities === undefined || supportsStudioMotion(options.hostCapabilities),
+    tracks:
+      options.hostCapabilities === undefined || supportsStudioTracks(options.hostCapabilities),
     siteStyle:
       options.hostCapabilities === undefined || supportsStudioSiteStyle(options.hostCapabilities),
     pageTypography:
@@ -367,6 +387,11 @@ function assertOperationPermissions(
     case 'studio.command/set-motion':
       assertLocatedNodePermission(document, operation.payload.nodeId, permissions);
       assertStyleSupported(policy, 'motion');
+      if (operation.payload.motion?.parallax) assertStyleSupported(policy, 'parallax');
+      return;
+    case 'studio.command/set-tracks':
+      assertLocatedNodePermission(document, operation.payload.nodeId, permissions);
+      assertStyleSupported(policy, 'tracks');
       return;
     case 'studio.command/set-page-typography':
       assertStyleSupported(policy, 'pageTypography');
@@ -406,7 +431,7 @@ function assertLocatedNodePermission(
 
 function assertStyleSupported(
   policy: Readonly<ResolvedStudioSessionPolicy>,
-  feature: 'motion' | 'pageTypography' | 'siteStyle' | 'typography',
+  feature: 'parallax' | 'tracks' | 'motion' | 'pageTypography' | 'siteStyle' | 'typography',
 ): void {
   if (!policy[feature]) {
     throw new StudioCommandError(
@@ -446,9 +471,15 @@ function assertSubtreePermission(
     if (node === undefined) break;
     assertNodePermission(node, policy.permissions);
     // A host can lose a capability. Existing styled blocks remain movable without data loss.
+    if (action === 'create' && node.tracks !== undefined) {
+      assertStyleSupported(policy, 'tracks');
+      if (node.type !== 'studio.core/columns')
+        throw new StudioCommandError('unsupported-command', 'Tracks require a Columns block.');
+      parseStudioTracks(node.tracks);
+    }
     if (action === 'create' && node.motion !== undefined) {
       assertStyleSupported(policy, 'motion');
-      parseStudioMotion(node.motion);
+      if (parseStudioMotion(node.motion).parallax) assertStyleSupported(policy, 'parallax');
     }
     if (action === 'create' && node.typography !== undefined) {
       assertStyleSupported(policy, 'typography');

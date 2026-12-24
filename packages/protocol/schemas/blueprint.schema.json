@@ -145,17 +145,49 @@
     "motion": {
       "type": "object",
       "additionalProperties": false,
-      "maxProperties": 5,
+      "maxProperties": 6,
       "properties": {
         "delay": { "type": "integer", "minimum": 0, "maximum": 5000 },
         "direction": { "enum": ["up", "down", "left", "right"] },
         "distance": { "type": "integer", "minimum": 1, "maximum": 150 },
         "duration": { "type": "integer", "minimum": 100, "maximum": 5000 },
-        "easing": { "enum": ["linear", "ease", "ease-in", "ease-out", "ease-in-out"] }
+        "easing": { "enum": ["linear", "ease", "ease-in", "ease-out", "ease-in-out"] },
+        "parallax": { "$ref": "#/$defs/parallax" }
+      }
+    },
+    "trackPlan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["widths"],
+      "properties": {
+        "widths": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": {
+            "anyOf": [
+              { "type": "integer", "minimum": 1, "maximum": 100 },
+              { "type": "integer", "minimum": -960, "maximum": -64 }
+            ]
+          }
+        },
+        "reverse": { "type": "boolean" }
+      }
+    },
+    "tracks": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "compact": { "$ref": "#/$defs/trackPlan" },
+        "medium": { "$ref": "#/$defs/trackPlan" },
+        "expanded": { "$ref": "#/$defs/trackPlan" }
       }
     },
     "node": {
       "type": "object",
+      "if": { "required": ["tracks"], "properties": { "tracks": {} } },
+      "then": { "properties": { "type": { "const": "studio.core/columns" } } },
       "additionalProperties": false,
       "required": ["id", "type", "version", "properties", "bindings", "slots", "authoring"],
       "properties": {
@@ -196,6 +228,7 @@
           }
         },
         "typography": { "$ref": "#/$defs/typography" },
+        "tracks": { "$ref": "#/$defs/tracks" },
         "motion": { "$ref": "#/$defs/motion" },
         "sizeRoles": {
           "type": "object",
@@ -345,6 +378,121 @@
           "additionalProperties": { "$ref": "common.schema.json#/$defs/jsonValue" }
         }
       }
+    },
+    "scrollOffset": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "px": { "type": "integer", "minimum": -4096, "maximum": 4096 },
+        "vh": { "type": "integer", "minimum": -200, "maximum": 200 },
+        "percent": { "type": "integer", "minimum": -200, "maximum": 200 }
+      }
+    },
+    "translation": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "position": { "type": "integer", "minimum": 0, "maximum": 100 },
+          "value": { "type": "integer", "minimum": -4096, "maximum": 4096 },
+          "unit": { "enum": ["px", "%", "vw", "vh"] }
+        },
+        "required": ["position", "value"]
+      }
+    },
+    "parallax": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "x": { "$ref": "#/$defs/translation" },
+        "y": { "$ref": "#/$defs/translation" },
+        "scale": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "position": { "type": "integer", "minimum": 0, "maximum": 100 },
+              "value": { "type": "integer", "minimum": 0, "maximum": 1000 }
+            },
+            "required": ["position", "value"]
+          }
+        },
+        "rotate": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "position": { "type": "integer", "minimum": 0, "maximum": 100 },
+              "value": { "type": "integer", "minimum": -3600, "maximum": 3600 }
+            },
+            "required": ["position", "value"]
+          }
+        },
+        "opacity": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "position": { "type": "integer", "minimum": 0, "maximum": 100 },
+              "value": { "type": "integer", "minimum": 0, "maximum": 100 }
+            },
+            "required": ["position", "value"]
+          }
+        },
+        "blur": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "position": { "type": "integer", "minimum": 0, "maximum": 100 },
+              "value": { "type": "integer", "minimum": 0, "maximum": 100 }
+            },
+            "required": ["position", "value"]
+          }
+        },
+        "origin": {
+          "enum": [
+            "top left",
+            "top center",
+            "top right",
+            "center left",
+            "center center",
+            "center right",
+            "bottom left",
+            "bottom center",
+            "bottom right"
+          ]
+        },
+        "easing": { "type": "integer", "minimum": -100, "maximum": 100 },
+        "target": { "enum": ["element", "parent"] },
+        "start": { "$ref": "#/$defs/scrollOffset" },
+        "end": { "$ref": "#/$defs/scrollOffset" },
+        "zIndex": { "type": "boolean" },
+        "breakpoint": { "type": "integer", "minimum": 0, "maximum": 4096 }
+      },
+      "anyOf": [
+        { "required": ["x"], "properties": { "x": true } },
+        { "required": ["y"], "properties": { "y": true } },
+        { "required": ["scale"], "properties": { "scale": true } },
+        { "required": ["rotate"], "properties": { "rotate": true } },
+        { "required": ["opacity"], "properties": { "opacity": true } },
+        { "required": ["blur"], "properties": { "blur": true } }
+      ]
     }
   }
 }

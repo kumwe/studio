@@ -30,6 +30,7 @@
               "lightbox",
               "navigation-disclosure",
               "notice-dismiss",
+              "parallax",
               "popover",
               "slideshow",
               "tabs"
@@ -261,6 +262,7 @@
               "motion",
               "navigation",
               "notice",
+              "parallax",
               "popover",
               "slideshow",
               "tabs"

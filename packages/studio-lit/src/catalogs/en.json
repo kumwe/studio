@@ -2,7 +2,7 @@
   "$schema": "https://schemas.kumwe.org/studio/v1/authoring-message-catalog.schema.json",
   "kind": "authoring-message-catalog",
   "contractVersion": "0.1-draft",
-  "catalogVersion": "1.21.0",
+  "catalogVersion": "1.22.0",
   "locale": "en",
   "messages": {
     "studio.contextual/add-field": {
@@ -1177,6 +1177,94 @@
       "defaultMessage": "Unset {property}",
       "parameters": ["property"]
     },
+    "studio.shell/layout-add": {
+      "defaultMessage": "Add columns",
+      "parameters": []
+    },
+    "studio.shell/layout-add-row": {
+      "defaultMessage": "Add row",
+      "parameters": []
+    },
+    "studio.shell/layout-adjust": {
+      "defaultMessage": "Adjust widths",
+      "parameters": []
+    },
+    "studio.shell/layout-change": {
+      "defaultMessage": "Change layout",
+      "parameters": []
+    },
+    "studio.shell/layout-close": {
+      "defaultMessage": "Close layout picker",
+      "parameters": []
+    },
+    "studio.shell/layout-equal": {
+      "defaultMessage": "Equal columns",
+      "parameters": []
+    },
+    "studio.shell/layout-fixed": {
+      "defaultMessage": "Fixed widths",
+      "parameters": []
+    },
+    "studio.shell/layout-fixed-inner": {
+      "defaultMessage": "Fixed inner",
+      "parameters": []
+    },
+    "studio.shell/layout-fixed-left": {
+      "defaultMessage": "Fixed left",
+      "parameters": []
+    },
+    "studio.shell/layout-fixed-outer": {
+      "defaultMessage": "Fixed outer",
+      "parameters": []
+    },
+    "studio.shell/layout-fixed-right": {
+      "defaultMessage": "Fixed right",
+      "parameters": []
+    },
+    "studio.shell/layout-heading": {
+      "defaultMessage": "Choose a column layout",
+      "parameters": []
+    },
+    "studio.shell/layout-hint": {
+      "defaultMessage": "Choose a column to add rows or split it again.",
+      "parameters": []
+    },
+    "studio.shell/layout-proportional": {
+      "defaultMessage": "Proportional columns",
+      "parameters": []
+    },
+    "studio.shell/layout-reverse": {
+      "defaultMessage": "Reverse visual order",
+      "parameters": []
+    },
+    "studio.shell/layout-reverse-hint": {
+      "defaultMessage": "Reading and keyboard order stay the same.",
+      "parameters": []
+    },
+    "studio.shell/layout-share": {
+      "defaultMessage": "Shares",
+      "parameters": []
+    },
+    "studio.shell/layout-size": {
+      "defaultMessage": "Column {number} width",
+      "parameters": ["number"]
+    },
+    "studio.shell/layout-split": {
+      "defaultMessage": "Split into columns",
+      "parameters": []
+    },
+    "studio.shell/layout-unit": {
+      "defaultMessage": "Column {number} unit",
+      "parameters": ["number"]
+    },
+    "studio.shell/layout-unit-pixels": {
+      "defaultMessage": "Pixels",
+      "parameters": []
+    },
+    "studio.shell/layout-width-hint": {
+      "defaultMessage": "Shares divide the remaining space. Fixed widths shrink to fit narrow rows.",
+      "parameters": []
+    },
     "studio.shell/library-all": {
       "defaultMessage": "All",
       "parameters": []
@@ -1310,7 +1398,7 @@
       "parameters": []
     },
     "studio.shell/motion-scroll": {
-      "defaultMessage": "Parallax follows the page as you scroll. Replay previews the movement.",
+      "defaultMessage": "Scroll the canvas in either direction to see the effect.",
       "parameters": []
     },
     "studio.shell/motion-timing": {
@@ -1431,6 +1519,138 @@
     },
     "studio.shell/panel-page": {
       "defaultMessage": "Page",
+      "parameters": []
+    },
+    "studio.shell/parallax-add": {
+      "defaultMessage": "Add stop",
+      "parameters": []
+    },
+    "studio.shell/parallax-blur": {
+      "defaultMessage": "Blur (px)",
+      "parameters": []
+    },
+    "studio.shell/parallax-bottom-center": {
+      "defaultMessage": "Bottom center",
+      "parameters": []
+    },
+    "studio.shell/parallax-bottom-left": {
+      "defaultMessage": "Bottom left",
+      "parameters": []
+    },
+    "studio.shell/parallax-bottom-right": {
+      "defaultMessage": "Bottom right",
+      "parameters": []
+    },
+    "studio.shell/parallax-breakpoint": {
+      "defaultMessage": "Minimum screen width (px)",
+      "parameters": []
+    },
+    "studio.shell/parallax-center-center": {
+      "defaultMessage": "Center",
+      "parameters": []
+    },
+    "studio.shell/parallax-center-left": {
+      "defaultMessage": "Center left",
+      "parameters": []
+    },
+    "studio.shell/parallax-center-right": {
+      "defaultMessage": "Center right",
+      "parameters": []
+    },
+    "studio.shell/parallax-ease-hint": {
+      "defaultMessage": "Negative starts fast. Zero is linear. Positive starts slowly.",
+      "parameters": []
+    },
+    "studio.shell/parallax-easing": {
+      "defaultMessage": "Easing",
+      "parameters": []
+    },
+    "studio.shell/parallax-edit": {
+      "defaultMessage": "Edit parallax",
+      "parameters": []
+    },
+    "studio.shell/parallax-element": {
+      "defaultMessage": "Element",
+      "parameters": []
+    },
+    "studio.shell/parallax-end": {
+      "defaultMessage": "End offset",
+      "parameters": []
+    },
+    "studio.shell/parallax-offset-hint": {
+      "defaultMessage": "Offsets add together. Positive values start later or finish sooner. % uses the target height.",
+      "parameters": []
+    },
+    "studio.shell/parallax-opacity": {
+      "defaultMessage": "Opacity (%)",
+      "parameters": []
+    },
+    "studio.shell/parallax-origin": {
+      "defaultMessage": "Transform origin",
+      "parameters": []
+    },
+    "studio.shell/parallax-parent": {
+      "defaultMessage": "Parent container",
+      "parameters": []
+    },
+    "studio.shell/parallax-position": {
+      "defaultMessage": "Position (%)",
+      "parameters": []
+    },
+    "studio.shell/parallax-remove": {
+      "defaultMessage": "Remove stop",
+      "parameters": []
+    },
+    "studio.shell/parallax-reset": {
+      "defaultMessage": "Reset to simple movement",
+      "parameters": []
+    },
+    "studio.shell/parallax-rotate": {
+      "defaultMessage": "Rotate (°)",
+      "parameters": []
+    },
+    "studio.shell/parallax-scale": {
+      "defaultMessage": "Scale (%)",
+      "parameters": []
+    },
+    "studio.shell/parallax-start": {
+      "defaultMessage": "Start offset",
+      "parameters": []
+    },
+    "studio.shell/parallax-target": {
+      "defaultMessage": "Scroll target",
+      "parameters": []
+    },
+    "studio.shell/parallax-top-center": {
+      "defaultMessage": "Top center",
+      "parameters": []
+    },
+    "studio.shell/parallax-top-left": {
+      "defaultMessage": "Top left",
+      "parameters": []
+    },
+    "studio.shell/parallax-top-right": {
+      "defaultMessage": "Top right",
+      "parameters": []
+    },
+    "studio.shell/parallax-unit": {
+      "defaultMessage": "Unit",
+      "parameters": []
+    },
+    "studio.shell/parallax-value": {
+      "defaultMessage": "Value",
+      "parameters": []
+    },
+    "studio.shell/parallax-x": {
+      "defaultMessage": "Move horizontally",
+      "parameters": []
+    },
+    "studio.shell/parallax-y": {
+      "defaultMessage": "Move vertically",
+      "parameters": []
+    },
+    "studio.shell/parallax-z": {
+      "defaultMessage": "Raise above siblings",
       "parameters": []
     },
     "studio.shell/patterns-heading": {

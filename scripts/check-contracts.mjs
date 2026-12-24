@@ -447,6 +447,7 @@ const expectedRendererWebBehaviors = [
   'lightbox',
   'navigation-disclosure',
   'notice-dismiss',
+  'parallax',
   'popover',
   'slideshow',
   'tabs',

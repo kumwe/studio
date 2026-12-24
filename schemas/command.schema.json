@@ -73,6 +73,10 @@
       "then": { "properties": { "payload": { "$ref": "#/$defs/setMotion" } } }
     },
     {
+      "if": { "properties": { "type": { "const": "studio.command/set-tracks" } } },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/setTracks" } } }
+    },
+    {
       "if": { "properties": { "type": { "const": "studio.command/set-page-typography" } } },
       "then": { "properties": { "payload": { "$ref": "#/$defs/setPageTypography" } } }
     },
@@ -236,6 +240,15 @@
       "properties": {
         "nodeId": { "$ref": "common.schema.json#/$defs/stableId" },
         "motion": { "$ref": "blueprint.schema.json#/$defs/motion" }
+      }
+    },
+    "setTracks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nodeId"],
+      "properties": {
+        "nodeId": { "$ref": "common.schema.json#/$defs/stableId" },
+        "tracks": { "$ref": "blueprint.schema.json#/$defs/tracks" }
       }
     },
     "setPageTypography": {
@@ -424,6 +437,10 @@
         {
           "if": { "properties": { "type": { "const": "studio.command/set-motion" } } },
           "then": { "properties": { "payload": { "$ref": "#/$defs/setMotion" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "studio.command/set-tracks" } } },
+          "then": { "properties": { "payload": { "$ref": "#/$defs/setTracks" } } }
         },
         {
           "if": { "properties": { "type": { "const": "studio.command/set-page-typography" } } },

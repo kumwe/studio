@@ -105,6 +105,13 @@ roles. Opening an editor MUST leave absent choices absent.
   fields are `duration` (100–5000 ms), `delay` (0–5000 ms) and `distance` (1–150 px).
   `direction` is up, down, left or right. `easing` is linear, ease, ease-in, ease-out or
   ease-in-out. An absent effect or `none` leaves all parameters dormant.
+- `motion.parallax` takes precedence over direction and distance for parallax only. It
+  contains one or more independent tracks, each with 2–12 stops at strictly increasing
+  integer percentages. Positions before the first stop or after the last hold its value.
+  Translation accepts px (default), %, vw and vh per stop. Scale and opacity use percentages,
+  blur uses px and rotation uses degrees. Start and end offsets add px, viewport-height
+  percentages and target-height percentages. Width breakpoints use px. A host advertising
+  motion 1.1.0 must validate the ordered stops as well as the schema.
 
 An optional `typography` on the Blueprint itself uses the same two text parts. It supplies
 defaults to supported blocks on this page, including future insertions. Each attribute resolves
@@ -148,3 +155,13 @@ Publishing a Blueprint MUST:
 7. preserve the previous published revision for rollback according to host policy.
 
 Preview success alone is not publication evidence.
+
+### Responsive column tracks
+
+Only `studio.core/columns` may carry `tracks`. Each explicit view (`compact`, `medium`,
+`expanded`) has one to twelve integer widths. A positive width (1–100) is a proportional
+share of remaining space. A negative width (−960 through −64) specifies a fixed size in pixels
+by its absolute value. For example, `[2,1]` divides a row into thirds and `[-240,1]` keeps
+a fixed first column. A view can also request `reverse` to change visual order. These choices
+are specific to the view. Existing responsive column counts keep their own cascade. An absent
+plan or a plan of a different length than the effective count uses equal shares.

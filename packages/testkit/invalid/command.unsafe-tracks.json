@@ -1,0 +1,21 @@
+{
+  "schema": "command.schema.json",
+  "description": "Column tracks reject authored CSS and widths outside the supported ranges.",
+  "value": {
+    "artifactId": "vector.blueprint",
+    "baseStateVersion": 0,
+    "contractVersion": "0.1-draft",
+    "id": "vector.command.set-tracks",
+    "kind": "command",
+    "payload": {
+      "nodeId": "row-a",
+      "tracks": {
+        "expanded": {
+          "widths": [0, 101, "auto"]
+        }
+      }
+    },
+    "sessionGeneration": "session-r1",
+    "type": "studio.command/set-tracks"
+  }
+}

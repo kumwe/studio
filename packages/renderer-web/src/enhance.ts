@@ -1,3 +1,4 @@
+import { observeParallax } from './parallax.js';
 import type {
   StudioWebEnhancement,
   StudioWebEnhancementHandle,
@@ -13,6 +14,8 @@ export async function enhanceStudioWeb(
 ): Promise<StudioWebEnhancementHandle> {
   const disposers: (() => void)[] = [];
   const signal = options.signal;
+  if (!signal?.aborted && result.enhancements.some((item) => item.kind === 'parallax'))
+    disposers.push(observeParallax(root));
   for (const enhancement of result.enhancements) {
     if (signal?.aborted === true) break;
     const container = root.querySelector<HTMLElement>(`[data-studio-scope="${enhancement.scope}"]`);
@@ -290,7 +293,7 @@ function enhanceMotion(
   enhancement: Extract<StudioWebEnhancement, { kind: 'motion' }>,
 ): () => void {
   if (reducedMotion()) return () => undefined;
-  // Scroll-linked parallax and its timed fallback run directly from the scoped stylesheet.
+  // Older host contracts can still send a CSS-only motion job.
   if (enhancement.animation === 'parallax') return () => undefined;
   container.dataset.studioMotion = enhancement.animation;
   if (typeof IntersectionObserver !== 'function') {

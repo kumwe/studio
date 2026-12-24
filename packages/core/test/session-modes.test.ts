@@ -43,6 +43,7 @@ const ALL_COMMAND_TYPES = Object.keys({
   'studio.command/set-field-value': true,
   'studio.command/set-property': true,
   'studio.command/set-motion': true,
+  'studio.command/set-tracks': true,
   'studio.command/set-page-typography': true,
   'studio.command/set-typography': true,
   'studio.command/set-size-role': true,
@@ -121,7 +122,7 @@ function fixtureRoots(): BlueprintNode[] {
             },
           }),
         ],
-        side: [node('fixed')],
+        side: [node('fixed', { type: 'studio.core/columns', properties: { columns: 2 } })],
       },
     }),
   ];
@@ -133,6 +134,7 @@ function fixtureDocument(): BlueprintDocument {
     dependencyLock: {
       blocks: [
         { revision: 'block-r1', type: 'studio.test/section', version: '1.0.0' },
+        { revision: 'block-r1', type: 'studio.core/columns', version: '1.0.0' },
         { revision: 'block-r1', type: 'studio.test/card', version: '1.0.0' },
       ],
       theme: { id: 'studio.test/theme', revision: 'theme-r1', version: '1.0.0' },
@@ -242,6 +244,11 @@ const blueprintCommands: Record<BlueprintCommand['type'], () => BlueprintCommand
       nodeId: 'card-1',
       property: 'title',
       value: 'Updated',
+    }),
+  'studio.command/set-tracks': () =>
+    structureCommand('studio.command/set-tracks', {
+      nodeId: 'fixed',
+      tracks: { expanded: { widths: [2, 1] } },
     }),
   'studio.command/set-motion': () =>
     structureCommand('studio.command/set-motion', { nodeId: 'card-1', motion: { duration: 350 } }),
@@ -374,7 +381,7 @@ function dispatch(session: StudioSession, mode: StudioSessionMode, type: StudioC
 describe('permittedCommandTypes', () => {
   it('is total over every session mode and canonical command type', () => {
     expect(STUDIO_SESSION_MODES).toEqual(['blueprint', 'content', 'hybrid', 'model', 'read-only']);
-    expect(ALL_COMMAND_TYPES).toHaveLength(20);
+    expect(ALL_COMMAND_TYPES).toHaveLength(21);
     for (const mode of STUDIO_SESSION_MODES) {
       const permitted = permittedCommandTypes(mode);
       for (const type of permitted) {
@@ -384,7 +391,7 @@ describe('permittedCommandTypes', () => {
         expect(typeof permitted.has(type)).toBe('boolean');
       }
     }
-    expect(permittedCommandTypes('blueprint').size).toBe(18);
+    expect(permittedCommandTypes('blueprint').size).toBe(19);
     expect(permittedCommandTypes('content').size).toBe(1);
     expect(permittedCommandTypes('hybrid').size).toBe(8);
     expect(permittedCommandTypes('model').size).toBe(1);
