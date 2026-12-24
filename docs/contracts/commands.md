@@ -97,7 +97,7 @@ Blueprint mode and does not modify any node, theme, field or Entry.
 Configured sessions require an exact feature in `hostCapabilities.capabilities` for each override.
 `studio.renderer/page-typography` at `1.0.0` enables page defaults independently of local styles.
 `studio.renderer/typography` at `1.0.0` enables typography. `studio.renderer/motion` at `1.0.0`
-enables motion parameters. Font choices outside system, sans, serif, classic and mono, colors
+enables legacy motion parameters. Version `1.1.0` enables these and independent parallax tracks. Font choices outside system, sans, serif, classic and mono, colors
 other than RGB literals, and decorations outside none, underline, overline and line-through
 additionally require `studio.renderer/site-style` at `1.0.0` for both typography commands.
 Hosts MUST advertise a feature only when validation, storage, preview
@@ -258,3 +258,11 @@ Last-write-wins is not a compliant default for persisted artifacts.
 ## Clipboard and duplication
 
 Copied nodes use a typed Studio clipboard envelope with contract/version metadata and no secrets. Paste validates block availability, fields, permissions, limits, namespaces and media/resource references, and allocates new node IDs. Plain HTML or script on the system clipboard is never interpreted as a Blueprint without an explicit sanitized importer capability.
+
+### Column tracks
+
+In Blueprint mode, `studio.command/set-tracks` replaces the complete optional `tracks` map of a
+`studio.core/columns` node or removes it when omitted. It is batchable. The inverse restores
+the previous map (or its absence). Node permissions apply. A configured host MUST enable
+`studio.renderer/tracks` at `1.0.0` before changing the map or creating a node with tracks.
+The [command vector](../../schemas/vectors/command/set-tracks.json) captures the transition.

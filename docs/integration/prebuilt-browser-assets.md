@@ -175,7 +175,7 @@ Select and verify the file entirely from the admitted manifest:
 Both placeholders MUST come from the same verified manifest member; a filename, digest, or integrity value
 must never be reconstructed, guessed, or copied from another release. Do not add `type="module"`: the file's
 manifest-fixed format is `iife`, and `defer` is its published loading contract. The runtime is safe to include
-unconditionally, but the renderer's exact eight-family intersection is the sole contractual per-page need
+unconditionally, but the renderer's exact nine-family intersection is the sole contractual per-page need
 signal and is the normal inclusion gate. An empty intersection requires omission. Producer computes that
 signal from its conforming PHP renderer and returns it to the host; the host owns the final response and emits
 this manifest-selected tag.

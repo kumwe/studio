@@ -259,6 +259,45 @@ describe('standalone local Studio runtime', () => {
     expect(left.exportProjectJson()).toBe(right.exportProjectJson());
   });
 
+  it(
+    'creates all 28 layout presets as one undoable, exportable command',
+    { timeout: 30000 },
+    async () => {
+      const element = createStudioStandaloneRuntime();
+      document.body.append(element);
+      const blueprint = await ready(element);
+      const click = async (selector: string): Promise<void> => {
+        const button = blueprint.shadowRoot?.querySelector<HTMLButtonElement>(selector);
+        if (!button) throw new Error('Missing ' + selector);
+        button.click();
+        await blueprint.updateComplete;
+        await element.contextualElement?.updateComplete;
+      };
+      const add = '.palette-block[data-block-type="studio.core/columns"]';
+      await click(add);
+      const choices = [
+        ...(blueprint.shadowRoot?.querySelectorAll<HTMLButtonElement>(
+          'dialog button[data-layout]',
+        ) ?? []),
+      ].map((button) => button.dataset.layout ?? '');
+      expect(new Set(choices).size).toBe(28);
+      for (const [index, preset] of choices.entries()) {
+        if (index > 0) await click(add);
+        const widths = preset.split(':').map(Number);
+        await click(`dialog button[data-layout="${preset}"]`);
+        const snapshot = parseStudioStandaloneProject(element.exportProjectJson());
+        const first = snapshot.state.blueprint.roots[0];
+        expect(first?.slots.items).toHaveLength(widths.length);
+        expect(first?.responsive?.columns?.expanded).toBe(widths.length);
+        if (widths.some((width) => width !== 1))
+          expect(first?.tracks?.expanded?.widths).toEqual(widths);
+        blueprint.undo();
+        await blueprint.updateComplete;
+        expect(blueprint.document?.roots).toHaveLength(0);
+      }
+    },
+  );
+
   it('honours the explicit position and runs a column card as one undoable batch', async () => {
     const element = createStudioStandaloneRuntime();
     document.body.append(element);

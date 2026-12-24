@@ -67,6 +67,15 @@ row and keeps their contents. If a section contains several groups of columns, e
 own control. Open **Columns** and choose a numbered cell to work inside it. Undo reverses a
 layout change in one step.
 
+For a custom split, choose **Add columns** in the library. Select **2 : 1**, open the
+first column and choose **Add row → 3 columns**. In an empty cell this leaves a full-width
+area above the three new cells. The right-hand column stays intact. Use **Split into columns**
+on a cell to divide its current content area, or **Change layout** on an existing row.
+**Adjust widths** accepts shares of free space or fixed pixels. Choose a device above the
+canvas to edit its layout. **Reverse visual order** reverses the cells for that width without
+changing how assistive technology reads the page. For a change to reading order, move
+the actual cells in the Outline.
+
 #### Edit a block
 
 Click or tap a row in the Outline, or press **Enter**, to open the editor and focus the first
@@ -99,8 +108,10 @@ and hides the focal point controls until they apply again. Linked descriptions s
 
 **Settings → Animation** applies to the whole block across preview widths. Fade, slide and
 scale offer duration, delay and easing. Slide and parallax let you choose a direction and
-distance. Scrolling controls the speed of parallax. Use **Replay animation** on the local
-canvas to see the movement again. **None** turns off the effect. The page respects the device's
+distance. Select **Edit parallax** to add separate stops for movement, scale, rotation, opacity
+and blur. Enter values directly or use the sliders. Select the element or its parent as the
+scroll target and scroll the canvas in either direction to inspect the effect. **Replay animation**
+is available for timed effects. **None** turns off the effect. The page respects the device's
 reduced motion preference. Hosted editors expose choices according to the active block,
 renderer and permissions.
 

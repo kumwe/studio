@@ -15,7 +15,11 @@ import type {
   UnsetSizeRolePayload,
 } from '@kumwe/studio-protocol';
 import { cloneContractValue } from './clone.js';
-import { parseStudioMotion, parseStudioTypography } from './production-values.js';
+import {
+  parseStudioTracks,
+  parseStudioMotion,
+  parseStudioTypography,
+} from './production-values.js';
 
 export type StudioCommandErrorCode =
   | 'artifact-not-draft'
@@ -345,6 +349,16 @@ export function applyOperation(
       else location.node.motion = parseStudioMotion(motion);
       break;
     }
+    case 'studio.command/set-tracks': {
+      const { nodeId, tracks } = operation.payload;
+      const location = findNode(document.roots, nodeId);
+      if (location === undefined) throw nodeNotFound(nodeId);
+      if (location.node.type !== 'studio.core/columns')
+        throw new StudioCommandError('unsupported-command', 'Tracks require a Columns block.');
+      if (tracks === undefined) delete location.node.tracks;
+      else location.node.tracks = parseStudioTracks(tracks);
+      break;
+    }
     case 'studio.command/set-page-typography': {
       const { typography } = operation.payload;
       if (typography === undefined) delete document.typography;
@@ -569,6 +583,16 @@ function invertOperation(
       return {
         payload: motion === undefined ? { nodeId } : { nodeId, motion: cloneContractValue(motion) },
         type: 'studio.command/set-motion',
+      };
+    }
+    case 'studio.command/set-tracks': {
+      const { nodeId } = operation.payload;
+      const location = findNode(document.roots, nodeId);
+      if (location === undefined) throw nodeNotFound(nodeId);
+      const { tracks } = location.node;
+      return {
+        payload: tracks === undefined ? { nodeId } : { nodeId, tracks: cloneContractValue(tracks) },
+        type: 'studio.command/set-tracks',
       };
     }
     case 'studio.command/set-page-typography':

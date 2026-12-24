@@ -70,7 +70,7 @@ if (
   )
 ) {
   throw new Error(
-    'The interactive renderer vector no longer fixes the exact eight public families.',
+    'The interactive renderer vector no longer fixes its eight interactive families.',
   );
 }
 
@@ -234,3 +234,48 @@ function publicDocument(): string {
 <html lang="en"><head><meta charset="utf-8"><title>Public enhancement runtime</title><script src="/assets/${enhancementAssetName}" integrity="${runtimeAsset.integrity}" crossorigin="anonymous" defer></script><script src="/assets/${enhancementAssetName}" integrity="${runtimeAsset.integrity}" crossorigin="anonymous" defer></script></head>
 <body><h1>Published page</h1>${rendered.html}</body></html>`;
 }
+
+test('the public runtime interpolates reversible scroll tracks under the manifest CSP', async ({
+  page,
+}) => {
+  const scrollVector = JSON.parse(
+    await readFile(
+      resolve(repositoryRoot, 'schemas/conformance/renderer-web/presentation-capabilities.json'),
+      'utf8',
+    ),
+  ) as RendererWebVector;
+  const output = await renderInteractiveVector(scrollVector);
+  expect(output.enhancements.some((job) => job.kind === 'parallax')).toBe(true);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (entry) => {
+    if (entry.type() === 'error') errors.push(entry.text());
+  });
+  await routePublicPage(page);
+  const text = '<p>Page content</p>'.repeat(40);
+  await page.route('**/published-scroll.html', (route) =>
+    route.fulfill({
+      body: publicDocument().replace(rendered.html, text + output.html + text),
+      contentType: 'text/html; charset=utf-8',
+      headers: { 'Content-Security-Policy': policy },
+    }),
+  );
+  await page.goto('http://127.0.0.1:4173/published-scroll.html');
+  const heading = page.locator('[data-studio-parallax]');
+  await expect(heading).toHaveCSS('opacity', '0');
+  await heading.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const opacity = () => heading.evaluate((el) => Number(getComputedStyle(el).opacity));
+  await expect.poll(opacity).toBeGreaterThan(0.8);
+  const middle = await opacity();
+  const transform = await heading.evaluate((el) => getComputedStyle(el).transform);
+  expect(transform).not.toBe('none');
+  await page.evaluate(() => window.scrollBy(0, 220));
+  await expect.poll(opacity).toBeLessThan(middle - 0.25);
+  await page.evaluate(() => window.scrollBy(0, -220));
+  await expect.poll(opacity).toBeCloseTo(middle, 3);
+  await expect(heading).toHaveCSS('transform', transform);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(heading).toHaveCSS('opacity', '1');
+  await expect(heading).toHaveCSS('transform', 'none');
+  expect(errors).toEqual([]);
+});

@@ -43,6 +43,7 @@ const BLUEPRINT_STRUCTURE_COMMAND_TYPES: readonly StudioCommandType[] = [
   'studio.command/set-page-typography',
   'studio.command/set-property',
   'studio.command/set-size-role',
+  'studio.command/set-tracks',
   'studio.command/set-typography',
   'studio.command/unset-property',
   'studio.command/unset-size-role',

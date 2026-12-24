@@ -14,6 +14,14 @@ const hues = {
 const gaps = { none: '0', compact: '.5rem', comfortable: '1rem', spacious: '2rem' };
 type ReadProperty = (key: string) => JsonValue | undefined;
 
+/** All viewports share markup. Include escaped line spans only when one view needs them. */
+export function hasNumberedLines(node: Readonly<BlueprintNode>): boolean {
+  const key = 'show-line-numbers';
+  return Object.keys(widths).some(
+    (view) => (node.responsive?.[key]?.[view] ?? node.properties[key]) === true,
+  );
+}
+
 // Responsive edits inherit their base value outside the edited viewport.
 export function blockStyles(
   node: Readonly<BlueprintNode>,
@@ -66,15 +74,20 @@ function styles(
         (has('alignment') || has('spacing') || site?.spacing !== undefined)
       )
         parts.push('display:grid');
-      if (has('spacing'))
+      if (spacing === undefined && site?.spacing !== undefined) parts.push(`gap:${site.spacing}px`);
+      else if (has('spacing'))
         parts.push(
           `gap:${typeof spacing === 'string' && Object.hasOwn(gaps, spacing) ? gaps[spacing as keyof typeof gaps] : '1rem'}`,
         );
-      else if (site?.spacing !== undefined) parts.push(`gap:${site.spacing}px`);
-      if (has('alignment'))
-        parts.push(
-          `align-items:${alignment === 'start' || alignment === 'end' || alignment === 'center' ? alignment : 'stretch'}`,
-        );
+      if (has('alignment')) {
+        const align =
+          alignment === 'start' || alignment === 'end' || alignment === 'center'
+            ? alignment
+            : 'stretch';
+        parts.push(`align-items:${align}`);
+        // A section uses one grid track per row. Also position each child along the inline axis.
+        if (node.type === blocks.section) parts.push(`justify-items:${align}`);
+      }
       if (node.type === blocks.stack && has('direction'))
         parts.push(`flex-direction:${read('direction') === 'inline' ? 'row' : 'column'}`);
       if (has('visibility'))
@@ -170,9 +183,10 @@ function styles(
     case blocks.math:
       return `${root}>[data-studio-math-source]{${read('display-mode') === false ? 'display:inline;text-align:start' : 'display:block;text-align:center'}}`;
     case blocks.code:
+      if (!hasNumberedLines(node)) return '';
       return read('show-line-numbers') === true
         ? `${root}>pre>code>span:before{content:attr(data-studio-line);display:inline-block;min-width:3ch;margin-inline-end:1em;text-align:end;opacity:.65;user-select:none}`
-        : '';
+        : `${root}>pre>code>span:before{content:none}`;
     default:
       return '';
   }

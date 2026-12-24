@@ -2,7 +2,7 @@
   "id": "renderer-web/presentation-capabilities",
   "coverage": {
     "blockTypes": ["studio.core/heading"],
-    "behaviors": [],
+    "behaviors": ["parallax"],
     "presentation": [
       "alignment",
       "inverse",
@@ -19,7 +19,9 @@
   },
   "roots": [
     {
-      "authoring": { "mode": "content" },
+      "authoring": {
+        "mode": "content"
+      },
       "bindings": {},
       "id": "presentation",
       "motion": {
@@ -51,8 +53,59 @@
           "position": "sticky",
           "print": "hide",
           "scrolling": "snap",
-          "visibility": { "compact": "hidden", "medium": "visible", "expanded": "hidden" },
+          "visibility": {
+            "compact": "hidden",
+            "medium": "visible",
+            "expanded": "hidden"
+          },
           "width": "full"
+        }
+      },
+      "slots": {},
+      "type": "studio.core/heading",
+      "version": "1.0.0"
+    },
+    {
+      "authoring": {
+        "mode": "content"
+      },
+      "bindings": {},
+      "id": "scroll",
+      "motion": {
+        "parallax": {
+          "scale": [
+            {
+              "position": 0,
+              "value": 50
+            },
+            {
+              "position": 100,
+              "value": 100
+            }
+          ],
+          "opacity": [
+            {
+              "position": 0,
+              "value": 0
+            },
+            {
+              "position": 40,
+              "value": 100
+            },
+            {
+              "position": 100,
+              "value": 0
+            }
+          ],
+          "start": {
+            "vh": 10
+          }
+        }
+      },
+      "properties": {
+        "level": 2,
+        "design": {
+          "animation": "parallax"
         }
       },
       "slots": {},
@@ -60,7 +113,18 @@
       "version": "1.0.0"
     }
   ],
-  "bindings": [{ "nodeId": "presentation", "port": "text", "value": "Presentation" }],
+  "bindings": [
+    {
+      "nodeId": "presentation",
+      "port": "text",
+      "value": "Presentation"
+    },
+    {
+      "nodeId": "scroll",
+      "port": "text",
+      "value": "Scroll"
+    }
+  ],
   "media": [],
   "context": {
     "scopedStyles": {
@@ -68,18 +132,21 @@
         "rules": [
           {
             "target": "self",
-            "declarations": { "font-weight": "700", "color": "#123456" }
+            "declarations": {
+              "font-weight": "700",
+              "color": "#123456"
+            }
           }
         ]
       }
     }
   },
   "expect": {
-    "activationMarkers": [],
+    "activationMarkers": ["data-studio-parallax"],
     "cssBytes": 9958,
     "cssSha256": "ccc00363e25baa11ae0baa1972647d2c26dec0ac4eb33d4c4e81392c022a5aed",
-    "htmlBytes": 588,
-    "htmlSha256": "6a2e806f511a09bac4508c13ae6a91d0bb6e0456e740255c09f4740e70cf1350",
+    "htmlBytes": 1125,
+    "htmlSha256": "1bbc96d5fcee1bcb435e922b4f8dd7f379868877d4a970bc7bb6029f5a988d62",
     "publicStyleAsset": {
       "path": "assets/studio-public-ccc00363e25baa11.min.css",
       "role": "public-style",
@@ -118,6 +185,6 @@
       "width>=48rem",
       "width>=75rem"
     ],
-    "enhancements": ["motion"]
+    "enhancements": ["motion", "parallax"]
   }
 }

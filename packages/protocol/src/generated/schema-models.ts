@@ -30,7 +30,7 @@ export const GENERATED_TYPESCRIPT_MODEL_METADATA: GeneratedTypeScriptModelMetada
   }),
   schemaCount: 55,
   schemaEpoch: 'https://schemas.kumwe.org/studio/v1/',
-  schemaManifestDigest: 'sha256-DiBzxUORLSlQ7V4oZw/jhXI1iewKE5oYQjKZ9U1cq2U=',
+  schemaManifestDigest: 'sha256-wKDU7CWEX5IrPgXTPPvTvRk1vRtq4xaEP40Rdq+gzrA=',
   supportedWireProtocolRange: '0.1.0-draft.2',
 });
 
@@ -1072,6 +1072,7 @@ export type GeneratedBlueprintMotion = {
   distance?: number;
   duration?: number;
   easing?: 'linear' | 'ease' | 'ease-in' | 'ease-out' | 'ease-in-out';
+  parallax?: GeneratedBlueprintParallax;
 };
 
 export type GeneratedBlueprintNode = {
@@ -1090,10 +1091,54 @@ export type GeneratedBlueprintNode = {
   responsiveSizeRoles?: { [key: string]: { [key: string]: GeneratedCommonLocalName } };
   sizeRoles?: { [key: string]: GeneratedCommonLocalName };
   slots: { [key: string]: GeneratedBlueprintNode[] };
+  tracks?: GeneratedBlueprintTracks;
   type: GeneratedCommonQualifiedName;
   typography?: GeneratedBlueprintTypography;
   version: GeneratedCommonSemanticVersion;
 };
+
+export type GeneratedBlueprintParallax = GeneratedJsonValue & {
+  blur?: [
+    { position: number; value: number },
+    { position: number; value: number },
+    ...{ position: number; value: number }[],
+  ];
+  breakpoint?: number;
+  easing?: number;
+  end?: GeneratedBlueprintScrollOffset;
+  opacity?: [
+    { position: number; value: number },
+    { position: number; value: number },
+    ...{ position: number; value: number }[],
+  ];
+  origin?:
+    | 'top left'
+    | 'top center'
+    | 'top right'
+    | 'center left'
+    | 'center center'
+    | 'center right'
+    | 'bottom left'
+    | 'bottom center'
+    | 'bottom right';
+  rotate?: [
+    { position: number; value: number },
+    { position: number; value: number },
+    ...{ position: number; value: number }[],
+  ];
+  scale?: [
+    { position: number; value: number },
+    { position: number; value: number },
+    ...{ position: number; value: number }[],
+  ];
+  start?: GeneratedBlueprintScrollOffset;
+  target?: 'element' | 'parent';
+  x?: GeneratedBlueprintTranslation;
+  y?: GeneratedBlueprintTranslation;
+  zIndex?: boolean;
+};
+
+export type GeneratedBlueprintScrollOffset = { percent?: number; px?: number; vh?: number };
 
 export type GeneratedBlueprintSizeRoleAxis = 'inline' | 'block';
 
@@ -1136,11 +1181,25 @@ export type GeneratedBlueprintTextStyle = {
   weight?: 'regular' | 'medium' | 'bold';
 };
 
+export type GeneratedBlueprintTrackPlan = { reverse?: boolean; widths: [number, ...number[]] };
+
+export type GeneratedBlueprintTracks = {
+  compact?: GeneratedBlueprintTrackPlan;
+  expanded?: GeneratedBlueprintTrackPlan;
+  medium?: GeneratedBlueprintTrackPlan;
+};
+
 export type GeneratedBlueprintTransform = {
   arguments: { [key: string]: GeneratedCommonJsonValue };
   operator: GeneratedCommonQualifiedName;
   version: GeneratedCommonSemanticVersion;
 };
+
+export type GeneratedBlueprintTranslation = [
+  { position: number; unit?: 'px' | '%' | 'vw' | 'vh'; value: number },
+  { position: number; unit?: 'px' | '%' | 'vw' | 'vh'; value: number },
+  ...{ position: number; unit?: 'px' | '%' | 'vw' | 'vh'; value: number }[],
+];
 
 export type GeneratedBlueprintTypography = {
   body?: GeneratedBlueprintTextStyle;
@@ -1308,6 +1367,11 @@ export type GeneratedCommandSetSizeRole = {
   nodeId: GeneratedCommonStableId;
   role: GeneratedCommonLocalName;
   viewport?: GeneratedCommonLocalName;
+};
+
+export type GeneratedCommandSetTracks = {
+  nodeId: GeneratedCommonStableId;
+  tracks?: GeneratedBlueprintTracks;
 };
 
 export type GeneratedCommandSetTypography = {
@@ -2527,6 +2591,7 @@ export type GeneratedRendererWebVector = {
       | 'lightbox'
       | 'navigation-disclosure'
       | 'notice-dismiss'
+      | 'parallax'
       | 'popover'
       | 'slideshow'
       | 'tabs'
@@ -2567,6 +2632,7 @@ export type GeneratedRendererWebVector = {
       | 'motion'
       | 'navigation'
       | 'notice'
+      | 'parallax'
       | 'popover'
       | 'slideshow'
       | 'tabs'
@@ -2945,6 +3011,7 @@ export type GeneratedStudioBrowserAssets = {
       'lightbox',
       'navigation',
       'notice',
+      'parallax',
       'popover',
       'slideshow',
       'tabs',

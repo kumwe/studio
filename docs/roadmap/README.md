@@ -39,7 +39,7 @@ Every work package and gate preserves these rules:
 7. Public rendering never depends on the Studio authoring runtime. The reference Kumwe App profile renders
    through Producer/PHP and App Twig/KIS chrome, preserves the semantic no-JavaScript result, and includes
    Studio's one prebuilt deferred enhancement runtime only when the renderer's `enhancements` signal requires
-   one of its eight public behavior families.
+   one of its nine public behavior families.
 8. Extensions and themes contribute through owner-aware, namespaced, versioned declarations. Disabling a
    provider removes its executable contribution without destroying stored documents.
 9. Gate claims require reproducible evidence. Documentation, interfaces, mocks, or a green unit-test lane

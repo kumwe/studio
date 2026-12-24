@@ -13,6 +13,7 @@ import {
   STUDIO_PROTOCOL_MAXIMUM_COMMAND_POLICY_LIMITS,
   StudioSession,
   invertCommand,
+  parseStudioTracks,
   type StudioSessionPolicyOptions,
 } from '../src/index.js';
 
@@ -121,6 +122,56 @@ function expectAtomicRejection(
   expect(current.canUndo).toBe(false);
   expect(current.canRedo).toBe(false);
 }
+
+describe('responsive columns', () => {
+  const hostCapabilities = {
+    capabilities: [{ id: 'studio.renderer/tracks', version: '1.0.0' } as const],
+  };
+  const row = { ...node('row'), type: 'studio.core/columns' as const, properties: { columns: 2 } };
+  const tracks = { expanded: { widths: [2, 1] }, compact: { widths: [-240, 1], reverse: true } };
+  const set = command('studio.command/set-tracks', { nodeId: 'row', tracks });
+  it('enforces renderer support, node type and permission on both edit and insertion', () => {
+    const legacy = session([row], { hostCapabilities: { capabilities: [] } });
+    expectAtomicRejection(legacy, set, 'unsupported-command');
+    expectAtomicRejection(legacy, insert({ ...row, id: 'new', tracks }), 'unsupported-command');
+    expectAtomicRejection(session([node('row')]), set, 'unsupported-command');
+    expectAtomicRejection(
+      session(
+        [{ ...row, authoring: { mode: 'structural', requiredPermission: REQUIRED_PERMISSION } }],
+        { hostCapabilities },
+      ),
+      set,
+      'permission-forbidden',
+    );
+    const current = session([row], { hostCapabilities });
+    expect(current.execute(set).roots[0]?.tracks).toEqual(tracks);
+    current.undo();
+    expect(current.document.roots[0]?.tracks).toBeUndefined();
+    current.redo();
+    expect(current.document.roots[0]?.tracks).toEqual(tracks);
+  });
+
+  it('rejects unknown views, units, selectors, invalid lengths and unbounded widths', () => {
+    for (const widths of [
+      [],
+      [101],
+      [-961],
+      [-63],
+      [0],
+      [1.1],
+      ['1fr'],
+      Array.from({ length: 13 }, () => 1),
+    ])
+      expect(() => parseStudioTracks({ medium: { widths } })).toThrow();
+    for (const plan of [
+      {},
+      { print: { widths: [1] } },
+      { compact: { widths: [1], reverse: 'yes' } },
+      { expanded: { widths: [1], css: '*' } },
+    ])
+      expect(() => parseStudioTracks(plan)).toThrow();
+  });
+});
 
 describe('StudioSession local text and motion overrides', () => {
   const motion = { duration: 450, direction: 'left' } as const;
@@ -492,4 +543,27 @@ describe('Blueprint node requiredPermission policy', () => {
       'permission-forbidden',
     );
   });
+});
+
+it('requires motion 1.1.0 for custom parallax on commands and nested inserts', () => {
+  const motion = {
+    parallax: {
+      opacity: [
+        { position: 0, value: 0 },
+        { position: 100, value: 100 },
+      ],
+    },
+  };
+  const edit = command('studio.command/set-motion', { nodeId: 'root', motion });
+  const editor = (version: string) =>
+    session([node('root')], {
+      hostCapabilities: { capabilities: [{ id: 'studio.renderer/motion', version }] },
+    });
+  expectAtomicRejection(editor('1.0.0'), edit, 'unsupported-command');
+  expectAtomicRejection(
+    editor('1.0.0'),
+    insert(node('parent', { children: [{ ...node('child'), motion }] })),
+    'unsupported-command',
+  );
+  expect(editor('1.1.0').execute(edit).roots[0]?.motion).toEqual(motion);
 });

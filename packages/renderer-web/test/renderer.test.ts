@@ -827,6 +827,40 @@ describe('portable authoring controls', () => {
     expect(dynamic.css).not.toContain('object-fit:scale-down');
   });
 
+  it('scopes responsive, fixed and reversed tracks without reordering markup', async () => {
+    const columns = node('c', blocks.columns);
+    columns.responsive = { columns: { medium: 2, expanded: 3 } };
+    columns.tracks = {
+      compact: { widths: [1], reverse: true },
+      medium: { widths: [2, 1] },
+      expanded: { widths: [-240, 1, -180] },
+    };
+    columns.slots.items = [
+      node('a', blocks.stack),
+      node('b', blocks.stack),
+      node('d', blocks.stack),
+    ];
+    const { css, html } = await renderStudioWeb({ roots: [columns] });
+    const row = '[data-studio-scope=s63]>[data-studio-layout=columns]';
+    expect(css).toContain(row + '>:nth-child(3){order:-3}');
+    expect(css).toContain(
+      '@media (width>=48rem){' +
+        row +
+        '{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}' +
+        row +
+        '>:nth-child(1){order:0}',
+    );
+    expect(css).toContain(
+      '@media (width>=75rem){' +
+        row +
+        '{grid-template-columns:min(240px,40%) minmax(0,1fr) min(180px,40%)}',
+    );
+    expect(html.indexOf('data-studio-node="a"')).toBeLessThan(html.indexOf('data-studio-node="b"'));
+    columns.responsive = { columns: { expanded: 2 } };
+    const changed = await renderStudioWeb({ roots: [columns] });
+    expect(changed.css).toContain(row + '{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}');
+  });
+
   it('renders scoped responsive layouts and appearance, then restores base values after the override', async () => {
     const grid = node('g', blocks.grid);
     grid.properties = { columns: 3, spacing: 'none', alignment: 'end' };
@@ -872,6 +906,23 @@ describe('portable authoring controls', () => {
     item.properties[key] = b;
     const second = await renderStudioWeb({ roots: [item] });
     expect(first.css).not.toEqual(second.css);
+  });
+
+  it('switches code line numbers on and off per viewport without exposing raw source', async () => {
+    const code = node('code', blocks.code, { source: '<one>\n<two>' });
+    code.properties['show-line-numbers'] = false;
+    const render = () => renderStudioWeb({ roots: [code] });
+    expect((await render()).html).not.toContain('data-studio-line');
+    code.responsive = { 'show-line-numbers': { medium: true } };
+    const { css, html } = await render();
+    expect(html).toContain('<span data-studio-line="2">&lt;two&gt;</span>');
+    expect(css.match(/span:before\{content:none\}/gu)).toHaveLength(2);
+    expect(css).toContain('span:before{content:attr(data-studio-line)');
+    code.properties['show-line-numbers'] = true;
+    code.responsive = { 'show-line-numbers': { medium: false } };
+    const inverted = await render();
+    expect(inverted.css.match(/span:before\{content:attr\(data-studio-line\)/gu)).toHaveLength(2);
+    expect(inverted.css).toContain('span:before{content:none}}@media (width>=75rem)');
   });
 
   it('makes numbered source inert and groups only single-open accordion items', async () => {

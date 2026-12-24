@@ -422,6 +422,105 @@ export const inspectorStyles: CSSResult = css`
     display: grid;
     gap: 0.5rem;
   }
+  .parallax-editor {
+    min-inline-size: 0;
+    & > summary {
+      color: var(--studio-primary);
+      background: var(--studio-panel);
+      padding: 0.625rem;
+      border-radius: 0.375rem;
+      border: 1px solid var(--studio-border);
+      font-weight: 600;
+    }
+    & fieldset {
+      min-inline-size: 0;
+      padding: 0;
+      border: 0;
+      margin: 0;
+    }
+    & legend {
+      padding: 0;
+      line-height: 1.5;
+    }
+    & label:has(input[type='checkbox']),
+    & .scroll-actions label {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      cursor: pointer;
+      min-block-size: 2.25rem;
+    }
+    & input[type='checkbox'] {
+      inline-size: 1.125rem;
+      block-size: 1.125rem;
+      min-block-size: 1.125rem;
+      flex: none;
+      margin: 0;
+    }
+    & input[type='range'] {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      cursor: pointer;
+    }
+    & .scroll-track {
+      margin-block-start: 0.5rem;
+      padding-block-end: 0.5rem;
+      border-block-end: 1px solid var(--studio-border);
+    }
+    & .scroll-stop {
+      background: var(--studio-panel);
+      border-radius: 0.375rem;
+      padding: 0.45rem;
+      margin-block-end: 0.375rem;
+      display: grid;
+      gap: 0.25rem;
+    }
+    & .scroll-number {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(4rem, 5.5rem);
+      gap: 0.125rem 0.5rem;
+      align-items: center;
+      min-inline-size: 0;
+    }
+    & .scroll-number:has([type='range']) label {
+      grid-column: 1/-1;
+    }
+    & .scroll-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.25rem;
+    }
+    & .scroll-actions select {
+      inline-size: auto;
+    }
+    & .scroll-actions button,
+    & .add-stop {
+      background: transparent;
+      border: 0;
+      color: var(--studio-primary);
+      padding: 0.325rem;
+    }
+    & .scroll-options {
+      display: grid;
+      gap: 0.5rem;
+      margin-block-start: 1rem;
+    }
+    & .scroll-offsets {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr));
+      gap: 0.25rem;
+    }
+    & .scroll-offsets .scroll-number {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .hint {
+      margin: 0;
+      line-height: 1.5;
+    }
+  }
   .motion-replay {
     justify-self: start;
     color: var(--studio-primary);

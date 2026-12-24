@@ -133,6 +133,17 @@ describe('shared site design', () => {
     expect(enhancements).toEqual([]);
   });
 
+  it('aligns section children inline and restores the website gap outside a tablet override', async () => {
+    const section = block('area', blocks.section);
+    section.responsive = { spacing: { medium: 'comfortable' }, alignment: { medium: 'center' } };
+    section.slots.content = [heading('title', 1)];
+    const { css } = await renderStudioWeb({ roots: [section] }, { siteStyle: { spacing: 23 } });
+    expect(css.match(/gap:23px;align-items:stretch;justify-items:stretch/gu)).toHaveLength(2);
+    expect(css).toContain(
+      'gap:1rem;align-items:center;justify-items:center}}@media (width>=75rem)',
+    );
+  });
+
   it('keeps site surfaces, nested layout defaults and motion separate from explicit block choices', async () => {
     const section = block('area', blocks.section);
     const stack = block('inside', blocks.stack);

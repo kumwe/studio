@@ -11,6 +11,8 @@ import type {
   ThemeViewport,
 } from '@kumwe/studio-protocol';
 import {
+  createStudioParallax,
+  type StudioParallaxHandle,
   enhanceStudioWeb,
   renderStudioWeb,
   type StudioWebEnhancementHandle,
@@ -112,6 +114,9 @@ export class StudioLocalCanvas {
   readonly #resize: ResizeObserver | undefined;
   #abort: AbortController | undefined;
   #enhancements: StudioWebEnhancementHandle | undefined;
+  #parallax: StudioParallaxHandle | undefined;
+  readonly #pane: HTMLElement | null;
+  readonly #reduced: MediaQueryList | undefined;
   #disposed = false;
   #generation = 0;
   #digest: string | undefined;
@@ -125,6 +130,12 @@ export class StudioLocalCanvas {
   public constructor(host: HTMLElement, callbacks: StudioLocalCanvasCallbacks) {
     this.#host = host;
     this.#callbacks = callbacks;
+    this.#pane = host.closest<HTMLElement>('main.canvas');
+    this.#pane?.addEventListener('scroll', this.#requestMeasurement, true);
+    this.#reduced = host.ownerDocument.defaultView?.matchMedia?.(
+      '(prefers-reduced-motion: reduce)',
+    );
+    this.#reduced?.addEventListener?.('change', this.#requestMeasurement);
     this.#root = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
     this.#sheet = new CSSStyleSheet();
     this.#layoutSheet = new CSSStyleSheet();
@@ -182,7 +193,12 @@ export class StudioLocalCanvas {
       const element = [...this.#root.querySelectorAll<HTMLElement>('[data-studio-animation]')].find(
         (item) => item.dataset.studioNode === nodeId,
       );
-      if (!element || element.dataset.studioAnimation === 'none') return;
+      if (
+        !element ||
+        element.dataset.studioAnimation === 'none' ||
+        element.dataset.studioAnimation === 'parallax'
+      )
+        return;
       this.reveal(nodeId);
       // Flush the reset before replaying an unchanged animation.
       element.getBoundingClientRect();
@@ -247,6 +263,9 @@ export class StudioLocalCanvas {
     this.#playback?.controller.abort();
     this.#abort?.abort();
     this.#enhancements?.dispose();
+    this.#parallax?.dispose();
+    this.#pane?.removeEventListener('scroll', this.#requestMeasurement, true);
+    this.#reduced?.removeEventListener?.('change', this.#requestMeasurement);
     this.#resize?.disconnect();
     if (this.#frame !== undefined)
       this.#host.ownerDocument.defaultView?.cancelAnimationFrame(this.#frame);
@@ -290,6 +309,8 @@ export class StudioLocalCanvas {
         computePreviewDraftDigest(snapshot),
       ]);
       if (!this.#current(generation, controller)) return;
+      this.#parallax?.dispose();
+      this.#parallax = undefined;
       this.#enhancements?.dispose();
       this.#enhancements = undefined;
       this.#width = width;
@@ -348,7 +369,9 @@ export class StudioLocalCanvas {
         page,
         {
           ...output,
-          enhancements: output.enhancements.filter((item) => item.kind !== 'motion'),
+          enhancements: output.enhancements.filter(
+            (item) => item.kind !== 'motion' && item.kind !== 'parallax',
+          ),
         },
         { signal: controller.signal },
       );
@@ -357,16 +380,20 @@ export class StudioLocalCanvas {
         return;
       }
       this.#enhancements = enhancements;
+      this.#parallax = createStudioParallax(page);
       this.#digest = digest;
       this.#resize?.disconnect();
       this.#resize?.observe(this.#host);
       this.#resize?.observe(page);
+      if (this.#pane) this.#resize?.observe(this.#pane);
       this.#measure();
       this.#callbacks.onState('current');
       this.#requestMeasurement();
     } catch {
       if (!this.#current(generation, controller)) return;
       this.#digest = undefined;
+      this.#parallax?.dispose();
+      this.#parallax = undefined;
       this.#enhancements?.dispose();
       this.#enhancements = undefined;
       render(null, this.#root);
@@ -453,6 +480,12 @@ export class StudioLocalCanvas {
     }
     const origin = this.#host.getBoundingClientRect();
     if (origin.width <= 0 || origin.height <= 0) return;
+    const top = this.#pane?.getBoundingClientRect().top ?? 0;
+    const visible =
+      this.#pane?.clientHeight ??
+      this.#host.ownerDocument.defaultView?.innerHeight ??
+      origin.height;
+    this.#parallax?.update({ top, width: this.#width, height: visible / scale, scale });
     const measurements: Record<NodeId, PreviewMarkerRect[]> = {};
     const unknownNodeIds: NodeId[] = [];
     for (const element of page.querySelectorAll<HTMLElement>('[data-studio-node]')) {

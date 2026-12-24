@@ -35,9 +35,9 @@ only when it replays the same corpus.
   cannot authorize the published enhancement runtime. Only [bounded motion parameters](blueprint.md#local-text-and-motion)
   may adjust the renderer's effects.
 - The public enhancement set is exactly `tabs`, `dialog`, `popover`, `notice`, `slideshow`, `lightbox`,
-  `countdown`, and `navigation`. Native disclosure, links, ordered content, semantic time, and data tables
+  `countdown`, `navigation` and `parallax`. Native disclosure, links, ordered content, semantic time, and data tables
   remain useful before enhancement.
-- The sole per-page need signal is whether the closed `enhancements` output intersects that exact eight-family
+- The sole per-page need signal is whether the closed `enhancements` output intersects that exact nine-family
   set. An empty intersection forbids loading the public runtime; a non-empty intersection authorizes the host
   to include Studio's one release-manifest-pinned, content-hashed, self-contained IIFE with `defer`. `chart`,
   `diagram`, `math`, and `motion` never authorize it.
@@ -128,9 +128,18 @@ Dynamic values pass through normal host resolution and escaping before rendering
   weights 400, 500 and 700. Color, italic style and decoration resolve from the bounded choices.
 - Fade, slide and scale use duration, delay and easing. Defaults are 450 ms, 0 ms and ease-out.
   Slide and parallax use direction and distance, defaulting to up and 24 px. Direction names
-  the direction of travel. Scroll progress drives parallax where supported, with a timed CSS
-  fallback. Reduced motion MUST leave content visible without animation. All effects must work
-  without a public script.
+  the direction of travel. A parallax node emits the `parallax` job and `data-studio-parallax`
+  containing escaped JSON of merged motion. Basic movement keeps its CSS fallback. With custom
+  tracks content remains at rest without script. Reduced motion MUST leave content visible.
+- Scroll progress starts at target entry and ends at exit, measured before the effect. Positive
+  start offsets delay the start and positive end offsets advance the end. Clamp progress to
+  0–1, treating a collapsed interval as a step. Easing zero is linear. Positive easing raises
+  progress to the power 1 + easing/25. Negative easing mirrors the positive curve in time.
+  Interpolate each track linearly between stops, converting translations to pixels first.
+  Compose translation, rotation and scale around the selected origin. Use the parent for
+  progress only when requested. Breakpoints compare the simulated viewport width in an editor.
+  A canvas calls `createStudioParallax(root).update({top,height,width,scale})` before hit testing.
+  The top is in client coordinates, height and width in unscaled CSS pixels. Dispose on replacement.
 - Layout blocks honor their supported spacing, alignment and visibility choices. Stack direction
   controls the flow of its children. Action and badge appearances, message tones, divider styles
   and spinner sizes use renderer-owned rules scoped to the current block.
@@ -162,9 +171,9 @@ mounts supply no such context.
 ## Normative conformance corpus
 
 The JSON vectors in `schemas/conformance/renderer-web` are the language-neutral rendering contract,
-not examples. Their `coverage.behaviors` union is exactly the native accordion behavior plus the eight public
+not examples. Their `coverage.behaviors` union is exactly the native accordion behavior plus the nine public
 enhancement families. Separately, `expect.enhancements` covers the non-authorizing `chart`, `diagram`, `math`,
-and `motion` jobs as well as the eight public jobs. Declared coverage must also remain exhaustive across all 45
+and `motion` jobs as well as the nine public jobs. Declared coverage must also remain exhaustive across all 45
 canonical block types, ten presentation capabilities, and five security fallbacks. CI rejects a coverage claim
 whose block does not occur in that vector and rejects any catalog or capability that disappears from the union.
 
@@ -206,7 +215,16 @@ safe root labels and local fragment references are preserved. KaTeX disables tru
 object from a parsed `StudioChartSpec`; an artifact cannot override it.
 
 Those adapters and `enhanceStudioWeb` exist only for controlled authoring-preview, direct library, and test
-integrations. They are not public delivery artifacts, do not change the eight-family need signal, and MUST NOT
+integrations. They are not public delivery artifacts, do not change the nine-family need signal, and MUST NOT
 be bundled or loaded as an alternate source of behavior on a published page.
 
 See [ADR 0028](../decisions/0028-portable-semantic-web-renderer.md).
+
+### Column tracks
+
+For a Columns node carrying [tracks](blueprint.md#responsive-column-tracks), use the compact,
+medium and expanded plans at 0, 48 and 75 rem. Positive widths use zero-minimum fractional
+tracks. Bound each fixed track to the smaller of its pixel width and floor(80 / fixed track count) percent
+of the row to keep room for the other tracks. Apply visual reversal to direct children only,
+resetting order at other breakpoints. DOM order, focus order, nested rows and sibling layouts
+are independent. The same CSS applies on the authoring canvas and without script.

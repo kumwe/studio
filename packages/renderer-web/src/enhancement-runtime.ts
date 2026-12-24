@@ -8,10 +8,19 @@ import {
   enhanceSlideshow,
   enhanceTabs,
 } from './enhance.js';
+import { observeParallax } from './parallax.js';
 import type { StudioWebEnhancement } from './types.js';
 
 export type StudioPublicEnhancementFamily =
-  'countdown' | 'dialog' | 'lightbox' | 'navigation' | 'notice' | 'popover' | 'slideshow' | 'tabs';
+  | 'countdown'
+  | 'dialog'
+  | 'lightbox'
+  | 'navigation'
+  | 'notice'
+  | 'parallax'
+  | 'popover'
+  | 'slideshow'
+  | 'tabs';
 
 export interface StudioPublishedEnhancementHandle {
   dispose(): void;
@@ -29,6 +38,7 @@ export const STUDIO_PUBLIC_ENHANCEMENT_FAMILIES: readonly StudioPublicEnhancemen
     'lightbox',
     'navigation',
     'notice',
+    'parallax',
     'popover',
     'slideshow',
     'tabs',
@@ -56,7 +66,7 @@ export function enhancePublishedStudio(
   const existing = registry.get(root);
   if (existing !== undefined) return acquirePublishedEnhancement(root, existing, registry);
 
-  const disposers: (() => void)[] = [];
+  const disposers: (() => void)[] = [observeParallax(root)];
 
   forEachScope(root, '[data-studio-tabs]', (scope, marker) => {
     const identity = scopeIdentity(scope);

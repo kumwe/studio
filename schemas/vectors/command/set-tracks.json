@@ -1,0 +1,178 @@
+{
+  "contractVersion": "0.1-draft",
+  "kind": "command-vector",
+  "id": "vector.command-vector.set-tracks",
+  "description": "Edit responsive column widths and restore the previous plan.",
+  "initial": {
+    "contractVersion": "0.1-draft",
+    "dependencyLock": {
+      "blocks": [
+        {
+          "revision": "block-r1",
+          "type": "studio.vector/section",
+          "version": "1.0.0"
+        },
+        {
+          "revision": "block-r1",
+          "type": "studio.core/columns",
+          "version": "1.0.0"
+        }
+      ],
+      "theme": {
+        "id": "studio.vector/theme",
+        "revision": "theme-r1",
+        "version": "1.0.0"
+      }
+    },
+    "id": "vector.blueprint",
+    "kind": "blueprint",
+    "label": {
+      "defaultMessage": "Vector Blueprint",
+      "key": "studio.vector/blueprint"
+    },
+    "model": {
+      "id": "studio.vector/model",
+      "revision": "model-r1",
+      "version": "1.0.0"
+    },
+    "owner": {
+      "id": "studio.vector/suite",
+      "version": "0.1.0-alpha.0"
+    },
+    "revision": "blueprint-r1",
+    "roots": [
+      {
+        "authoring": {
+          "mode": "designer"
+        },
+        "bindings": {},
+        "id": "row-a",
+        "properties": {
+          "columns": 1,
+          "collapse": "stack"
+        },
+        "slots": {
+          "items": []
+        },
+        "type": "studio.core/columns",
+        "version": "1.0.0",
+        "responsive": {
+          "columns": {
+            "medium": 2,
+            "expanded": 2
+          }
+        }
+      }
+    ],
+    "status": "draft",
+    "version": "1.0.0"
+  },
+  "command": {
+    "artifactId": "vector.blueprint",
+    "baseStateVersion": 0,
+    "contractVersion": "0.1-draft",
+    "id": "vector.command.set-tracks",
+    "kind": "command",
+    "payload": {
+      "nodeId": "row-a",
+      "tracks": {
+        "expanded": {
+          "widths": [2, 1]
+        },
+        "medium": {
+          "widths": [-240, 1],
+          "reverse": true
+        }
+      }
+    },
+    "sessionGeneration": "session-r1",
+    "type": "studio.command/set-tracks"
+  },
+  "expect": {
+    "document": {
+      "contractVersion": "0.1-draft",
+      "dependencyLock": {
+        "blocks": [
+          {
+            "revision": "block-r1",
+            "type": "studio.vector/section",
+            "version": "1.0.0"
+          },
+          {
+            "revision": "block-r1",
+            "type": "studio.core/columns",
+            "version": "1.0.0"
+          }
+        ],
+        "theme": {
+          "id": "studio.vector/theme",
+          "revision": "theme-r1",
+          "version": "1.0.0"
+        }
+      },
+      "id": "vector.blueprint",
+      "kind": "blueprint",
+      "label": {
+        "defaultMessage": "Vector Blueprint",
+        "key": "studio.vector/blueprint"
+      },
+      "model": {
+        "id": "studio.vector/model",
+        "revision": "model-r1",
+        "version": "1.0.0"
+      },
+      "owner": {
+        "id": "studio.vector/suite",
+        "version": "0.1.0-alpha.0"
+      },
+      "revision": "blueprint-r1",
+      "roots": [
+        {
+          "authoring": {
+            "mode": "designer"
+          },
+          "bindings": {},
+          "id": "row-a",
+          "properties": {
+            "columns": 1,
+            "collapse": "stack"
+          },
+          "slots": {
+            "items": []
+          },
+          "type": "studio.core/columns",
+          "version": "1.0.0",
+          "responsive": {
+            "columns": {
+              "medium": 2,
+              "expanded": 2
+            }
+          },
+          "tracks": {
+            "expanded": {
+              "widths": [2, 1]
+            },
+            "medium": {
+              "widths": [-240, 1],
+              "reverse": true
+            }
+          }
+        }
+      ],
+      "status": "draft",
+      "version": "1.0.0"
+    }
+  },
+  "inverse": {
+    "artifactId": "vector.blueprint",
+    "baseStateVersion": 1,
+    "contractVersion": "0.1-draft",
+    "id": "vector.inverse.set-tracks",
+    "kind": "command",
+    "payload": {
+      "nodeId": "row-a"
+    },
+    "sessionGeneration": "session-r1",
+    "type": "studio.command/set-tracks"
+  }
+}

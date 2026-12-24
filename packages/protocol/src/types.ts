@@ -161,6 +161,7 @@ export interface BlueprintNode {
   bindings: Record<LocalName, FieldBinding>;
   extensions?: Record<QualifiedName, JsonValue>;
   id: NodeId;
+  tracks?: StudioTracks;
   motion?: StudioMotion;
   typography?: StudioTypography;
   properties: JsonObject;
@@ -451,6 +452,18 @@ export interface StudioTypography {
   heading?: StudioTextStyle;
 }
 
+/** Positive widths are fractional shares. Negative widths specify fixed pixel sizes. */
+export interface StudioTrackPlan {
+  widths: number[];
+  reverse?: boolean;
+}
+
+export interface StudioTracks {
+  compact?: StudioTrackPlan;
+  medium?: StudioTrackPlan;
+  expanded?: StudioTrackPlan;
+}
+
 /** Bounded parameters for properties.design.animation. Times are in milliseconds, distance in pixels. */
 export interface StudioMotion {
   delay?: number;
@@ -458,6 +471,36 @@ export interface StudioMotion {
   distance?: number;
   duration?: number;
   easing?: 'ease' | 'ease-in' | 'ease-in-out' | 'ease-out' | 'linear';
+  parallax?: StudioParallax;
+}
+
+export interface StudioScrollStop {
+  position: number;
+  value: number;
+  unit?: 'px' | '%' | 'vw' | 'vh';
+}
+
+export interface StudioScrollOffset {
+  px?: number;
+  vh?: number;
+  percent?: number;
+}
+
+/** Each track has its own ordered stops. Scale and opacity are percentages. */
+export interface StudioParallax {
+  x?: StudioScrollStop[];
+  y?: StudioScrollStop[];
+  scale?: StudioScrollStop[];
+  rotate?: StudioScrollStop[];
+  opacity?: StudioScrollStop[];
+  blur?: StudioScrollStop[];
+  origin?: `${'top' | 'center' | 'bottom'} ${'left' | 'center' | 'right'}`;
+  easing?: number;
+  target?: 'element' | 'parent';
+  start?: StudioScrollOffset;
+  end?: StudioScrollOffset;
+  zIndex?: boolean;
+  breakpoint?: number;
 }
 
 /** Portable visual intent resolved by Studio renderers; it contains no CSS values or selectors. */
@@ -1722,6 +1765,14 @@ export interface SetMotionPayload {
 
 export type SetMotionCommand = CommandBase<'studio.command/set-motion', SetMotionPayload>;
 
+/** Replace the complete map of responsive tracks or clear it when omitted. */
+export interface SetTracksPayload {
+  nodeId: NodeId;
+  tracks?: StudioTracks;
+}
+
+export type SetTracksCommand = CommandBase<'studio.command/set-tracks', SetTracksPayload>;
+
 /** Set inherited text choices for the whole Blueprint. Omission restores theme defaults. */
 export interface SetPageTypographyPayload {
   typography?: StudioTypography;
@@ -1894,6 +1945,7 @@ export type BlueprintBatchOperation =
   | BatchOperation<'studio.command/set-binding', SetBindingPayload>
   | BatchOperation<'studio.command/set-property', SetPropertyPayload>
   | BatchOperation<'studio.command/set-motion', SetMotionPayload>
+  | BatchOperation<'studio.command/set-tracks', SetTracksPayload>
   | BatchOperation<'studio.command/set-page-typography', SetPageTypographyPayload>
   | BatchOperation<'studio.command/set-typography', SetTypographyPayload>
   | BatchOperation<'studio.command/set-size-role', SetSizeRolePayload>
@@ -1930,6 +1982,7 @@ export type BlueprintCommand =
   | SetBindingCommand
   | SetPropertyCommand
   | SetMotionCommand
+  | SetTracksCommand
   | SetPageTypographyCommand
   | SetTypographyCommand
   | SetSizeRoleCommand

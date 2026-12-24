@@ -441,7 +441,7 @@ in the immutable delivery manifest, and emit an integrity-bearing link. Inline p
 Authoring and published delivery use two different manifest-governed browser surfaces. App administrator
 authoring uses the `browser-module` and `contentSecurityPolicy.headerTemplate`. A public App/Twig response uses
 only the `enhancement-runtime` member whose path exactly equals `enhancementRuntime.entryPoint`, and only when
-Producer's renderer reports a non-empty intersection with the exact eight-family set. The host emits that
+Producer's renderer reports a non-empty intersection with the exact nine-family set. The host emits that
 manifest-selected classic IIFE with the same member's SRI, `crossorigin="anonymous"`, and `defer`; it does not
 load it as a module or reconstruct its content-hashed name. Its exact CSP baseline is
 `default-src 'none'; script-src 'self'; require-trusted-types-for 'script'; trusted-types 'none'`. The public

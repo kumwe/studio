@@ -1,0 +1,31 @@
+{
+  "schema": "command.schema.json",
+  "description": "Scroll stops cannot inject CSS, accept arbitrary units or exceed valid percentages.",
+  "value": {
+    "artifactId": "vector.blueprint",
+    "baseStateVersion": 0,
+    "contractVersion": "0.1-draft",
+    "id": "vector.command.set-motion",
+    "kind": "command",
+    "payload": {
+      "nodeId": "text-a",
+      "motion": {
+        "parallax": {
+          "x": [
+            {
+              "position": 0,
+              "value": 0
+            },
+            {
+              "position": 101,
+              "value": 50,
+              "unit": "var(--unsafe)"
+            }
+          ]
+        }
+      }
+    },
+    "sessionGeneration": "session-r1",
+    "type": "studio.command/set-motion"
+  }
+}

@@ -48,6 +48,7 @@ export type StudioWebEnhancement =
   | { kind: 'diagram'; nodeId: string; scope: string; source: string; theme?: StudioDiagramTheme }
   | { kind: 'dialog'; modal: boolean; nodeId: string; scope: string }
   | { kind: 'math'; displayMode: boolean; nodeId: string; scope: string; source: string }
+  | { kind: 'parallax'; nodeId: string; scope: string }
   | { kind: 'lightbox'; nodeId: string; scope: string }
   | {
       animation: 'fade' | 'parallax' | 'scale' | 'slide';
