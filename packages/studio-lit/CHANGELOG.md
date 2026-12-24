@@ -1,5 +1,23 @@
 # @kumwe/studio
 
+## 0.1.0-beta.27
+
+### Patch Changes
+
+- [#124](https://github.com/kumwe/studio/pull/124) [`d799a7f`](https://github.com/kumwe/studio/commit/d799a7f9c27eea9ffed9f89c6d88ab8794e064a0) Thanks [@Rolinevdm](https://github.com/Rolinevdm)! - Edit independent parallax tracks in Studio and scroll the canvas to see the result. The public runtime and hosted previews share the same evaluator. Hosts adopt the new parallax enhancement family and advertise motion 1.1.0 to enable the detailed controls.
+
+- [#124](https://github.com/kumwe/studio/pull/124) [`d799a7f`](https://github.com/kumwe/studio/commit/d799a7f9c27eea9ffed9f89c6d88ab8794e064a0) Thanks [@Rolinevdm](https://github.com/Rolinevdm)! - Choose visual column layouts, nest rows within a column and edit proportional or fixed widths and visual order per device. Hosts can opt into the new tracks capability after updating schema and renderer support.
+
+  The authoring module has 64 KiB more room for layout and parallax controls (1,152 KiB total). Public runtime budgets are unchanged.
+
+- Updated dependencies [[`d799a7f`](https://github.com/kumwe/studio/commit/d799a7f9c27eea9ffed9f89c6d88ab8794e064a0), [`d799a7f`](https://github.com/kumwe/studio/commit/d799a7f9c27eea9ffed9f89c6d88ab8794e064a0)]:
+  - @kumwe/studio-core@0.1.0-beta.27
+  - @kumwe/studio-protocol@0.1.0-beta.27
+  - @kumwe/studio-renderer-web@0.1.0-beta.27
+  - @kumwe/studio-preview@0.1.0-beta.27
+  - @kumwe/studio-media@0.1.0-beta.27
+  - @kumwe/studio-rich-text@0.1.0-beta.27
+
 ## 0.1.0-beta.26
 
 ### Patch Changes
