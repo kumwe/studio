@@ -37,16 +37,15 @@ Likewise, Studio does not dictate that other hosts use revisions, workflows, or 
 
 ## Data evolution
 
-Schema artifacts are language-neutral. The Version 2 package now exports deterministic generated TypeScript
-models for all 55 canonical schema roots and their 253 top-level reusable definitions. Their metadata records the generator
-name/version, exact schema-manifest digest, schema epoch URI, document contract revision, and supported wire
-protocol range. `npm run protocol:models:generate` reproduces the checked-in source and
-`npm run protocol:models:check` rejects drift; the complete applicable positive corpus is schema-validated and
-round-tripped through the generated map in the TypeScript test lane. A synthesized compiler test assigns every
-manifest-listed applicable corpus literal directly to its filename-specific root model except the two intentional
-maximum-JSON-depth schema-profile vectors. Those vectors exceed TypeScript 6's recursive comparison limit
-(`TS2321`); the test names both, requires that diagnostic, and still schema-validates and round-trips the complete
-manifest-derived inventory at runtime.
+Schema artifacts are language-neutral. The Version 2 package exports deterministic generated TypeScript
+models for every canonical schema root and its reusable top-level definitions. Their metadata records the
+generator name and version, exact schema-manifest digest, schema epoch URI, document contract revision, and
+supported wire protocol range. `npm run protocol:models:generate` reproduces the checked-in source and
+`npm run protocol:models:check` rejects drift.
+
+The compiler test assigns every applicable positive corpus literal directly to the generated root model
+for its schema filename, including both JSON depth-limit vectors. Runtime tests independently validate the
+same manifest-derived inventory against its schemas and round-trip each document through the generated map.
 
 Generated TypeScript or future Dart types are conveniences and never supersede schemas or semantic
 conformance fixtures. TypeScript cannot encode every JSON Schema refinement: patterns, numeric/string and

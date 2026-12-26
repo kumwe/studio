@@ -192,18 +192,7 @@
       ],
       "properties": {
         "assignableDocuments": { "type": "integer", "minimum": 1, "maximum": 10000 },
-        "compilerDepthBoundaries": {
-          "type": "array",
-          "minItems": 2,
-          "maxItems": 2,
-          "uniqueItems": true,
-          "items": {
-            "enum": [
-              "schemas/vectors/schema-profile/json-depth-limit.accepted.json",
-              "schemas/vectors/schema-profile/json-depth-limit.rejected.json"
-            ]
-          }
-        },
+        "compilerDepthBoundaries": { "type": "array", "maxItems": 0 },
         "command": { "$ref": "#/$defs/command" },
         "inventoryChecksum": { "$ref": "#/$defs/sha256Integrity" },
         "runtimeCommand": { "$ref": "#/$defs/command" },

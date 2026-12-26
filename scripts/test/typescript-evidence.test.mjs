@@ -6,7 +6,6 @@ import { fileURLToPath } from 'node:url';
 import {
   buildExpectedTypeScriptRuntimeInventory,
   inspectTypeScriptRuntimeReport,
-  TYPESCRIPT_COMPILER_DEPTH_BOUNDARIES,
 } from '../lib/typescript-evidence.mjs';
 
 const repositoryRoot = fileURLToPath(new URL('../../', import.meta.url));
@@ -14,6 +13,10 @@ const corpusManifest = JSON.parse(
   await readFile(`${repositoryRoot}/packages/testkit/corpus-manifest.json`, 'utf8'),
 );
 const inventory = buildExpectedTypeScriptRuntimeInventory(corpusManifest);
+const depthVectors = [
+  'schemas/vectors/schema-profile/json-depth-limit.accepted.json',
+  'schemas/vectors/schema-profile/json-depth-limit.rejected.json',
+];
 const transportMatrixPath = 'schemas/vectors/authoring-http/transport-matrix.json';
 
 test('TypeScript runtime inventory is derived from the exact positive corpus', () => {
@@ -28,12 +31,15 @@ test('TypeScript runtime inventory is derived from the exact positive corpus', (
     report.exercisedDocuments.find(({ path }) => path === transportMatrixPath),
     { classification: 'assignable', path: transportMatrixPath },
   );
-  assert.deepEqual(
-    report.exercisedDocuments
-      .filter(({ classification }) => classification === 'compiler-depth-boundary')
-      .map(({ path }) => path),
-    [...TYPESCRIPT_COMPILER_DEPTH_BOUNDARIES].sort(),
-  );
+  for (const path of depthVectors) {
+    assert.deepEqual(
+      report.exercisedDocuments.find((item) => item.path === path),
+      {
+        classification: 'assignable',
+        path,
+      },
+    );
+  }
 });
 
 test('TypeScript runtime inventory rejects missing, extra, substituted, and misclassified names', () => {
@@ -44,12 +50,10 @@ test('TypeScript runtime inventory rejects missing, extra, substituted, and misc
     (report) => {
       report.exercisedDocuments[0].path = 'schemas/substituted.json';
     },
-    (report) => {
-      const boundary = report.exercisedDocuments.find(({ path }) =>
-        TYPESCRIPT_COMPILER_DEPTH_BOUNDARIES.includes(path),
-      );
-      boundary.classification = 'assignable';
-    },
+    ...depthVectors.map((path) => (report) => {
+      const vector = report.exercisedDocuments.find((item) => item.path === path);
+      vector.classification = 'compiler-depth-boundary';
+    }),
   ]) {
     const report = validReport();
     mutate(report);
@@ -60,9 +64,7 @@ test('TypeScript runtime inventory rejects missing, extra, substituted, and misc
 function validReport() {
   return {
     exercisedDocuments: inventory.map((path) => ({
-      classification: TYPESCRIPT_COMPILER_DEPTH_BOUNDARIES.includes(path)
-        ? 'compiler-depth-boundary'
-        : 'assignable',
+      classification: 'assignable',
       path,
     })),
     kind: 'studio-typescript-runtime-round-trip-report',

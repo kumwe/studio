@@ -30,8 +30,8 @@ manifests, and entries. `MediaAsset` describes host-owned library state; the sma
 `contractVersion` and separately negotiate the SemVer wire `protocolVersion`; neither value may be
 inferred from the other or from the `/studio/v1/` schema epoch URI.
 
-The package exports deterministic schema-generated `Generated*` models for all 55 Version 2 protocol schema
-roots and their 253 top-level reusable `$defs` definitions. `GeneratedProtocolModelMap` binds each schema
+The package exports deterministic `Generated*` models for every Version 2 protocol schema root and its
+reusable top-level `$defs` entries. `GeneratedProtocolModelMap` binds each schema
 filename to its root model, `GENERATED_PROTOCOL_SCHEMA_FILES` exposes the complete checked registry, and
 `GENERATED_TYPESCRIPT_MODEL_METADATA` records generator name/version, schema-manifest digest, schema epoch,
 document contract revision, and supported wire-protocol range. Regenerate with
@@ -47,10 +47,9 @@ declares the corresponding `type`; without it, scalar instances remain valid und
 projection deliberately stays broad. The handwritten protocol interfaces remain the ergonomic runtime/port API
 and may not widen the generated wire shape.
 
-The test lane directly assigns every manifest-listed applicable positive corpus literal to its exact
-filename-specific generated root except the two maximum-JSON-depth schema-profile vectors. Those vectors are an
-explicit TypeScript 6 `TS2321` compiler-depth boundary, not a cast: the boundary test requires that diagnostic,
-and the runtime lane schema-validates and round-trips the complete manifest-derived inventory.
+The compiler test assigns every applicable positive corpus literal directly to its exact generated root,
+including both JSON depth-limit vectors. Runtime tests independently validate each document in the
+manifest-derived inventory against its schema and round-trip it through JSON.
 
 The contextual authoring foundation is canonical protocol, not a shell-local convention. It exports the
 bounded `AuthoringTargetDeclaration`, host-owned `ReusableContentTypeDefinition`, full

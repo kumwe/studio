@@ -18,10 +18,6 @@ const schemaDirectory = join(process.cwd(), 'schemas');
 const exampleDirectory = join(schemaDirectory, 'examples');
 const testkitDirectory = join(process.cwd(), 'packages/testkit');
 const schemaManifestPath = join(process.cwd(), 'packages/protocol/schemas/manifest.json');
-const compilerDepthBoundaries = new Set([
-  'schemas/vectors/schema-profile/json-depth-limit.accepted.json',
-  'schemas/vectors/schema-profile/json-depth-limit.rejected.json',
-]);
 
 const exampleSchemas = new Map<GeneratedProtocolSchemaFile, readonly string[]>([
   ['authoring-message-catalog.schema.json', ['authoring-message-catalog.en.json']],
@@ -157,8 +153,7 @@ describe('generated TypeScript protocol models', () => {
   });
 
   it('schema-validates and JSON-round-trips every applicable positive fixture', async () => {
-    const exercised: { classification: 'assignable' | 'compiler-depth-boundary'; path: string }[] =
-      [];
+    const exercised: { classification: 'assignable'; path: string }[] = [];
     const exampleFiles = (await readdir(exampleDirectory))
       .filter((file) => file.endsWith('.json'))
       .sort();
@@ -214,15 +209,12 @@ describe('generated TypeScript protocol models', () => {
 });
 
 function classifyDocument(path: string): {
-  classification: 'assignable' | 'compiler-depth-boundary';
+  classification: 'assignable';
   path: string;
 } {
-  const repositoryPath = relative(process.cwd(), path).split(sep).join('/');
   return {
-    classification: compilerDepthBoundaries.has(repositoryPath)
-      ? 'compiler-depth-boundary'
-      : 'assignable',
-    path: repositoryPath,
+    classification: 'assignable',
+    path: relative(process.cwd(), path).split(sep).join('/'),
   };
 }
 

@@ -1,11 +1,6 @@
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 
-export const TYPESCRIPT_COMPILER_DEPTH_BOUNDARIES = Object.freeze([
-  'schemas/vectors/schema-profile/json-depth-limit.accepted.json',
-  'schemas/vectors/schema-profile/json-depth-limit.rejected.json',
-]);
-
 export function buildExpectedTypeScriptRuntimeInventory(corpusManifest) {
   if (!Array.isArray(corpusManifest?.groups)) {
     throw new Error('TypeScript runtime inventory requires the canonical corpus manifest.');
@@ -32,42 +27,17 @@ export function buildExpectedTypeScriptRuntimeInventory(corpusManifest) {
 }
 
 export function inspectTypeScriptRuntimeReport(report, expectedPaths) {
-  const failures = [];
-  const expected = [...expectedPaths].sort((left, right) => left.localeCompare(right, 'en'));
-  const documents = Array.isArray(report?.exercisedDocuments) ? report.exercisedDocuments : [];
-  const observedPaths = documents.map(({ path }) => path);
+  const expected = [...expectedPaths]
+    .sort((left, right) => left.localeCompare(right, 'en'))
+    .map((path) => ({ classification: 'assignable', path }));
   if (
     report?.kind !== 'studio-typescript-runtime-round-trip-report' ||
-    documents.some(
-      (item) =>
-        item === null ||
-        typeof item !== 'object' ||
-        Array.isArray(item) ||
-        Object.keys(item).sort().join('\n') !== 'classification\npath' ||
-        !['assignable', 'compiler-depth-boundary'].includes(item.classification) ||
-        typeof item.path !== 'string',
-    ) ||
-    !isDeepStrictEqual(observedPaths, expected) ||
-    report?.schemaValidatedRoundTrips !== expected.length
+    !isDeepStrictEqual(report.exercisedDocuments, expected) ||
+    report.schemaValidatedRoundTrips !== expected.length
   ) {
-    failures.push('runtime report does not match the exact canonical corpus inventory');
+    return ['runtime report does not match the exact canonical corpus inventory'];
   }
-  const boundarySet = new Set(TYPESCRIPT_COMPILER_DEPTH_BOUNDARIES);
-  for (const item of documents) {
-    const expectedClassification = boundarySet.has(item.path)
-      ? 'compiler-depth-boundary'
-      : 'assignable';
-    if (item.classification !== expectedClassification) {
-      failures.push(`runtime report misclassifies ${String(item.path)}`);
-    }
-  }
-  const observedBoundaries = documents
-    .filter(({ classification }) => classification === 'compiler-depth-boundary')
-    .map(({ path }) => path);
-  if (!isDeepStrictEqual(observedBoundaries, [...TYPESCRIPT_COMPILER_DEPTH_BOUNDARIES].sort())) {
-    failures.push('runtime report substituted the two compiler-depth boundaries');
-  }
-  return failures;
+  return [];
 }
 
 export function typeScriptRuntimeInventoryChecksum(documents) {

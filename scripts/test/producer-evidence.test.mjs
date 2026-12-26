@@ -26,7 +26,6 @@ import { buildCleanConsumerLockEvidence } from '../verify-staged-release.mjs';
 import { collectOfficialCycloneDxFailures } from '../lib/cyclonedx-validation.mjs';
 import {
   buildExpectedTypeScriptRuntimeInventory,
-  TYPESCRIPT_COMPILER_DEPTH_BOUNDARIES,
   typeScriptRuntimeInventoryChecksum,
 } from '../lib/typescript-evidence.mjs';
 
@@ -233,20 +232,15 @@ test('CycloneDX output is deterministic, production-only, and exact-candidate bo
 test('TypeScript evidence validation uses the candidate-source corpus inventory', async () => {
   const paths = buildExpectedTypeScriptRuntimeInventory(corpusManifest);
   const documents = paths.map((path) => ({
-    classification: TYPESCRIPT_COMPILER_DEPTH_BOUNDARIES.includes(path)
-      ? 'compiler-depth-boundary'
-      : 'assignable',
+    classification: 'assignable',
     path,
   }));
   const role = 'portability/corpus-replay-v1';
   const producerTestId = 'portability/typescript-corpus-v2';
   const document = producerDocument(role, producerTestId, subject, {
-    assignableDocuments: documents.filter(({ classification }) => classification === 'assignable')
-      .length,
+    assignableDocuments: documents.length,
     command: renderEvidenceCommand(...TYPESCRIPT_PRODUCER_COMMANDS[1]),
-    compilerDepthBoundaries: documents
-      .filter(({ classification }) => classification === 'compiler-depth-boundary')
-      .map(({ path }) => path),
+    compilerDepthBoundaries: [],
     inventoryChecksum: typeScriptRuntimeInventoryChecksum(documents),
     runtimeCommand: renderEvidenceCommand(...TYPESCRIPT_PRODUCER_COMMANDS[2]),
     schemaValidatedRoundTrips: documents.length,
@@ -260,6 +254,16 @@ test('TypeScript evidence validation uses the candidate-source corpus inventory'
   assert.deepEqual(
     await collectProducerArtifactFailures(artifact, canonicalBytes(document), producerContext()),
     [],
+  );
+  const stale = structuredClone(document);
+  stale.result.compilerDepthBoundaries = [
+    'schemas/vectors/schema-profile/json-depth-limit.accepted.json',
+    'schemas/vectors/schema-profile/json-depth-limit.rejected.json',
+  ];
+  stale.result.assignableDocuments -= stale.result.compilerDepthBoundaries.length;
+  assert.ok(
+    (await collectProducerArtifactFailures(artifact, canonicalBytes(stale), producerContext()))
+      .length > 0,
   );
   const priorCandidateCorpus = structuredClone(corpusManifest);
   priorCandidateCorpus.groups.find(({ path }) => path === 'fixtures').files.pop();

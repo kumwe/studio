@@ -45,7 +45,7 @@ Cross-language documents and messages follow one canonical profile:
 Generated SDKs record the schema epoch, document contract revision, supported wire-protocol range, schema
 digest, and generator version. Hand-edited generated files are not release inputs.
 
-The Version 2 TypeScript projection is generated into `@kumwe/studio-protocol` from all 55 root schemas in
+The Version 2 TypeScript projection is generated into `@kumwe/studio-protocol` from every root schema in
 `schemas/`. `GeneratedProtocolModelMap` supplies the filename-to-root-type mapping, while
 `GENERATED_TYPESCRIPT_MODEL_METADATA` binds it to the exact schema-manifest bytes. The contract sync path
 regenerates it; `contracts:check` performs a clean byte comparison and confirms the runtime schema registry
@@ -58,12 +58,9 @@ must still apply the matching published schema and the normative behavior contra
 that cannot soundly represent a refinement deliberately remains broader rather than falsely excluding valid
 JSON; no generated root degenerates to an `any`/`unknown` placeholder.
 
-The compiler phase also synthesizes direct filename-to-root assignments for every applicable positive corpus
-literal named by the canonical corpus manifest, except the two explicit compiler-depth boundaries below.
-The two maximum-JSON-depth schema-profile vectors deliberately reach a TypeScript 6 recursive-comparison
-limit; their named boundary test must produce `TS2321` until the compiler can compare them, while both remain
-inside the manifest-derived runtime schema and JSON-round-trip lane. This boundary is explicit and cannot
-silently turn into a cast or placeholder.
+The compiler test assigns every applicable positive literal in the canonical corpus directly to its
+filename-specific generated root. TypeScript 7.1.2 checks both JSON depth-limit vectors without casts.
+The runtime tests also validate both vector documents against their schema and round-trip them through JSON.
 
 ## Capability negotiation
 
