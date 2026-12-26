@@ -1,5 +1,15 @@
 # @kumwe/studio-rich-text
 
+## 0.1.0-beta.28
+
+### Patch Changes
+
+- [#128](https://github.com/kumwe/studio/pull/128) [`60bea40`](https://github.com/kumwe/studio/commit/60bea40798621dc1c46e0c7219b67d8331ff2128) Thanks [@dependabot](https://github.com/apps/dependabot)! - Rebuild declaration maps with TypeScript 7.1.2 and retain the JSON import attribute in the editor’s
+  catalog declaration. The compiler now checks both JSON depth-limit vectors against their generated
+  schema type. The runtime validation rules and portable document format are unchanged.
+- Updated dependencies [[`60bea40`](https://github.com/kumwe/studio/commit/60bea40798621dc1c46e0c7219b67d8331ff2128)]:
+  - @kumwe/studio-protocol@0.1.0-beta.28
+
 ## 0.1.0-beta.27
 
 ### Patch Changes
