@@ -11,7 +11,6 @@ import { stagingTagForVersion } from './staged-publish.mjs';
 import { collectOfficialCycloneDxFailures } from './lib/cyclonedx-validation.mjs';
 import {
   buildExpectedTypeScriptRuntimeInventory,
-  TYPESCRIPT_COMPILER_DEPTH_BOUNDARIES,
   typeScriptRuntimeInventoryChecksum,
 } from './lib/typescript-evidence.mjs';
 
@@ -552,21 +551,13 @@ export async function collectProducerArtifactFailures(
       }
       const paths = buildExpectedTypeScriptRuntimeInventory(corpusManifest);
       const documents = paths.map((path) => ({
-        classification: TYPESCRIPT_COMPILER_DEPTH_BOUNDARIES.includes(path)
-          ? 'compiler-depth-boundary'
-          : 'assignable',
+        classification: 'assignable',
         path,
       }));
       if (
         document.result?.schemaValidatedRoundTrips !== documents.length ||
-        document.result?.assignableDocuments !==
-          documents.filter(({ classification }) => classification === 'assignable').length ||
-        !isDeepStrictEqual(
-          document.result?.compilerDepthBoundaries,
-          documents
-            .filter(({ classification }) => classification === 'compiler-depth-boundary')
-            .map(({ path }) => path),
-        ) ||
+        document.result?.assignableDocuments !== documents.length ||
+        !isDeepStrictEqual(document.result?.compilerDepthBoundaries, []) ||
         document.result?.inventoryChecksum !== typeScriptRuntimeInventoryChecksum(documents)
       ) {
         failures.push('TypeScript corpus evidence differs from the exact source inventory');

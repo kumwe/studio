@@ -15,10 +15,10 @@ const schemaRoot = join(repositoryRoot, 'schemas');
 const corpusManifest = JSON.parse(
   await readFile(join(repositoryRoot, 'packages/testkit/corpus-manifest.json'), 'utf8'),
 );
-const compilerDepthBoundary = new Set([
+const depthVectors = [
   'schemas/vectors/schema-profile/json-depth-limit.accepted.json',
   'schemas/vectors/schema-profile/json-depth-limit.rejected.json',
-]);
+];
 
 const exampleSchemas = new Map([
   ['authoring-message-catalog.schema.json', ['authoring-message-catalog.en.json']],
@@ -94,11 +94,15 @@ test('canonical corpus literals are assignable to their exact generated schema r
     [{ path: transportMatrixPath, schemaFile: 'authoring-http-vector.schema.json' }],
   );
 
-  const bounded = documents.filter(({ path }) => compilerDepthBoundary.has(path));
-  assert.deepEqual(bounded.map(({ path }) => path).sort(), [...compilerDepthBoundary].sort());
-  const staticallyChecked = documents.filter(({ path }) => !compilerDepthBoundary.has(path));
-  assert.equal(staticallyChecked.length, expectedPaths.length - compilerDepthBoundary.size);
-  assert.ok(staticallyChecked.some(({ path }) => path === transportMatrixPath));
+  for (const path of depthVectors) {
+    assert.ok(
+      documents.some(
+        (document) =>
+          document.path === path && document.schemaFile === 'schema-profile-vector.schema.json',
+      ),
+      path,
+    );
+  }
 
   const proofRoot = await mkdtemp(join(tmpdir(), 'studio-typescript-corpus-'));
   try {
@@ -107,21 +111,8 @@ test('canonical corpus literals are assignable to their exact generated schema r
       join(proofRoot, 'schema-models.ts'),
       await readFile(join(repositoryRoot, 'packages/protocol/src/generated/schema-models.ts')),
     );
-    await writeFile(join(proofRoot, 'assignable.ts'), renderAssignments(staticallyChecked));
+    await writeFile(join(proofRoot, 'assignable.ts'), renderAssignments(documents));
     await assert.doesNotReject(runTypeScriptCompiler(proofRoot));
-
-    for (const document of bounded) {
-      await writeFile(join(proofRoot, 'assignable.ts'), renderAssignments([document]));
-      await assert.rejects(
-        runTypeScriptCompiler(proofRoot),
-        (error) => {
-          const diagnostics = `${error.stdout ?? ''}\n${error.stderr ?? ''}`;
-          assert.match(diagnostics, /TS2321: Excessive stack depth comparing types/u);
-          return true;
-        },
-        `${document.path} must remain an explicit compiler-depth boundary`,
-      );
-    }
   } finally {
     await rm(proofRoot, { force: true, recursive: true });
   }

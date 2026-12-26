@@ -82,13 +82,9 @@ await runtime.write('portability/typescript-generation-v1', {
   localeDriftChecked: true,
 });
 await runtime.write('portability/corpus-replay-v1', {
-  assignableDocuments: runtimeReport.exercisedDocuments.filter(
-    ({ classification }) => classification === 'assignable',
-  ).length,
+  assignableDocuments: runtimeReport.exercisedDocuments.length,
   command: renderEvidenceCommand(commands[1][0], commands[1][1]),
-  compilerDepthBoundaries: runtimeReport.exercisedDocuments
-    .filter(({ classification }) => classification === 'compiler-depth-boundary')
-    .map(({ path }) => path),
+  compilerDepthBoundaries: [],
   inventoryChecksum: typeScriptRuntimeInventoryChecksum(runtimeReport.exercisedDocuments),
   runtimeCommand: renderEvidenceCommand(commands[2][0], commands[2][1]),
   schemaValidatedRoundTrips: runtimeReport.schemaValidatedRoundTrips,
